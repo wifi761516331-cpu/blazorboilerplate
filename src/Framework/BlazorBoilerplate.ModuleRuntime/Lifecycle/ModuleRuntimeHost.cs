@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -10,6 +11,7 @@ using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
 using BlazorBoilerplate.Abstractions.FileStorage;
 using BlazorBoilerplate.Abstractions.Notifications;
+using BlazorBoilerplate.Cqrs;
 using BlazorBoilerplate.Persistence;
 
 namespace BlazorBoilerplate.ModuleRuntime;
@@ -24,6 +26,7 @@ public sealed class ModuleRuntimeHost
     private readonly ILogger _logger;
     private readonly IConfiguration? _hostConfiguration;
     private readonly IChannelBus? _channelBus;
+    private readonly int _drainTimeoutSeconds;
 
     public ModuleRuntimeHost(ModuleCatalog catalog, ILogger<ModuleRuntimeHost> logger,
         IConfiguration? hostConfiguration = null, IChannelBus? channelBus = null)
@@ -32,6 +35,8 @@ public sealed class ModuleRuntimeHost
         _logger = logger;
         _hostConfiguration = hostConfiguration;
         _channelBus = channelBus;
+        var configuredDrain = hostConfiguration?.GetValue<int?>($"{ModuleRuntimeOptions.SectionName}:DrainTimeoutSeconds");
+        _drainTimeoutSeconds = configuredDrain is > 0 and <= 300 ? configuredDrain.Value : 10;
     }
 
     public ModuleCatalog Catalog { get; }
@@ -169,6 +174,10 @@ public sealed class ModuleRuntimeHost
                 foreach (var startup in startups)
                     startup.ConfigureServices(moduleServices, _hostConfiguration ?? new ConfigurationBuilder().Build());
 
+                // 确保每个动态模块都有归属自身容器的 Scoped IDispatcher（绝不从宿主根容器桥接单例），
+                // 由 ModuleControllerActivator 为每次 HTTP 请求派生的 AsyncServiceScope 隔离生命周期。
+                moduleServices.AddSmartCqrs();
+
                 var provider = moduleServices.BuildServiceProvider();
                 moduleProvider = provider;
                 moduleHosted = [.. provider.GetServices<IHostedService>()];
@@ -237,29 +246,27 @@ public sealed class ModuleRuntimeHost
         {
             try
             {
-                var entryPath = Path.Combine(descriptor.Directory, descriptor.Manifest.EntryAssembly);
-                var alc = new ModuleLoadContext(descriptor.Directory, entryPath);
-                var assembly = alc.LoadAssemblyNoLock(entryPath);
-                if (assembly is null)
-                    continue;
-
-                Type[] types;
-                try { types = assembly.GetTypes(); }
-                catch (ReflectionTypeLoadException ex) { types = ex.Types.Where(t => t is not null).Cast<Type>().ToArray(); }
-
-                foreach (var type in types.Where(t =>
-                             typeof(IRouteProvider).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false }))
+                Assembly? assembly;
+                lock (_gate)
                 {
-                    try
+                    assembly = _loaded.TryGetValue(descriptor.Manifest.Id, out var loaded)
+                        ? loaded.Assembly
+                        : null;
+                }
+
+                if (assembly is null)
+                {
+                    var entryPath = Path.Combine(descriptor.Directory, descriptor.Manifest.EntryAssembly);
+                    var alc = new ModuleLoadContext(descriptor.Directory, entryPath);
+                    assembly = alc.LoadAssemblyNoLock(entryPath);
+                    if (assembly is null)
                     {
-                        if (Activator.CreateInstance(type) is IRouteProvider provider)
-                            providers.Add(provider);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogWarning(ex, "模块路由提供者实例化失败：{Type}", type.FullName);
+                        alc.Unload();
+                        continue;
                     }
                 }
+
+                CollectRouteProviders(assembly, providers);
             }
             catch (Exception ex)
             {
@@ -267,6 +274,89 @@ public sealed class ModuleRuntimeHost
             }
         }
         return providers;
+    }
+
+    /// <summary>
+    /// 注册全部已发现模块的 <see cref="IRouteProvider"/> 路由：
+    /// 已加载模块直接复用其程序集；未加载模块在临时可回收 ALC 中扫描并注册后立即卸载，避免双份 ALC 内存泄漏。
+    /// </summary>
+    public void RegisterAllModuleRoutes(IEndpointRouteBuilder endpoints)
+    {
+        var entries = new List<(IRouteProvider Provider, ModuleLoadContext? TempAlc)>();
+        try
+        {
+            foreach (var descriptor in Catalog.Modules)
+            {
+                ModuleLoadContext? tempAlc = null;
+                try
+                {
+                    Assembly? assembly;
+                    lock (_gate)
+                    {
+                        assembly = _loaded.TryGetValue(descriptor.Manifest.Id, out var loaded)
+                            ? loaded.Assembly
+                            : null;
+                    }
+
+                    if (assembly is null)
+                    {
+                        var entryPath = Path.Combine(descriptor.Directory, descriptor.Manifest.EntryAssembly);
+                        tempAlc = new ModuleLoadContext(descriptor.Directory, entryPath);
+                        assembly = tempAlc.LoadAssemblyNoLock(entryPath);
+                        if (assembly is null)
+                        {
+                            tempAlc.Unload();
+                            continue;
+                        }
+                    }
+
+                    var found = new List<IRouteProvider>();
+                    CollectRouteProviders(assembly, found);
+                    if (found.Count == 0)
+                    {
+                        tempAlc?.Unload();
+                        continue;
+                    }
+
+                    for (var i = 0; i < found.Count; i++)
+                        entries.Add((found[i], i == 0 ? tempAlc : null));
+                }
+                catch (Exception ex)
+                {
+                    tempAlc?.Unload();
+                    _logger.LogWarning(ex, "模块 {Id} 路由扫描失败（端点模板缺失，不影响其它模块）", descriptor.Manifest.Id);
+                }
+            }
+
+            foreach (var item in entries.OrderByDescending(e => e.Provider.Priority))
+                item.Provider.RegisterRoutes(endpoints);
+        }
+        finally
+        {
+            foreach (var item in entries)
+                item.TempAlc?.Unload();
+        }
+    }
+
+    private void CollectRouteProviders(Assembly assembly, List<IRouteProvider> target)
+    {
+        Type[] types;
+        try { types = assembly.GetTypes(); }
+        catch (ReflectionTypeLoadException ex) { types = ex.Types.Where(t => t is not null).Cast<Type>().ToArray(); }
+
+        foreach (var type in types.Where(t =>
+                     typeof(IRouteProvider).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false }))
+        {
+            try
+            {
+                if (Activator.CreateInstance(type) is IRouteProvider provider)
+                    target.Add(provider);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "模块路由提供者实例化失败：{Type}", type.FullName);
+            }
+        }
     }
 
     /// <summary>
@@ -293,10 +383,13 @@ public sealed class ModuleRuntimeHost
         moduleServices.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
         if (hostProvider.GetService(typeof(IHostEnvironment)) is IHostEnvironment hostEnv)
             moduleServices.AddSingleton(hostEnv);
+        if (hostProvider.GetService(typeof(TimeProvider)) is TimeProvider timeProvider)
+            moduleServices.AddSingleton(timeProvider);
+        if (hostProvider.GetService(typeof(ICurrentUser)) is ICurrentUser currentUser)
+            moduleServices.AddSingleton(currentUser);
         // 注意：is 模式变量必须显式标注类型——`is { } x` 的编译期类型是 object，
         // AddSingleton(x) 会被推断为 AddSingleton<object>（服务键变成 System.Object，模块解析不到）。
-        if (hostProvider.GetService(typeof(BlazorBoilerplate.Cqrs.IDispatcher)) is BlazorBoilerplate.Cqrs.IDispatcher dispatcher)
-            moduleServices.AddSingleton(dispatcher);
+        // 注意：IDispatcher 为 Scoped，绝不从宿主根容器桥接为单例，改由模块自身容器按请求作用域提供。
         if (hostProvider.GetService(typeof(BlazorBoilerplate.Persistence.SetupService)) is BlazorBoilerplate.Persistence.SetupService setup)
             moduleServices.AddSingleton(setup);
         if (hostProvider.GetService(typeof(IPermissionCatalog)) is IPermissionCatalog catalog)
@@ -335,7 +428,12 @@ public sealed class ModuleRuntimeHost
 
     /// <summary>查模块程序集对应的模块级服务提供器（模块控制器激活用；启动期模块返回 null，走根容器）。</summary>
     public IServiceProvider? TryGetModuleServices(Assembly controllerAssembly)
-        => _loaded.Values.FirstOrDefault(m => m.Assembly == controllerAssembly && m.Services is not null)?.Services;
+    {
+        lock (_gate)
+        {
+            return _loaded.Values.FirstOrDefault(m => m.Assembly == controllerAssembly && m.Services is not null)?.Services;
+        }
+    }
 
     /// <summary>
     /// 管道构建阶段：按 Order 升序执行全部已加载模块的 IModuleStartup.Configure。
@@ -422,7 +520,11 @@ public sealed class ModuleRuntimeHost
         try
         {
             await loaded.Instance.StopAcceptingAsync(ct);
-            await loaded.Instance.DrainAsync(ct);
+            using (var drainCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                drainCts.CancelAfter(TimeSpan.FromSeconds(_drainTimeoutSeconds));
+                await loaded.Instance.DrainAsync(drainCts.Token);
+            }
             await loaded.Instance.StopAsync(ct);
             await loaded.Instance.DisposeAsync();
 
@@ -476,16 +578,57 @@ public sealed class ModuleRuntimeHost
             }
         }
 
-        // 模块级容器随模块释放（BB 式动态 DI 的生命周期终点）
-        (loaded.Services as IDisposable)?.Dispose();
+        // 模块级容器随模块释放（BB 式动态 DI 的生命周期终点，优先异步释放）
+        if (loaded.Services is IAsyncDisposable asyncDisposable)
+            await asyncDisposable.DisposeAsync();
+        else
+            (loaded.Services as IDisposable)?.Dispose();
 
         // 软卸载：ALC/程序集进停靠区而非 Unload —— 重载时复用（避免重复加载同版本 DLL），
         // 换版本（替换模块 DLL）需重启宿主生效（Smartstore 插件升级同语义）。
-        _parked[loaded.Descriptor.Manifest.Id] = (loaded.LoadContext, loaded.Assembly);
+        lock (_gate)
+        {
+            _parked[loaded.Descriptor.Manifest.Id] = (loaded.LoadContext, loaded.Assembly);
+        }
 
         loaded.Descriptor.State = ModuleState.Installed;
         _logger.LogInformation("模块 {Id} 已卸载（模块容器已释放，程序集保留在停靠区；换版本需重启宿主）", id);
         return true;
+    }
+
+    /// <summary>宿主停机时优雅停止并排空所有已加载模块（逆序执行，含必要模块）。</summary>
+    public async Task StopAllAsync(CancellationToken ct = default)
+    {
+        List<LoadedModule> snapshot;
+        lock (_gate)
+        {
+            snapshot = _loaded.Values.Reverse().ToList();
+        }
+
+        foreach (var loaded in snapshot)
+        {
+            try
+            {
+                await loaded.Instance.StopAcceptingAsync(ct);
+                using var drainCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                drainCts.CancelAfter(TimeSpan.FromSeconds(_drainTimeoutSeconds));
+                await loaded.Instance.DrainAsync(drainCts.Token);
+                await loaded.Instance.StopAsync(ct);
+                await loaded.Instance.DisposeAsync();
+
+                foreach (var hosted in loaded.HostedServices.Reverse())
+                    await hosted.StopAsync(ct);
+
+                if (loaded.Services is IAsyncDisposable asyncDisposable)
+                    await asyncDisposable.DisposeAsync();
+                else
+                    (loaded.Services as IDisposable)?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "宿主停机阶段停止模块 {Id} 异常", loaded.Descriptor.Manifest.Id);
+            }
+        }
     }
 
     private static bool PlatformContractCompatible(string moduleContract)

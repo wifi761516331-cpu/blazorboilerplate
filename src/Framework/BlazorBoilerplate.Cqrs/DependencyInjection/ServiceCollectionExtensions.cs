@@ -11,6 +11,9 @@ public sealed class SmartCqrsOptions
 
     public bool UseTransactions { get; set; } = true;
 
+    /// <summary>启用请求校验管道（DataAnnotations + IRequestValidator&lt;T&gt;），默认开启。</summary>
+    public bool UseValidation { get; set; } = true;
+
     public bool UseRetry { get; set; }
 
     public bool UseIdempotency { get; set; }
@@ -45,6 +48,7 @@ public static class ServiceCollectionExtensions
         RegisterCore(services);
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(LoggingPipelineBehavior<,>)));
+        services.AddSmartCqrsValidation();
         services.AddSmartCqrsTransaction();
         ScanHandlers(services, handlerAssemblies);
         return services;
@@ -71,6 +75,8 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(LoggingPipelineBehavior<,>)));
 
+        if (options.UseValidation)
+            services.AddSmartCqrsValidation();
         if (options.UseRetry)
             services.AddSmartCqrsRetry();
         if (options.UseIdempotency)
@@ -88,6 +94,14 @@ public static class ServiceCollectionExtensions
 
         if (options.ValidateRegistrations)
             services.ValidateSmartCqrsRegistrations(o => o.Strict = options.ValidationStrict);
+        return services;
+    }
+
+    /// <summary>独立注册请求校验 Behavior（DataAnnotations + IRequestValidator&lt;T&gt;）。</summary>
+    public static IServiceCollection AddSmartCqrsValidation(this IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Transient(
+            typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>)));
         return services;
     }
 

@@ -33,42 +33,45 @@ public sealed class TransactionBehavior<TRequest, TResult>(
             return await next(ct);
         }
 
-        await transactionManager.BeginAsync(ct);
-        try
+        return await transactionManager.ExecuteInStrategyAsync(async innerCt =>
         {
-            var result = await next(ct);
-
-            // V2.0：事务提交前统一收集并派发聚合事件（未注册 Collector 时保持旧行为）。
-            if (collector is not null && eventDispatcher is not null)
-                await DispatchCollectedEventsAsync(ct);
-
-            diagnostics?.Publish(new CqrsDiagnosticEvent
-            {
-                Phase = CqrsDiagnosticPhase.TransactionCommitting,
-                RequestTypeName = typeof(TRequest).FullName ?? typeof(TRequest).Name,
-                RequestId = RequestContext.Current?.RequestId
-            });
-            await transactionManager.CommitAsync(ct);
-            return result;
-        }
-        catch (Exception ex)
-        {
+            await transactionManager.BeginAsync(innerCt);
             try
             {
-                // 原 Token 可能已取消，清理必须使用不受取消影响的 Token。
-                await transactionManager.RollbackAsync(CancellationToken.None);
-            }
-            catch (Exception rollbackEx)
-            {
-                logger.LogError(rollbackEx, "{Request} 事务回滚失败；原始异常：{Message}",
-                    typeof(TRequest).Name, ex.Message);
-                // 两个异常都保留，绝不覆盖业务异常。
-                throw new AggregateException(
-                    $"{typeof(TRequest).Name} 执行失败且事务回滚失败", ex, rollbackEx);
-            }
+                var result = await next(innerCt);
 
-            throw;
-        }
+                // V2.0：事务提交前统一收集并派发聚合事件（未注册 Collector 时保持旧行为）。
+                if (collector is not null && eventDispatcher is not null)
+                    await DispatchCollectedEventsAsync(innerCt);
+
+                diagnostics?.Publish(new CqrsDiagnosticEvent
+                {
+                    Phase = CqrsDiagnosticPhase.TransactionCommitting,
+                    RequestTypeName = typeof(TRequest).FullName ?? typeof(TRequest).Name,
+                    RequestId = RequestContext.Current?.RequestId
+                });
+                await transactionManager.CommitAsync(innerCt);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    // 原 Token 可能已取消，清理必须使用不受取消影响的 Token。
+                    await transactionManager.RollbackAsync(CancellationToken.None);
+                }
+                catch (Exception rollbackEx)
+                {
+                    logger.LogError(rollbackEx, "{Request} 事务回滚失败；原始异常：{Message}",
+                        typeof(TRequest).Name, ex.Message);
+                    // 两个异常都保留，绝不覆盖业务异常。
+                    throw new AggregateException(
+                        $"{typeof(TRequest).Name} 执行失败且事务回滚失败", ex, rollbackEx);
+                }
+
+                throw;
+            }
+        }, ct);
     }
 
     private async Task DispatchCollectedEventsAsync(CancellationToken ct)

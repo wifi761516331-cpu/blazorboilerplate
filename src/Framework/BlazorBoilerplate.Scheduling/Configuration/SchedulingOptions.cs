@@ -13,4 +13,7 @@ public sealed class SchedulingOptions
 
     /// <summary>引擎触发作业的默认重试次数（默认 0）。</summary>
     public int MaxRetries { get; set; } = 0;
+
+    /// <summary>单轮到期作业最大并发执行数（默认 4，避免单个慢作业阻塞其余到期作业）。</summary>
+    public int MaxConcurrentJobs { get; set; } = 4;
 }

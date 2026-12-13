@@ -32,8 +32,9 @@ public sealed class AppBearerHandler(
         if (!string.IsNullOrWhiteSpace(header) && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
             rawToken = header[7..].Trim();
 
-        // SignalR 握手是浏览器 GET，无法设置自定义 Header——支持标准 query: ?access_token={token}
-        if (string.IsNullOrWhiteSpace(rawToken))
+        // SignalR 握手是浏览器 GET，无法设置自定义 Header——仅对 /hubs 路径放行 query: ?access_token={token}，
+        // 避免普通 REST API 将敏感 Token 泄露到反向代理访问日志与 Referer 中。
+        if (string.IsNullOrWhiteSpace(rawToken) && Request.Path.StartsWithSegments("/hubs"))
         {
             var queryToken = Request.Query["access_token"].ToString();
             if (!string.IsNullOrWhiteSpace(queryToken))

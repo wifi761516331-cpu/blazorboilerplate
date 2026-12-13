@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Cqrs;
 
 namespace BlazorBoilerplate.Persistence;
@@ -14,7 +15,10 @@ namespace BlazorBoilerplate.Persistence;
 /// </list>
 /// 经 <see cref="ModuleDbContextBase"/> 自动挂接，模块零代码接入；当前用户取自 IHttpContextAccessor（后台/无 HTTP 场景为 null）。
 /// </summary>
-public sealed class AuditSaveChangesInterceptor(IHttpContextAccessor? httpAccessor = null) : SaveChangesInterceptor
+public sealed class AuditSaveChangesInterceptor(
+    IHttpContextAccessor? httpAccessor = null,
+    ICurrentUser? currentUser = null,
+    TimeProvider? timeProvider = null) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -34,8 +38,8 @@ public sealed class AuditSaveChangesInterceptor(IHttpContextAccessor? httpAccess
         if (context is null)
             return;
 
-        var now = DateTimeOffset.UtcNow;
-        var user = httpAccessor?.HttpContext?.User?.Identity?.Name;
+        var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
+        var user = currentUser?.UserName ?? httpAccessor?.HttpContext?.User?.Identity?.Name;
 
         var entries = context.ChangeTracker.Entries()
             .Where(e => e.Entity is IAuditableEntity &&
@@ -54,6 +58,8 @@ public sealed class AuditSaveChangesInterceptor(IHttpContextAccessor? httpAccess
                     break;
 
                 case EntityState.Modified:
+                    entry.Property(nameof(IAuditableEntity.CreatedAtUtc)).IsModified = false;
+                    entry.Property(nameof(IAuditableEntity.CreatedBy)).IsModified = false;
                     entry.Property(nameof(IAuditableEntity.ModifiedAtUtc)).CurrentValue = now;
                     if (user is not null)
                         entry.Property(nameof(IAuditableEntity.ModifiedBy)).CurrentValue = user;
@@ -62,9 +68,14 @@ public sealed class AuditSaveChangesInterceptor(IHttpContextAccessor? httpAccess
                 case EntityState.Deleted when entry.Entity is ISoftDeletableEntity:
                     // 软删除：物理 Delete 拦截为标记更新，查询过滤自动屏蔽
                     entry.State = EntityState.Modified;
+                    entry.Property(nameof(IAuditableEntity.CreatedAtUtc)).IsModified = false;
+                    entry.Property(nameof(IAuditableEntity.CreatedBy)).IsModified = false;
                     entry.Property(nameof(ISoftDeletableEntity.IsDeleted)).CurrentValue = true;
                     entry.Property(nameof(ISoftDeletableEntity.DeletedAtUtc)).CurrentValue = now;
                     entry.Property(nameof(ISoftDeletableEntity.DeletedBy)).CurrentValue = user;
+                    entry.Property(nameof(IAuditableEntity.ModifiedAtUtc)).CurrentValue = now;
+                    if (user is not null)
+                        entry.Property(nameof(IAuditableEntity.ModifiedBy)).CurrentValue = user;
                     break;
             }
         }

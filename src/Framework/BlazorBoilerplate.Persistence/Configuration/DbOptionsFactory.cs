@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MySql.EntityFrameworkCore.Infrastructure;
@@ -7,6 +8,7 @@ namespace BlazorBoilerplate.Persistence;
 /// <summary>按首装配置动态构建 DbContextOptions（多库 Provider 工厂）。</summary>
 public static class DbOptionsFactory
 {
+    private static readonly ConcurrentDictionary<string, byte> WalInitializedPaths = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>为指定 Provider 配置 <see cref="PlatformDbContext"/> 选项。</summary>
     public static DbContextOptions<PlatformDbContext> Create(string provider, string connectionString, string? dataDirectory = null)
         => Create<PlatformDbContext>(provider, connectionString, dataDirectory);
@@ -66,12 +68,16 @@ public static class DbOptionsFactory
         return builder;
     }
 
-    /// <summary>对 SQLite 库文件执行一次持久化 WAL 模式（多连接并发读写的关键；失败静默，不阻断建库流程）。</summary>
+    /// <summary>对每个 SQLite 库文件在进程内仅执行一次持久化 WAL 模式（避免每次 CreateDbContext 打开额外连接）。</summary>
     private static void EnsureSqliteWalMode(string dbPath)
     {
+        var fullPath = Path.GetFullPath(dbPath);
+        if (!WalInitializedPaths.TryAdd(fullPath, 0))
+            return;
+
         try
         {
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={dbPath}");
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={fullPath}");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "PRAGMA journal_mode=WAL;";
@@ -79,7 +85,8 @@ public static class DbOptionsFactory
         }
         catch
         {
-            // 库文件被占用或磁盘受限时静默：WAL 设置失败仍可回退到默认 journal（busy timeout 兜底）
+            // 库文件被占用或磁盘受限时移除标记允许下次重试，并回退到默认 journal（busy timeout 兜底）
+            WalInitializedPaths.TryRemove(fullPath, out _);
         }
     }
     public static DbContextOptionsBuilder<PlatformDbContext> UsePlatformProvider(

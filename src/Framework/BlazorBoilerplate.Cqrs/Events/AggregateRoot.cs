@@ -36,16 +36,21 @@ public abstract class AggregateRoot<TId> : IHasDomainEvents, IAggregateRoot
     /// <summary>记录领域事件。</summary>
     protected void Raise(IDomainEvent domainEvent) => _events.Add(domainEvent);
 
-    /// <summary>派发并清空事件（通常在 SaveChanges 之后调用）。</summary>
+    /// <summary>派发并清空事件（通常在 SaveChanges 之后调用；先快照清空再派发，避免处理器追加事件时抛集合修改异常）。</summary>
     public async Task DispatchAndClearAsync(IDispatcher dispatcher, CancellationToken ct = default)
     {
-        if (_events.Count == 0)
-            return;
+        const int maxRounds = 10;
+        var round = 0;
+        while (_events.Count > 0)
+        {
+            if (++round > maxRounds)
+                throw new InvalidOperationException($"聚合 {GetType().Name} 领域事件级联派发超过最大轮次 {maxRounds}");
 
-        foreach (var e in _events)
-            await dispatcher.DispatchAsync(e, ct);
-
-        _events.Clear();
+            var snapshot = _events.ToArray();
+            _events.Clear();
+            foreach (var e in snapshot)
+                await dispatcher.DispatchAsync(e, ct);
+        }
     }
 
     /// <summary>仅清空事件（不派发，测试/特殊场景用）。</summary>

@@ -64,7 +64,7 @@ public sealed class SettingsService(
         Gate.Wait();
         try
         {
-            var db = dbFactory();
+            using var db = dbFactory();
             var record = db.Settings.Find(key);
             if (record is null)
                 db.Settings.Add(new PlatformSetting { Key = key, Value = value, UpdatedAt = DateTimeOffset.UtcNow });
@@ -88,7 +88,7 @@ public sealed class SettingsService(
         Gate.Wait();
         try
         {
-            var db = dbFactory();
+            using var db = dbFactory();
             var record = db.Settings.Find(key);
             if (record is not null)
             {
@@ -127,7 +127,7 @@ public sealed class SettingsService(
 
     public IReadOnlyDictionary<string, string> GetAll()
     {
-        var db = dbFactory();
+        using var db = dbFactory();
         return db.Settings.ToDictionary(r => r.Key, r => r.Value);
     }
 
@@ -135,7 +135,7 @@ public sealed class SettingsService(
     {
         try
         {
-            var db = dbFactory();
+            using var db = dbFactory();
             return db.Settings.AsNoTracking().FirstOrDefault(r => r.Key == key)?.Value;
         }
         catch (Exception ex)

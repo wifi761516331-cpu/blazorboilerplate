@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
 using BlazorBoilerplate.Cqrs;
 
@@ -17,6 +18,9 @@ public static class PersistenceServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddSmartPersistence(this IServiceCollection services, IConfiguration configuration)
     {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ICurrentUser, HttpContextCurrentUser>();
+
         services.AddSingleton(sp => new SetupService(
             configuration, sp.GetRequiredService<ILogger<SetupService>>()));
 
@@ -54,7 +58,11 @@ public static class PersistenceServiceCollectionExtensions
     public static IApplicationBuilder UseSmartSetupGate(this IApplicationBuilder app) =>
         app.UseMiddleware<SetupGateMiddleware>();
 
-    /// <summary>使用业务规则异常转换（DomainRuleException → 409 JSON）。须在 MapControllers 之前调用。</summary>
+    /// <summary>使用全局统一异常处理中间件（DomainRule/Validation/OData/Concurrency/500 → 统一 ApiResult JSON）。</summary>
+    public static IApplicationBuilder UseSmartExceptionHandler(this IApplicationBuilder app) =>
+        app.UseMiddleware<DomainRuleExceptionMiddleware>();
+
+    /// <summary>兼容别名：等同于 <see cref="UseSmartExceptionHandler"/>。</summary>
     public static IApplicationBuilder UseSmartDomainRules(this IApplicationBuilder app) =>
         app.UseMiddleware<DomainRuleExceptionMiddleware>();
 }

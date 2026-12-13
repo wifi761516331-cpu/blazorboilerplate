@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Cqrs;
 
 namespace BlazorBoilerplate.Persistence;
@@ -22,21 +23,27 @@ public abstract class ModuleDbContextBase : DbContext
 {
     private readonly IDispatcher? _dispatcher;
     private readonly IHttpContextAccessor? _httpAccessor;
+    private readonly ICurrentUser? _currentUser;
+    private readonly TimeProvider? _timeProvider;
     private AuditSaveChangesInterceptor? _auditInterceptor;
 
     protected ModuleDbContextBase(
         DbContextOptions options,
         IDispatcher? dispatcher = null,
         IHttpContextAccessor? httpAccessor = null,
-        DbContextTransactionRegistry? registry = null) : base(options)
+        DbContextTransactionRegistry? registry = null,
+        ICurrentUser? currentUser = null,
+        TimeProvider? timeProvider = null) : base(options)
     {
         _dispatcher = dispatcher;
         _httpAccessor = httpAccessor;
+        _currentUser = currentUser;
+        _timeProvider = timeProvider;
         registry?.Register(this);
     }
 
-    /// <summary>当前请求用户名（来自 IHttpContextAccessor，后台任务为 null）。</summary>
-    protected string? CurrentUserName => _httpAccessor?.HttpContext?.User?.Identity?.Name;
+    /// <summary>当前请求用户名（优先来自 ICurrentUser，回退到 IHttpContextAccessor，后台任务为 null）。</summary>
+    protected string? CurrentUserName => _currentUser?.UserName ?? _httpAccessor?.HttpContext?.User?.Identity?.Name;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -44,16 +51,18 @@ public abstract class ModuleDbContextBase : DbContext
         var core = optionsBuilder.Options.Extensions.OfType<CoreOptionsExtension>().FirstOrDefault();
         var alreadyAdded = core?.Interceptors?.Any(i => i is AuditSaveChangesInterceptor) == true;
         if (!alreadyAdded)
-            optionsBuilder.AddInterceptors(_auditInterceptor ??= new AuditSaveChangesInterceptor(_httpAccessor));
+            optionsBuilder.AddInterceptors(_auditInterceptor ??= new AuditSaveChangesInterceptor(_httpAccessor, _currentUser, _timeProvider));
 
         base.OnConfiguring(optionsBuilder);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // 软删除实体自动挂全局查询过滤（派生类配置完实体后调用 base 即生效）
+        // 软删除实体自动挂全局查询过滤（跳过 TPH 派生类型，EF Core 仅允许在根实体类型挂 HasQueryFilter）
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
+            if (entityType.BaseType is not null)
+                continue;
             if (!typeof(ISoftDeletableEntity).IsAssignableFrom(entityType.ClrType))
                 continue;
 

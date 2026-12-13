@@ -19,6 +19,22 @@ public sealed class EfCoreTransactionManager(
 
     public bool IsActive => _begun;
 
+    public Task<TResult> ExecuteInStrategyAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
+        CancellationToken ct = default)
+    {
+        // PostgreSQL / MySQL / SQL Server 启用 EnableRetryOnFailure 时，
+        // EF Core 要求用户显式事务必须包裹在 ExecutionStrategy.ExecuteAsync 内，否则 BeginTransactionAsync 直接抛 InvalidOperationException。
+        foreach (var context in registry.Contexts)
+        {
+            var strategy = context.Database.CreateExecutionStrategy();
+            if (strategy.RetriesOnFailure)
+                return strategy.ExecuteAsync(operation, ct);
+        }
+
+        return operation(ct);
+    }
+
     public async Task BeginAsync(CancellationToken ct = default)
     {
         if (_begun)

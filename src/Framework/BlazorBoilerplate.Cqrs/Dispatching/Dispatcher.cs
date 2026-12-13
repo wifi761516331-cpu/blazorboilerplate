@@ -50,8 +50,6 @@ public sealed class Dispatcher(IServiceProvider services, ILogger<Dispatcher> lo
         if (services.GetService(handlerType) is not ICommandHandler<TCommand, TResult> handler)
             throw new HandlerNotFoundException(typeof(TCommand), handlerType);
 
-        PublishHandlerStarted(typeof(TCommand), handler.GetType());
-
         PipelineDelegate<TResult> chain = token =>
         {
             PublishHandlerStarted(typeof(TCommand), handler.GetType());

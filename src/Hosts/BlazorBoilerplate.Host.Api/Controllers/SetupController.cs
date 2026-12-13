@@ -90,10 +90,10 @@ public sealed class SetupController(
             }, ct);
 
             progress.Report(65, "加载并启动全部模块");
-            // 运行期动态加载：hostServices=null + 宿主 provider → BB 式模块级容器，
-            // 模块 IHostedService（种子等）随 StartLoadedModulesAsync 立即启动，无需重启宿主。
-            runtime.LoadAll(null, partManager, HttpContext.RequestServices);
-            await runtime.StartLoadedModulesAsync(HttpContext.RequestServices);
+            // 运行期动态加载：hostServices=null + 宿主根容器（RootServices）→ BB 式模块级容器，
+            // 绝不传入 HttpContext.RequestServices（请求结束即释放会导致 RootServices 变僵尸引用）。
+            runtime.LoadAll(null, partManager, runtime.RootServices);
+            await runtime.StartLoadedModulesAsync();
 
             progress.Report(100, "安装完成");
             progress.Success = true;

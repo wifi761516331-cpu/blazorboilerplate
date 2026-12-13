@@ -1,7 +1,10 @@
-using System.Reflection;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.OData;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Host.Api.Auth;
+using BlazorBoilerplate.Host.Api.Health;
 using BlazorBoilerplate.ModuleRuntime;
 using BlazorBoilerplate.Persistence;
 using BlazorBoilerplate.FileStorage;
@@ -14,7 +17,66 @@ var builder = WebApplication.CreateBuilder(args);
 var mvcBuilder = builder.Services.AddControllers();
 mvcBuilder.AddOData(o => o.EnableQueryFeatures());
 
-// 持久化层：首装服务 + 设置服务
+// OpenAPI 文档（.NET 10 原生支持，开发环境暴露 /openapi/v1.json）
+builder.Services.AddOpenApi();
+
+// 反向代理转发头（X-Forwarded-For / X-Forwarded-Proto）
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+
+// 可配置 CORS 策略（appsettings: Cors:AllowedOrigins 非空时启用跨域白名单）
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("PlatformCors", policy =>
+    {
+        if (allowedOrigins.Length > 0)
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+    });
+});
+
+// 全局限流保护：按客户端 IP + 敏感接口分区限流，防暴力破解与刷接口
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            ApiResult.Fail("请求过于频繁，请稍后重试", StatusCodes.Status429TooManyRequests, context.HttpContext.TraceIdentifier),
+            ct);
+    };
+
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var path = httpContext.Request.Path;
+
+        // 认证/首装测试等高敏端点采用更严格配额（30 次/分钟）
+        if (path.StartsWithSegments("/api/auth/login") ||
+            path.StartsWithSegments("/api/setup/test-connection"))
+        {
+            return RateLimitPartition.GetFixedWindowLimiter($"auth:{ip}", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+        }
+
+        // 常规 API（600 次/分钟）
+        return RateLimitPartition.GetFixedWindowLimiter($"api:{ip}", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 600,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+});
+
+// 持久化层：首装服务 + 设置服务 + ICurrentUser + TimeProvider
 builder.Services.AddSmartPersistence(builder.Configuration);
 
 // 平台文件存储：IFileStore 单例（local/s3），经模块桥接供所有模块使用
@@ -26,6 +88,11 @@ builder.Services.AddSmartRealtime(builder.Configuration);
 // 平台调度：作业注册表 + Cron 引擎 + 执行器（零持久化），经桥接供所有模块注册定时作业
 builder.Services.AddSmartScheduling(builder.Configuration);
 
+// 健康检查探针（/health/live 存活、/health/ready 就绪）
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
+    .AddCheck<ModuleRuntimeHealthCheck>("modules", tags: ["ready"]);
+
 // 认证：自签 JWT Bearer（无 token 匿名放行，需登录端点各自标 [RequirePermission]）
 builder.Services.AddAppAuthentication(builder.Environment.ContentRootPath);
 
@@ -36,21 +103,35 @@ builder.Services.AddSingleton<IPermissionCatalog, ModulePermissionCatalog>();
 builder.Services.AddSingleton<BlazorBoilerplate.Host.Api.Controllers.SetupProgressState>();
 
 // 首装门槛：未安装时不自动加载模块（安装完成后由 SetupController 即时激活）
-var bootLogger = LoggerFactory.Create(b => b.AddConsole()).CreateLogger<SetupService>();
-var setupService = new SetupService(builder.Configuration, bootLogger);
+bool isInstalled;
+using (var bootLoggerFactory = LoggerFactory.Create(b => b.AddConsole()))
+{
+    var setupService = new SetupService(builder.Configuration, bootLoggerFactory.CreateLogger<SetupService>());
+    isInstalled = setupService.IsInstalled;
+}
+
 var runtime = builder.Services.AddSmartModules(
-    builder.Configuration, mvcBuilder.PartManager, autoLoad: setupService.IsInstalled);
+    builder.Configuration, mvcBuilder.PartManager, autoLoad: isInstalled);
 
 // nopCommerce/cogo-platform 范式：容器构建前，按 Order 升序执行模块自注册的服务（IModuleStartup.ConfigureServices）
 runtime.ConfigureModuleServices(builder.Services, builder.Configuration);
 
 var app = builder.Build();
 
-// 首装引导门槛（未安装 → 除 /api/setup、/api/system/health 外全部 423）
-app.UseSmartSetupGate();
+// 全局统一异常处理（置于最外层：DomainRule / Validation / OData / Concurrency / 500 → 统一 ApiResult）
+app.UseSmartExceptionHandler();
 
-// 业务规则拒绝统一出口（DomainRuleException → 409 + JSON 消息，不再裸 500）
-app.UseSmartDomainRules();
+// 反向代理转发头
+app.UseForwardedHeaders();
+
+if (allowedOrigins.Length > 0)
+    app.UseCors("PlatformCors");
+
+// 全局限流
+app.UseRateLimiter();
+
+// 首装引导门槛（未安装 → 除 /api/setup、/api/system/health、/health* 外全部 423）
+app.UseSmartSetupGate();
 
 // 认证：解析 Bearer token → HttpContext.User（未携带 token 保持匿名）
 app.UseAuthentication();
@@ -59,8 +140,40 @@ app.UseAuthorization();
 // nopCommerce/cogo-platform 范式：按 Order 升序执行模块自配置的中间件（IModuleStartup.Configure）
 runtime.ConfigureModulePipeline(app);
 
-// 应用就绪后启动全部已加载模块（StartAsync）
+// 应用就绪后启动全部已加载模块（StartAsync）并登记宿主根容器
 await runtime.StartLoadedModulesAsync(app.Services);
+
+// 宿主优雅停机：逆序停止并排空所有已加载模块
+app.Lifetime.ApplicationStopping.Register(() =>
+{
+    try { runtime.StopAllAsync().GetAwaiter().GetResult(); }
+    catch { /* 停机阶段异常已在 StopAllAsync 内部记日志 */ }
+});
+
+// 健康检查探针（存活与就绪）
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json; charset=utf-8";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            status = report.Status.ToString(),
+            checks = report.Entries.Select(e => new
+            {
+                name = e.Key,
+                status = e.Value.Status.ToString(),
+                description = e.Value.Description
+            })
+        });
+    }
+});
+
+// OpenAPI 文档（仅开发环境暴露）
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();
 
 // 实时通知 Hub（[Authorize] JWT Bearer；握手 GET 需带 access_token query）
 app.MapHub<NotificationHub>("/hubs/notifications");
@@ -68,11 +181,7 @@ app.MapHub<NotificationHub>("/hubs/notifications");
 // 控制器端点（模块端点已随 ApplicationPart 一并生效）
 app.MapControllers();
 
-// nopCommerce 范式：扫描全部已发现模块（含未加载）的 IRouteProvider，按 Priority 降序贡献全局端点。
-// 路由模板启动期一次注册（与 ALC 类型身份无关）——首装/动态安装的模块控制器经 ApplicationPart
-// 热注册即可立即命中路由，无需重启宿主。
-var routeProviders = runtime.ScanAllRouteProviders();
-foreach (var provider in routeProviders.OrderByDescending(p => p.Priority))
-    provider.RegisterRoutes(app);
+// 注册全部已发现模块的 IRouteProvider（已加载模块直接复用程序集，未加载模块扫描后立即卸载临时 ALC）
+runtime.RegisterAllModuleRoutes(app);
 
 app.Run();

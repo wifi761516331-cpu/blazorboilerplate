@@ -45,7 +45,10 @@ public static class ServiceCollectionExtensions
         services.AddHttpContextAccessor();
 
         services.AddOptions<ModuleRuntimeOptions>()
-            .Bind(configuration.GetSection(ModuleRuntimeOptions.SectionName));
+            .Bind(configuration.GetSection(ModuleRuntimeOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.PackagesRoot), "ModuleRuntime:PackagesRoot 不能为空")
+            .Validate(o => o.DrainTimeoutSeconds is > 0 and <= 300, "ModuleRuntime:DrainTimeoutSeconds 必须在 1..300 之间")
+            .ValidateOnStart();
         services.AddSingleton(runtime);
         services.AddSingleton(catalog);
         services.AddSingleton<ModuleAuditLog>();
@@ -61,11 +64,12 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>应用构建完成后调用：记住宿主根容器并启动所有已加载模块。</summary>
-    public static async Task StartLoadedModulesAsync(this ModuleRuntimeHost runtime, IServiceProvider hostServices)
+    public static async Task StartLoadedModulesAsync(this ModuleRuntimeHost runtime, IServiceProvider? hostServices = null)
     {
         // app.Services 是根 provider（进程级生命周期），供运行期动态装卸模块桥接宿主服务使用。
-        // 绝不能拿 HTTP 请求 Scope 的 provider 充当它（Scoped 服务会绑定短命 scope 变僵尸引用）。
-        runtime.SetRootServices(hostServices);
+        // 绝不能拿 HTTP 请求 Scope 的 provider 覆盖它（Scoped 服务会绑定短命 scope 变僵尸引用）。
+        if (hostServices is not null && runtime.RootServices is null)
+            runtime.SetRootServices(hostServices);
 
         foreach (var loaded in runtime.Loaded.Values)
         {

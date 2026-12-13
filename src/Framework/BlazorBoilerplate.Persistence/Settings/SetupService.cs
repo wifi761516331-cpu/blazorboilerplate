@@ -38,6 +38,7 @@ public sealed class SetupService
     private readonly string _stateFile;
     private readonly string _dataDirectory;
     private readonly ILogger<SetupService> _logger;
+    private volatile SetupState? _cachedState;
 
     public SetupService(IConfiguration configuration, ILogger<SetupService> logger)
     {
@@ -49,15 +50,22 @@ public sealed class SetupService
 
     public string DataDirectory => _dataDirectory;
 
-    /// <summary>当前首装状态（文件缺失 = 未安装）。</summary>
+    /// <summary>当前首装状态（文件缺失 = 未安装；安装完成后缓存在内存，避免每次 HTTP 请求同步读盘）。</summary>
     public SetupState GetState()
     {
+        var cached = _cachedState;
+        if (cached is { Installed: true })
+            return cached;
+
         try
         {
             if (!File.Exists(_stateFile))
                 return new SetupState();
-            var state = JsonSerializer.Deserialize<SetupState>(File.ReadAllText(_stateFile), JsonOptions);
-            return state ?? new SetupState();
+            var state = JsonSerializer.Deserialize<SetupState>(File.ReadAllText(_stateFile), JsonOptions)
+                        ?? new SetupState();
+            if (state.Installed)
+                _cachedState = state;
+            return state;
         }
         catch (Exception ex)
         {
@@ -65,6 +73,9 @@ public sealed class SetupService
             return new SetupState();
         }
     }
+
+    /// <summary>清除内存态安装状态缓存（测试或重置安装状态时调用）。</summary>
+    public void InvalidateCache() => _cachedState = null;
 
     public bool IsInstalled => GetState().Installed;
 
@@ -97,6 +108,7 @@ public sealed class SetupService
         newState.Installed = true;
         newState.CompletedAt = DateTimeOffset.UtcNow;
         await File.WriteAllTextAsync(_stateFile, JsonSerializer.Serialize(newState, JsonOptions), ct);
+        _cachedState = newState;
         _logger.LogInformation("安装完成：Provider={Provider}", newState.Provider);
         return newState;
     }

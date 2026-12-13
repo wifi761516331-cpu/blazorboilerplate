@@ -16,7 +16,7 @@ public sealed class SystemController : ControllerBase
 
     /// <summary>健康检查。</summary>
     [HttpGet("health")]
-    public IActionResult Health() => Ok(new { status = "ok", time = DateTimeOffset.Now });
+    public IActionResult Health() => Ok(new { status = "ok", time = DateTimeOffset.UtcNow });
 
     /// <summary>平台信息（版本、已加载模块数）。</summary>
     [HttpGet("info")]

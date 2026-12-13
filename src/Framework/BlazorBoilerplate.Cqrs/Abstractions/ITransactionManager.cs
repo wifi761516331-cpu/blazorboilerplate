@@ -26,4 +26,12 @@ public interface ITransactionManager : ITransaction
 
     /// <summary>回滚事务。</summary>
     new Task RollbackAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// 在支持数据库重试执行策略（如 EF Core <c>EnableRetryOnFailure</c>）的环境下，
+    /// 将整个事务单元包裹在执行策略内运行；默认实现直接调用 <paramref name="operation"/>。
+    /// </summary>
+    Task<TResult> ExecuteInStrategyAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
+        CancellationToken ct = default) => operation(ct);
 }

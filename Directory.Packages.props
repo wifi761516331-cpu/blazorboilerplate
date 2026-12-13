@@ -25,6 +25,7 @@
     <!-- 定时任务模块的 Cron 表达式解析（HangfireIO 轻量库） -->
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OData" Version="9.5.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageVersion Include="Mapster" Version="7.4.0" />
     <!-- 平台文件存储：S3 实现（本地缓存 3.7.412.1 可离线还原） -->
     <PackageVersion Include="AWSSDK.S3" Version="3.7.412.1" />

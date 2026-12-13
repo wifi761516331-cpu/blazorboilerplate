@@ -28,12 +28,26 @@ public sealed class LocalFileProvider : IFileStore
     {
         var storageKey = string.IsNullOrWhiteSpace(key) ? NewKey(fileName) : key;
         var path = ResolveSafePath(storageKey);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        // 实际写入字节计数：不可 seek 流的 Length 不可用，必须以 CopyTo 真实读取量为准，
-        // 否则上层拿 SizeBytes=0 会误判空文件而拒绝（或写入错误的元数据）。
+        var dir = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(dir);
+
+        // 原子写入：先落临时文件再重命名，避免流中断/取消留下半截损坏文件
+        var tempPath = Path.Combine(dir, $".{Guid.NewGuid():N}.tmp");
         var counting = new CountingReadStream(content);
-        await using var target = File.Create(path);
-        await counting.CopyToAsync(target, ct);
+        try
+        {
+            await using (var target = File.Create(tempPath))
+            {
+                await counting.CopyToAsync(target, ct);
+                await target.FlushAsync(ct);
+            }
+            File.Move(tempPath, path, overwrite: true);
+        }
+        catch
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            throw;
+        }
         return new FileRef(storageKey, ProviderName, fileName, contentType, counting.BytesRead);
     }
 
@@ -59,7 +73,11 @@ public sealed class LocalFileProvider : IFileStore
 
     public static string NewKey(string fileName)
     {
-        var ext = Path.GetExtension(fileName ?? "").ToLowerInvariant();
+        var rawExt = Path.GetExtension(fileName ?? "").ToLowerInvariant();
+        // 仅保留安全扩展名字符（. + 字母数字，最多 15 位），防止畸形文件名破坏路径安全
+        var ext = rawExt.Length is > 1 and <= 16 && rawExt[0] == '.' && rawExt.Skip(1).All(char.IsLetterOrDigit)
+            ? rawExt
+            : "";
         return $"{Guid.CreateVersion7():N}{ext}";
     }
 

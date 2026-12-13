@@ -42,6 +42,9 @@ public static class ODataQueryableExtensions
         odata.Validate(new ODataValidationSettings
         {
             MaxTop = maxTop,
+            MaxNodeCount = 100,
+            MaxOrderByNodeCount = 5,
+            MaxAnyAllExpressionDepth = 2,
             AllowedQueryOptions =
                 AllowedQueryOptions.Filter |
                 AllowedQueryOptions.OrderBy |

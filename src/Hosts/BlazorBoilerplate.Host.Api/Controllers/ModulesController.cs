@@ -30,19 +30,22 @@ public sealed class ModulesController : ControllerBase
     private readonly IActionDescriptorCollectionProvider _descriptorProvider;
     private readonly ModuleAuditLog _audit;
     private readonly ISettingsService _settings;
+    private readonly IHostEnvironment _env;
 
     public ModulesController(
         ModuleRuntimeHost runtime,
         ApplicationPartManager partManager,
         IActionDescriptorCollectionProvider descriptorProvider,
         ModuleAuditLog audit,
-        ISettingsService settings)
+        ISettingsService settings,
+        IHostEnvironment env)
     {
         _runtime = runtime;
         _partManager = partManager;
         _descriptorProvider = descriptorProvider;
         _audit = audit;
         _settings = settings;
+        _env = env;
     }
 
     private string CurrentActor => User.Identity?.Name ?? "anonymous";
@@ -443,6 +446,9 @@ public sealed class ModulesController : ControllerBase
     [RequirePermission("Modules.Manage")]
     public IActionResult ListDevSources()
     {
+        if (!_env.IsDevelopment())
+            return NotFound(ApiResult.Fail("仅开发环境支持源码模块扫描", 404));
+
         var srcModulesDir = ResolveSourceModulesRoot();
         if (srcModulesDir is null)
             return Ok(new { available = false, sources = Array.Empty<object>() });
@@ -473,6 +479,9 @@ public sealed class ModulesController : ControllerBase
     [RequirePermission("Modules.Manage")]
     public async Task<IActionResult> DevPack([FromBody] DevPackRequest request, CancellationToken ct)
     {
+        if (!_env.IsDevelopment())
+            return NotFound(ApiResult.Fail("仅开发环境支持源码模块编译打包", 404));
+
         if (string.IsNullOrWhiteSpace(request.Id))
             return BadRequest(new { message = "请指定要打包的模块 ID" });
 

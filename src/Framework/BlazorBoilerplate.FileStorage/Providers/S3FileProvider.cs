@@ -24,15 +24,21 @@ public sealed class S3FileProvider : IFileStore, IDisposable
         var s3 = options.Value.S3;
         _bucket = s3.Bucket;
 
+        var region = string.IsNullOrWhiteSpace(s3.Region) ? "us-east-1" : s3.Region.Trim();
         var config = new AmazonS3Config
         {
-            RegionEndpoint = string.IsNullOrWhiteSpace(s3.Region)
-                ? RegionEndpoint.USEast1
-                : RegionEndpoint.GetBySystemName(s3.Region),
             ForcePathStyle = s3.ForcePathStyle,
         };
         if (!string.IsNullOrWhiteSpace(s3.ServiceUrl))
+        {
+            // AWSSDK 中设置 ServiceURL 会清空 RegionEndpoint，必须显式设置 AuthenticationRegion 保证 SigV4 签名正确
             config.ServiceURL = s3.ServiceUrl;
+            config.AuthenticationRegion = region;
+        }
+        else
+        {
+            config.RegionEndpoint = RegionEndpoint.GetBySystemName(region);
+        }
 
         _client = string.IsNullOrWhiteSpace(s3.AccessKey)
             ? new AmazonS3Client(config)                                   // 默认凭据链
@@ -51,7 +57,7 @@ public sealed class S3FileProvider : IFileStore, IDisposable
     public async Task<FileRef> SaveAsync(string fileName, string contentType, Stream content,
         string? key = null, string? provider = null, CancellationToken ct = default)
     {
-        var storageKey = string.IsNullOrWhiteSpace(key) ? LocalFileProvider.NewKey(fileName) : key;
+        var storageKey = string.IsNullOrWhiteSpace(key) ? LocalFileProvider.NewKey(fileName) : ValidateKey(key);
         // 与 Local 一致：用计数流统计真实上传字节数，不可 seek 流也能拿到准确 SizeBytes。
         var counting = new CountingReadStream(content);
         var request = new PutObjectRequest
@@ -62,6 +68,12 @@ public sealed class S3FileProvider : IFileStore, IDisposable
             ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
             AutoCloseStream = false,
         };
+        if (content.CanSeek)
+        {
+            var remaining = content.Length - content.Position;
+            if (remaining >= 0)
+                request.Headers.ContentLength = remaining;
+        }
         await _client.PutObjectAsync(request, ct);
         return new FileRef(storageKey, ProviderName, fileName, contentType, counting.BytesRead);
     }
@@ -71,7 +83,7 @@ public sealed class S3FileProvider : IFileStore, IDisposable
         try
         {
             var response = await _client.GetObjectAsync(_bucket, file.Key, ct);
-            return response.ResponseStream;
+            return new ResponseOwningStream(response);
         }
         catch (AmazonS3Exception ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -119,4 +131,54 @@ public sealed class S3FileProvider : IFileStore, IDisposable
     }
 
     public void Dispose() => _client.Dispose();
+
+    private static string ValidateKey(string storageKey)
+    {
+        if (string.IsNullOrWhiteSpace(storageKey) || storageKey.Contains("..") ||
+            storageKey.StartsWith('/') || storageKey.Contains('\\'))
+            throw new InvalidOperationException("非法文件存储键。");
+        return storageKey;
+    }
+
+    /// <summary>包装 S3 ResponseStream，确保调用方释放流时同步释放底层 GetObjectResponse（防 HTTP 连接泄漏）。</summary>
+    private sealed class ResponseOwningStream(GetObjectResponse response) : Stream
+    {
+        private readonly Stream _inner = response.ResponseStream;
+        private bool _disposed;
+
+        public override bool CanRead => _inner.CanRead;
+        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override void Flush() => _inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default) => _inner.ReadAsync(buffer, ct);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct) => _inner.ReadAsync(buffer, offset, count, ct);
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!_disposed && disposing)
+            {
+                _disposed = true;
+                _inner.Dispose();
+                response.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            if (!_disposed)
+            {
+                _disposed = true;
+                await _inner.DisposeAsync();
+                response.Dispose();
+            }
+            await base.DisposeAsync();
+        }
+    }
 }
