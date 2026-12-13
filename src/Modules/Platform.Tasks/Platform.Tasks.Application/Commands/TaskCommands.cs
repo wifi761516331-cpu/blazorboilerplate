@@ -96,8 +96,8 @@ public sealed class ToggleTaskHandler(ITaskDbContext db) : ICommandHandler<Toggl
     }
 }
 
-/// <summary>手动立即执行任务命令（返回执行历史 Id）。</summary>
-public sealed record RunTaskNowCommand(Guid Id) : ICommand<Guid>;
+/// <summary>手动立即执行任务命令（返回执行历史 Id；内部可能执行耗时作业或独立写库，故不包外层事务防自死锁）。</summary>
+public sealed record RunTaskNowCommand(Guid Id) : ICommand<Guid>, INonTransactionalCommand;
 
 public sealed class RunTaskNowHandler(ITaskDbContext db, TaskExecutionService execution)
     : ICommandHandler<RunTaskNowCommand, Guid>

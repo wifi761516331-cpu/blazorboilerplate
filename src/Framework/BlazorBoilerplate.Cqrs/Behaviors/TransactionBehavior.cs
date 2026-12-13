@@ -22,8 +22,8 @@ public sealed class TransactionBehavior<TRequest, TResult>(
         PipelineDelegate<TResult> next,
         CancellationToken ct)
     {
-        // Query 与未启用事务的宿主直接透传，不产生任何事务开销。
-        if (transactionManager is null || !IsCommand())
+        // Query、显式声明免事务的编排命令、以及未启用事务的宿主直接透传，不产生任何事务开销。
+        if (transactionManager is null || !IsCommand() || request is INonTransactionalCommand)
             return await next(ct);
 
         // 外层事务已存在时由外层负责提交/回滚（避免嵌套事务与重复提交）。
