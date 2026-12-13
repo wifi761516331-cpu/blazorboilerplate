@@ -5,7 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.OData;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace BlazorBoilerplate.Persistence;
 

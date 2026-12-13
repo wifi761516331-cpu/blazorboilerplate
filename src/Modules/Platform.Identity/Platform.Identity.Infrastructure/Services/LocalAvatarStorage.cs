@@ -1,5 +1,5 @@
 using Platform.Identity.Application;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Identity.Infrastructure;

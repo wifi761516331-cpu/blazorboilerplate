@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.OData.Query;
 using Microsoft.EntityFrameworkCore;
 using Platform.Identity.Application;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Identity.Controllers;

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
 using Platform.Tasks.Application;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Tasks.Controllers;

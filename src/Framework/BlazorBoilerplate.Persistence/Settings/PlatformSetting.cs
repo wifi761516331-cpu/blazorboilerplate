@@ -1,4 +1,4 @@
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 namespace BlazorBoilerplate.Persistence;
 
 /// <summary>数据库 Provider 标识。</summary>

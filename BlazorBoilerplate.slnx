@@ -7,7 +7,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/Framework/">
     <Project Path="src/Framework/BlazorBoilerplate.Abstractions/BlazorBoilerplate.Abstractions.csproj" />
-    <Project Path="src/Framework/BlazorBoilerplate.Cqrs/BlazorBoilerplate.Cqrs.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.Core/BlazorBoilerplate.Core.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.FileStorage/BlazorBoilerplate.FileStorage.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.ModuleRuntime/BlazorBoilerplate.ModuleRuntime.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.Persistence/BlazorBoilerplate.Persistence.csproj" />
@@ -111,8 +111,8 @@
     <Project Path="src/Modules/Platform.Tasks/Platform.Tasks/Platform.Tasks.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/BlazorBoilerplate.Cqrs.Benchmarks/BlazorBoilerplate.Cqrs.Benchmarks.csproj" />
-    <Project Path="tests/BlazorBoilerplate.Cqrs.Tests/BlazorBoilerplate.Cqrs.Tests.csproj" />
+    <Project Path="tests/BlazorBoilerplate.Core.Benchmarks/BlazorBoilerplate.Core.Benchmarks.csproj" />
+    <Project Path="tests/BlazorBoilerplate.Core.Tests/BlazorBoilerplate.Core.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.FileStorage.Tests/BlazorBoilerplate.FileStorage.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.Rbac.Tests/BlazorBoilerplate.Rbac.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.Realtime.Tests/BlazorBoilerplate.Realtime.Tests.csproj" />

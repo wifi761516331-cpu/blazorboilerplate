@@ -1,4 +1,4 @@
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 namespace Platform.Identity.Domain;
 
 /// <summary>用户-组织机构成员关系实体（含岗位/职务与主部门标记，由 EF Core 直接映射）。</summary>

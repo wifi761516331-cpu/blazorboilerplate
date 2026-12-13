@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace Platform.Identity.Application;
 

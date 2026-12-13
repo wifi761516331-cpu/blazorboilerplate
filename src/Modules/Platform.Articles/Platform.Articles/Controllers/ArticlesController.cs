@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Platform.Articles.Application;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace Platform.Articles.Controllers;
 

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Platform.Notifications.Domain;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 using INotificationNotifier = BlazorBoilerplate.Abstractions.Notifications.INotificationNotifier;
 using RealtimeNotification = BlazorBoilerplate.Abstractions.Notifications.RealtimeNotification;

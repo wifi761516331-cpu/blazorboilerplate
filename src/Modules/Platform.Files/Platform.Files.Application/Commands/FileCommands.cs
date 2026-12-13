@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Files.Domain;
 using BlazorBoilerplate.Abstractions.FileStorage;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Files.Application;

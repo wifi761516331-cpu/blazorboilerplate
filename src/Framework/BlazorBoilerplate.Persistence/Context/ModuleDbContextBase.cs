@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace BlazorBoilerplate.Persistence;
 

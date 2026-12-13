@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Auditing.Domain;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Auditing.Application;

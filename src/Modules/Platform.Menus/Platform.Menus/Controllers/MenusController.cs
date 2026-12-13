@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.OData.Query;
 using Platform.Menus.Application;
 using Platform.Menus.Domain;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Menus.Controllers;

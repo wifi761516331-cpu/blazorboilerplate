@@ -13,7 +13,7 @@
     <ProjectReference Include="..\Platform.Auditing.Domain\Platform.Auditing.Domain.csproj" />
     <ProjectReference Include="..\Platform.Auditing.Application\Platform.Auditing.Application.csproj" />
     <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
-    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Core\BlazorBoilerplate.Core.csproj" />
     <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
   </ItemGroup>
 

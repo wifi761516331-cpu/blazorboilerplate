@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Menus.Domain;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace Platform.Menus.Application;
 

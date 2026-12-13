@@ -11,7 +11,7 @@ using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
 using BlazorBoilerplate.Abstractions.FileStorage;
 using BlazorBoilerplate.Abstractions.Notifications;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace BlazorBoilerplate.ModuleRuntime;

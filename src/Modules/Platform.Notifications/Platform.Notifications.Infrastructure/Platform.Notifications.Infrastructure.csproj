@@ -13,7 +13,7 @@
     <ProjectReference Include="..\Platform.Notifications.Domain\Platform.Notifications.Domain.csproj" />
     <ProjectReference Include="..\Platform.Notifications.Application\Platform.Notifications.Application.csproj" />
     <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
-    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Core\BlazorBoilerplate.Core.csproj" />
     <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
   </ItemGroup>
 

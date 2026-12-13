@@ -7,7 +7,7 @@
     <PackageReference Include="Microsoft.AspNetCore.OData" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.ModuleRuntime\BlazorBoilerplate.ModuleRuntime.csproj" />
-    <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Core\BlazorBoilerplate.Core.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.FileStorage\BlazorBoilerplate.FileStorage.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Realtime\BlazorBoilerplate.Realtime.csproj" />

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using Platform.Localization.Application;
 using Platform.Localization.Infrastructure;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Localization;

@@ -1,6 +1,6 @@
 using Platform.Apps.Domain;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.ModuleRuntime;
 
 namespace Platform.Apps.Application;

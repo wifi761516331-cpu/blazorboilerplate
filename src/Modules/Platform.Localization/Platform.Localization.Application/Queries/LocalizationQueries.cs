@@ -5,7 +5,7 @@ using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Platform.Localization.Domain;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Localization.Application;

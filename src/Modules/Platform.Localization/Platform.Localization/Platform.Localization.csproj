@@ -10,7 +10,7 @@
     <PackageReference Include="Mapster" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
-    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Core\BlazorBoilerplate.Core.csproj" />
     <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
     <ProjectReference Include="..\Platform.Localization.Domain\Platform.Localization.Domain.csproj" />
     <ProjectReference Include="..\Platform.Localization.Application\Platform.Localization.Application.csproj" />

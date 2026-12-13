@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Core\BlazorBoilerplate.Core.csproj" />
     <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Modules\Platform.Identity\Platform.Identity\Platform.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Platform.Menus\Platform.Menus\Platform.Menus.csproj" />

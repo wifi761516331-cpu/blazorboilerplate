@@ -1,4 +1,4 @@
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 namespace Platform.Tasks.Domain;
 
 /// <summary>任务触发方式。</summary>

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Platform.Notifications.Application;
 using Platform.Notifications.Domain;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Notifications.Controllers;

@@ -1,6 +1,6 @@
 using Mapster;
 using Microsoft.EntityFrameworkCore;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace Platform.Articles.Application;
 

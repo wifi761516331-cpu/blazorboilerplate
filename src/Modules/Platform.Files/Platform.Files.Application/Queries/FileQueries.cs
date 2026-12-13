@@ -2,7 +2,7 @@ using Mapster;
 using Microsoft.EntityFrameworkCore;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.FileStorage;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Files.Application;

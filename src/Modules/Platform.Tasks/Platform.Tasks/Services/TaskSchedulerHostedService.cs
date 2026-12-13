@@ -6,7 +6,7 @@ using Platform.Tasks.Application;
 using Platform.Tasks.Domain;
 using Platform.Tasks.Infrastructure;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Tasks;

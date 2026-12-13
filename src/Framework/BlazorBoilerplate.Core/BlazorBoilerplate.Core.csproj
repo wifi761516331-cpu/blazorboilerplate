@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BlazorBoilerplate.Core</RootNamespace>
+    <Description>BlazorBoilerplate 自研轻量 CQRS + 域事件内核（无第三方依赖）。提供请求分发、管线组合、进程内事件机制与可插拔扩展（授权/缓存/审计/幂等/重试/事务/诊断）。</Description>
+    <!-- NuGet 发布元数据（P2 工程化）：License 与 RepositoryUrl 待仓库正式定版时补充 -->
+    <PackageId>BlazorBoilerplate.Core</PackageId>
+    <Version>2.1.0</Version>
+    <Authors>BlazorBoilerplate</Authors>
+    <Product>BlazorBoilerplate</Product>
+    <PackageTags>cqrs;mediator;domain-events;pipeline;dotnet</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>

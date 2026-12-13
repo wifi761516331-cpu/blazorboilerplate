@@ -1,4 +1,4 @@
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace Platform.Files.Domain;
 

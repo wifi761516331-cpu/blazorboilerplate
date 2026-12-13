@@ -7,7 +7,7 @@ using Module.Demo.Application;
 using Module.Demo.Domain;
 using Module.Demo.Infrastructure;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Module.Demo;

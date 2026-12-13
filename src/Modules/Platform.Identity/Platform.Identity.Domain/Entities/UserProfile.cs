@@ -1,4 +1,4 @@
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 namespace Platform.Identity.Domain;
 
 /// <summary>用户扩展资料与安全配置实体（与 User 1:1 关联，由 EF Core 直接映射）。</summary>

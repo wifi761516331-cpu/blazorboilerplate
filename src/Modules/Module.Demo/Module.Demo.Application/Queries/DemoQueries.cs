@@ -2,7 +2,7 @@ using System.Text;
 using Mapster;
 using Microsoft.EntityFrameworkCore;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Module.Demo.Application;

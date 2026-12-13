@@ -1,4 +1,4 @@
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 namespace Platform.Identity.Domain;
 
 /// <summary>用户-角色关联实体（无外键策略，由 EF Core 直接映射）。</summary>

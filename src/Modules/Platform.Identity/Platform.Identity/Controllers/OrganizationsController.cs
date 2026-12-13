@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Platform.Identity.Application;
 using Platform.Identity.Domain;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 
 namespace Platform.Identity.Controllers;
 

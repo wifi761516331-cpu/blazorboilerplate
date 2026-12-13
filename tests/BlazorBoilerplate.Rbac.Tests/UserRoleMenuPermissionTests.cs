@@ -16,7 +16,7 @@ using Platform.Identity.Infrastructure;
 using Platform.Menus.Domain;
 using Platform.Menus.Infrastructure;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Host.Web.Services;
 using BlazorBoilerplate.Persistence;
 using Xunit;

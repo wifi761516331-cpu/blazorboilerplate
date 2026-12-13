@@ -43,7 +43,7 @@ public sealed partial class ArchitectureGuardTests
         string[] PackageRefs);
 
     private static readonly string[] FrameworkContracts =
-        ["BlazorBoilerplate.Abstractions", "BlazorBoilerplate.Cqrs", "BlazorBoilerplate.Persistence",
+        ["BlazorBoilerplate.Abstractions", "BlazorBoilerplate.Core", "BlazorBoilerplate.Persistence",
          "BlazorBoilerplate.UI.Abstractions", "BlazorBoilerplate.ModuleRuntime"];
 
     private static List<ModuleProject> LoadModuleProjects()

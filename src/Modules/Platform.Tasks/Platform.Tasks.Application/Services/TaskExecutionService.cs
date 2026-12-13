@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Platform.Tasks.Domain;
 using BlazorBoilerplate.Abstractions;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Tasks.Application;

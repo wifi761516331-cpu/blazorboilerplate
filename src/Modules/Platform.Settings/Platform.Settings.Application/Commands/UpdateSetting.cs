@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Settings.Domain;
-using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
 namespace Platform.Settings.Application;

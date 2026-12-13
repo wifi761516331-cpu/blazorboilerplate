@@ -18,7 +18,7 @@ public sealed class ModuleLoadContext : AssemblyLoadContext
     {
         "BlazorBoilerplate.Abstractions",
         "BlazorBoilerplate.ModuleRuntime",
-        "BlazorBoilerplate.Cqrs",          // 自研 CQRS 内核：Handler 接口必须与宿主 Dispatcher 同一类型身份
+        "BlazorBoilerplate.Core",          // 自研 CQRS 内核：Handler 接口必须与宿主 Dispatcher 同一类型身份
         "BlazorBoilerplate.Persistence"    // 平台持久化：PlatformDbContext / ISettingsService 由宿主提供
     };
 
