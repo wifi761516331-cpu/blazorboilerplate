@@ -1,69 +1,131 @@
-# Pack module: build and copy to modules/installed/{id}/{version}/
-# Usage: powershell -File scripts\build-module.ps1 -Module Platform.Tasks\Platform.Tasks
+# Clean old outputs and pack all modules (or a specific module) into modules/installed/{id}/{version}/
+# Usage:
+#   powershell -File scripts\build-module.ps1                       # Clean modules/installed & repack ALL modules (Debug)
+#   powershell -File scripts\build-module.ps1 -Configuration Release # Clean & repack ALL modules (Release)
+#   powershell -File scripts\build-module.ps1 -Module tasks          # Clean & repack single module by id or relative path
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$Module,
-    [string]$Configuration = "Debug"
+    [string]$Module = "",
+    [string]$Configuration = "Debug",
+    [switch]$NoClean
 )
 
 $ErrorActionPreference = "Stop"
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
 $root = Split-Path -Parent $PSScriptRoot
-$moduleDir = Join-Path $root "src\Modules\$Module"
+$srcModulesRoot = Join-Path $root "src\Modules"
+$installedRoot = Join-Path $root "modules\installed"
 
-if (-not (Test-Path $moduleDir)) {
-    Write-Error "Module directory not found: $moduleDir"
-}
-
-$manifestPath = Join-Path $moduleDir "manifest.json"
-if (-not (Test-Path $manifestPath)) {
-    Write-Error "manifest.json not found: $manifestPath"
-}
-$manifest = Get-Content $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-$targetDir = Join-Path $root "modules\installed\$($manifest.id)\$($manifest.version)"
-
-Write-Host "Building module $Module ($Configuration)..." -ForegroundColor Cyan
-dotnet build $moduleDir -c $Configuration -p:CopyLocalLockFileAssemblies=true --nologo -v q
-if ($LASTEXITCODE -ne 0) { Write-Error "Build failed" }
-
-New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-
-$buildDir = Join-Path $moduleDir "bin\$Configuration\net10.0"
 $hostSharedPattern = "^(BlazorBoilerplate\.|System\.|Microsoft\.|netstandard|mscorlib|Npgsql|MySql|SQLite|e_sqlite3|Azure\.|BouncyCastle|Google\.|K4os\.|ZstdSharp|Mono\.|Humanizer|AntDesign|OneOf|Newtonsoft)"
-$backendFiles = Get-ChildItem -Path $buildDir -File | Where-Object {
-    ($_.Extension -in @(".dll", ".pdb", ".json")) -and ($_.BaseName -notmatch $hostSharedPattern)
-}
-foreach ($f in $backendFiles) {
-    Copy-Item -LiteralPath $f.FullName -Destination $targetDir -Force
-}
-Copy-Item -LiteralPath $manifestPath -Destination $targetDir -Force
 
-# Module-owned localization packs (localization/*.json)
-$locDir = Join-Path $moduleDir "localization"
-if (Test-Path $locDir) {
-    Copy-Item -Path $locDir -Destination $targetDir -Recurse -Force
+# Discover all modules under src/Modules that have a manifest.json (excluding bin/obj)
+$allManifests = Get-ChildItem -Path $srcModulesRoot -Filter "manifest.json" -Recurse -File |
+    Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
+    ForEach-Object {
+        $m = Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        $dir = $_.DirectoryName
+        $rel = $dir.Substring($srcModulesRoot.Length).TrimStart('\')
+        [PSCustomObject]@{
+            Id           = [string]$m.id
+            Version      = [string]$m.version
+            DisplayName  = [string]$m.displayName
+            DisplayOrder = if ($null -ne $m.displayOrder) { [int]$m.displayOrder } else { 0 }
+            FrontendAsm  = [string]$m.frontendAssembly
+            ManifestPath = $_.FullName
+            ModuleDir    = $dir
+            RelPath      = $rel
+        }
+    } | Sort-Object DisplayOrder, Id
+
+if (-not $allManifests -or $allManifests.Count -eq 0) {
+    Write-Error "No modules with manifest.json found under $srcModulesRoot"
 }
 
-# Paired web RCL ({Module}.Web)
-$webDir = Join-Path $root "src\Modules\$Module.Web"
-if (Test-Path $webDir) {
-    Write-Host "Building web RCL $Module.Web ($Configuration)..." -ForegroundColor Cyan
-    dotnet build $webDir -c $Configuration --nologo -v q
-    if ($LASTEXITCODE -ne 0) { Write-Error "Web build failed" }
-    $feBuildDir = Join-Path $webDir "bin\$Configuration\net10.0"
-    $feFiles = Get-ChildItem -Path $feBuildDir -Filter "*.dll" -File | Where-Object {
-        $_.BaseName -notmatch $hostSharedPattern
+# Filter if -Module was explicitly provided (supports module id like 'tasks' or relative path like 'Platform.Tasks\Platform.Tasks')
+if (-not [string]::IsNullOrWhiteSpace($Module)) {
+    $norm = $Module.Trim().Replace('/', '\')
+    $targets = @($allManifests | Where-Object {
+        $_.Id -ieq $norm -or $_.RelPath -ieq $norm -or (Split-Path $_.RelPath -Leaf) -ieq $norm
+    })
+    if ($targets.Count -eq 0) {
+        Write-Error "Module not found: $Module (available ids: $(($allManifests.Id) -join ', '))"
     }
-    foreach ($f in $feFiles) {
+}
+else {
+    $targets = @($allManifests)
+}
+
+# Clean old packed outputs
+if (-not $NoClean) {
+    if ([string]::IsNullOrWhiteSpace($Module)) {
+        if (Test-Path $installedRoot) {
+            Write-Host "Cleaning old packed modules in $installedRoot ..." -ForegroundColor Yellow
+            Get-ChildItem -LiteralPath $installedRoot -Force | ForEach-Object {
+                Remove-Item -LiteralPath $_.FullName -Recurse -Force
+            }
+        }
+    }
+    else {
+        foreach ($t in $targets) {
+            $oldDir = Join-Path $installedRoot $t.Id
+            if (Test-Path $oldDir) {
+                Write-Host "Cleaning old output for $($t.Id) ..." -ForegroundColor Yellow
+                Remove-Item -LiteralPath $oldDir -Recurse -Force
+            }
+        }
+    }
+}
+
+Write-Host "Packing $($targets.Count) module(s) ($Configuration)..." -ForegroundColor Cyan
+
+$index = 0
+foreach ($mod in $targets) {
+    $index++
+    $targetDir = Join-Path $installedRoot "$($mod.Id)\$($mod.Version)"
+    Write-Host "[$index/$($targets.Count)] Building $($mod.RelPath) ($($mod.Id) v$($mod.Version))..." -ForegroundColor Cyan
+
+    dotnet build $mod.ModuleDir -c $Configuration -p:CopyLocalLockFileAssemblies=true --nologo -v q
+    if ($LASTEXITCODE -ne 0) { Write-Error "Backend build failed for $($mod.RelPath)" }
+
+    New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+
+    $buildDir = Join-Path $mod.ModuleDir "bin\$Configuration\net10.0"
+    $backendFiles = Get-ChildItem -Path $buildDir -File | Where-Object {
+        ($_.Extension -in @(".dll", ".pdb", ".json")) -and ($_.BaseName -notmatch $hostSharedPattern)
+    }
+    foreach ($f in $backendFiles) {
         Copy-Item -LiteralPath $f.FullName -Destination $targetDir -Force
     }
-    Write-Host "Web RCL packed." -ForegroundColor Green
+    Copy-Item -LiteralPath $mod.ManifestPath -Destination $targetDir -Force
 
-    # Module-owned static assets (assets/**: css, images, flags) served by /_modules/assets/{id}/**
-    $assetsDir = Join-Path $webDir "assets"
-    if (Test-Path $assetsDir) {
-        Copy-Item -Path $assetsDir -Destination $targetDir -Recurse -Force
-        Write-Host "Web assets packed." -ForegroundColor Green
+    # Module-owned localization packs (localization/*.json)
+    $locDir = Join-Path $mod.ModuleDir "localization"
+    if (Test-Path $locDir) {
+        Copy-Item -Path $locDir -Destination $targetDir -Recurse -Force
     }
+
+    # Paired web RCL ({Module}.Web)
+    $webDir = "$($mod.ModuleDir).Web"
+    if (Test-Path $webDir) {
+        dotnet build $webDir -c $Configuration --nologo -v q
+        if ($LASTEXITCODE -ne 0) { Write-Error "Web RCL build failed for $($mod.RelPath).Web" }
+
+        $feBuildDir = Join-Path $webDir "bin\$Configuration\net10.0"
+        $feFiles = Get-ChildItem -Path $feBuildDir -Filter "*.dll" -File | Where-Object {
+            $_.BaseName -notmatch $hostSharedPattern
+        }
+        foreach ($f in $feFiles) {
+            Copy-Item -LiteralPath $f.FullName -Destination $targetDir -Force
+        }
+
+        # Module-owned static assets (assets/**: css, images, flags) served by /_modules/assets/{id}/**
+        $assetsDir = Join-Path $webDir "assets"
+        if (Test-Path $assetsDir) {
+            Copy-Item -Path $assetsDir -Destination $targetDir -Recurse -Force
+        }
+    }
+
+    Write-Host "  -> Packed to $targetDir" -ForegroundColor Green
 }
 
-Write-Host "Module packed to: $targetDir" -ForegroundColor Green
+$sw.Stop()
+Write-Host ("All {0} module(s) cleaned and packed successfully in {1:N1}s." -f $targets.Count, $sw.Elapsed.TotalSeconds) -ForegroundColor Green

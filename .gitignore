@@ -13,10 +13,7 @@ artifacts/
 **/.workbuddy/
 
 # Module packages (built outputs)
-modules/installed/*/*/*.dll
-modules/installed/*/*/*.pdb
-modules/installed/*/*/*.deps.json
-modules/installed/*/*/*.runtimeconfig.json
+modules/installed/
 
 # Local secrets (never commit)
 **/appsettings.*.local.json
