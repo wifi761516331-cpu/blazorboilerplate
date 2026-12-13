@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Sample.Hello.Application</RootNamespace>
+    <Description>应用层：CQRS 命令/查询处理器、DTO、只读 DbContext 契约。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+  </ItemGroup>
+
+</Project>

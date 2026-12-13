@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Platform.Localization</RootNamespace>
+    <Description>平台模块：多语言管理。融合 Smartstore 与 blazorboilerplate 词典同步架构。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Localization.Domain\Platform.Localization.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Localization.Application\Platform.Localization.Application.csproj" />
+    <ProjectReference Include="..\Platform.Localization.Infrastructure\Platform.Localization.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

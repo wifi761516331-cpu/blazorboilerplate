@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>Platform.Notifications.Web</RootNamespace>
+    <Description>站内通知模块前端 RCL：/notifications 通知中心页（BB 双端范式，渲染模式无关）。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AntDesign" />
+    <PackageReference Include="AntDesign.ProLayout" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>

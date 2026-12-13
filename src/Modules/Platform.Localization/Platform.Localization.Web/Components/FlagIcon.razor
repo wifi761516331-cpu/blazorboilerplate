@@ -1,0 +1,13 @@
+@* 国旗图标：使用本地 /flags/{iso2}.svg（flag-icons 7.6.0，MIT，覆盖全部 ISO 3166-1 国家与地区），无外链依赖 *@
+<span class="sf-flag-icon" title="@Normalized" style="display: inline-flex; align-items: center; justify-content: center; width: @(Width)px; height: @(Height)px; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,0.08); flex-shrink: 0; background: #f0f0f0;">
+    @if (Normalized.Length == 2 && !_failed)
+    {
+        <img src="@($"/_modules/assets/localization/flags/{Normalized.ToLowerInvariant()}.svg")" width="@Width" height="@Height" alt="@Normalized"
+             style="display: block; object-fit: cover;" @onerror="OnError" />
+    }
+    else
+    {
+        <span style="font-size: 9px; font-weight: 600; color: #595959;">@(string.IsNullOrWhiteSpace(Normalized) ? "?" : Normalized)</span>
+    }
+</span>
+

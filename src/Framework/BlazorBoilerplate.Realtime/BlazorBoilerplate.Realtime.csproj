@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>BlazorBoilerplate 平台实时通知层：SignalR Hub + 可插拔投递通道（注册表/路由器）。零持久化；宿主静态引用，经桥接单例供各模块推送与扩展通道。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

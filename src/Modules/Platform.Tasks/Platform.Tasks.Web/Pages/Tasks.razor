@@ -1,0 +1,411 @@
+@page "/tasks"
+@attribute [ReuseTabsPage(Title = "定时任务")]
+@implements IDisposable
+@* 定时任务页 —— Platform.Tasks 模块（前端 RCL）。
+   BB 双端范式：页面代码渲染模式无关（InteractiveServer / InteractiveWebAssembly 均可），
+   数据访问只经 HttpClient 注入，交互组件全部 AntDesign Blazor。 *@
+
+<PageTitle>@L.T("tasks.title", "定时任务") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("tasks.title", "定时任务")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("tasks.subtitle", "管理 Cron 定时调度作业、启停控制、手动触发与执行历史。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Search Placeholder="@L.T("tasks.searchPlaceholder", "搜索任务名称或作业…")"
+                        @bind-Value="_search"
+                        OnSearch="OnSearchAsync"
+                        AllowClear
+                        Style="width: 220px;" />
+            </SpaceItem>
+            <SpaceItem>
+                <Select TItem="string"
+                        TItemValue="string"
+                        Value="@_statusFilter"
+                        ValueChanged="OnStatusFilterChangedAsync"
+                        Style="width: 112px;">
+                    <SelectOptions>
+                        <SelectOption TItem="string" TItemValue="string" Value="@("all")" Label="全部状态" />
+                        <SelectOption TItem="string" TItemValue="string" Value="@("enabled")" Label="已启用" />
+                        <SelectOption TItem="string" TItemValue="string" Value="@("disabled")" Label="已停用" />
+                    </SelectOptions>
+                </Select>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.History" OnClick="@(() => OpenHistoryDrawerAsync(null))">
+                    @L.T("tasks.history", "执行历史")
+                </Button>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="@_loading" OnClick="RefreshAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card>
+            <Spin Spinning="_loading">
+                <div class="task-card-grid">
+                    @foreach (var task in _tasks)
+                    {
+                        <div class="task-card @(task.Enabled ? "" : "is-disabled")" @key="task.Id">
+                            <div class="task-card-header">
+                                <div class="task-card-title-wrap">
+                                    <div class="task-job-avatar" style="@($"background: {JobIconBg(task.JobName)}; color: {JobIconColor(task.JobName)};")">
+                                        <Icon Type="@JobIcon(task.JobName)" />
+                                    </div>
+                                    <div class="task-card-heading">
+                                        <Tooltip Title="@task.Name">
+                                            <div class="task-card-name">@task.Name</div>
+                                        </Tooltip>
+                                        <div class="task-card-job">@GetJobDisplayName(task.JobName)</div>
+                                    </div>
+                                </div>
+                                <Switch Checked="@task.Enabled"
+                                        Size="@InputSize.Small"
+                                        Disabled="@(!Can("Tasks.Manage"))"
+                                        OnChange="@(async (bool v) => await ToggleTaskAsync(task, v))" />
+                            </div>
+
+                            <div class="task-card-body">
+                                <div class="task-card-badges">
+                                    <code class="cron-code">@task.Cron</code>
+                                    <Tag Style="margin: 0;">@($"{task.TimeoutSeconds}s")</Tag>
+                                    @if (task.MaxRetries > 0)
+                                    {
+                                        <Tag Color="@TagColor.Orange" Style="margin: 0;">@($"重试{task.MaxRetries}次")</Tag>
+                                    }
+                                    @if (!task.DisallowConcurrent)
+                                    {
+                                        <Tag Color="@TagColor.Purple" Style="margin: 0;">@L.T("tasks.policy.concurrent", "可并发")</Tag>
+                                    }
+                                </div>
+
+                                <div class="task-card-times">
+                                    <div class="task-time-row">
+                                        <span class="task-time-label">@L.T("tasks.col.lastRun", "上次执行")</span>
+                                        <span class="task-time-val">@(task.LastRunAt is null ? "—" : L.FormatTime(task.LastRunAt, "yyyy-MM-dd HH:mm"))</span>
+                                    </div>
+                                    <div class="task-time-row">
+                                        <span class="task-time-label">@L.T("tasks.col.nextRun", "下次执行")</span>
+                                        <span class="task-time-val">@(!task.Enabled ? L.T("tasks.status.paused", "已停用") : (task.NextRunAt is null ? "—" : L.FormatTime(task.NextRunAt, "yyyy-MM-dd HH:mm")))</span>
+                                    </div>
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(task.Description))
+                                {
+                                    <Tooltip Title="@task.Description">
+                                        <div class="task-card-desc">@task.Description</div>
+                                    </Tooltip>
+                                }
+                                else
+                                {
+                                    <div class="task-card-desc is-empty">@task.JobName</div>
+                                }
+                            </div>
+
+                            <div class="task-card-actions">
+                                @if (Can("Tasks.Run"))
+                                {
+                                    <Button Type="@ButtonType.Text"
+                                            Size="@ButtonSize.Small"
+                                            Icon="@IconType.Outline.CaretRight"
+                                            OnClick="@(() => RunNowAsync(task.Id, task.Name))">
+                                        @L.T("tasks.runNowShort", "执行")
+                                    </Button>
+                                }
+                                <Button Type="@ButtonType.Text"
+                                        Size="@ButtonSize.Small"
+                                        Icon="@IconType.Outline.History"
+                                        OnClick="@(() => OpenHistoryDrawerAsync(task.Name))">
+                                    @L.T("tasks.historyShort", "历史")
+                                </Button>
+                                @if (Can("Tasks.Manage"))
+                                {
+                                    <Button Type="@ButtonType.Text"
+                                            Size="@ButtonSize.Small"
+                                            Icon="@IconType.Outline.Edit"
+                                            OnClick="@(() => OpenTaskDialogAsync(task.Id))">
+                                        @L.T("common.edit", "编辑")
+                                    </Button>
+                                    <Popconfirm Title="@L.Format("tasks.deleteConfirm", "确定删除任务「{0}」吗？", task.Name)"
+                                                OkText="@L.T("common.delete", "删除")"
+                                                CancelText="@L.T("common.cancel", "取消")"
+                                                OnConfirm="@(() => DeleteTaskAsync(task.Id, task.Name))">
+                                        <Button Type="@ButtonType.Text"
+                                                Danger
+                                                Size="@ButtonSize.Small"
+                                                Icon="@IconType.Outline.Delete">
+                                            @L.T("common.delete", "删除")
+                                        </Button>
+                                    </Popconfirm>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (Can("Tasks.Manage"))
+                    {
+                        <div class="task-create-card" @onclick="OpenCreateDialogAsync">
+                            <Icon Type="@IconType.Outline.PlusCircle" Class="task-create-icon" />
+                            <span class="task-create-title">@L.T("tasks.create", "新建定时任务")</span>
+                            <span class="task-create-hint">@L.T("tasks.createHint", "配置 Cron 调度、作业参数与策略")</span>
+                        </div>
+                    }
+                </div>
+
+                @if (!_loading && _tasks.Count == 0 && !Can("Tasks.Manage"))
+                {
+                    <Empty Description="@L.T("tasks.empty", "暂无定时任务")" Style="padding: 48px 0;" />
+                }
+            </Spin>
+
+            <div class="task-card-pagination">
+                <Pagination Total="@_total"
+                            Current="@_pageIndex"
+                            PageSize="@_pageSize"
+                            PageSizeOptions="@(new[] { 11, 15, 23, 35 })"
+                            ShowSizeChanger="true"
+                            ShowQuickJumper="true"
+                            ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                            OnChange="OnPageChangedAsync" />
+            </div>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+@* 执行历史侧边抽屉（支持单任务与全局切换） *@
+<Drawer Visible="@_showHistory"
+        Placement="DrawerPlacement.Right"
+        Width="920"
+        Closable="true"
+        Title="@(string.IsNullOrWhiteSpace(_filterTaskName) ? L.T("tasks.history.allTitle", "全部执行历史") : $"{L.T("tasks.history", "执行历史")} — {_filterTaskName}")"
+        OnClose="CloseHistoryDrawer">
+    <div class="task-history-drawer-content">
+        <div class="task-history-toolbar">
+            <Space>
+                @if (!string.IsNullOrWhiteSpace(_filterTaskName))
+                {
+                    <SpaceItem>
+                        <Button Size="@ButtonSize.Small" OnClick="ClearRunTaskFilterAsync">
+                            @L.T("tasks.history.viewAll", "查看全部任务")
+                        </Button>
+                    </SpaceItem>
+                }
+                <SpaceItem>
+                    <Button Size="@ButtonSize.Small" Icon="@IconType.Outline.Reload" Loading="@_loadingRuns" OnClick="LoadRunsAsync">
+                        @L.T("common.refresh", "刷新")
+                    </Button>
+                </SpaceItem>
+            </Space>
+        </div>
+        <Table TItem="TaskRunDto" DataSource="@_runs" Total="@_runsTotal" Loading="@_loadingRuns"
+               RemoteDataSource="true" @bind-PageIndex="_runsPageIndex" @bind-PageSize="_runsPageSize"
+               OnChange="OnRunsTableChangeAsync" Bordered="true"
+               Size="@TableSize.Small" RowKey="x => x.Id">
+            <ChildContent>
+                @if (string.IsNullOrWhiteSpace(_filterTaskName))
+                {
+                    <PropertyColumn Property="r => r.TaskName" Title="@L.T("tasks.col.name", "任务")" Width="148px" Sortable="true" Filterable="true">
+                        <span class="task-name">@context.TaskName</span>
+                    </PropertyColumn>
+                }
+                <PropertyColumn Property="r => r.Trigger" Title="@L.T("tasks.history.col.trigger", "触发方式")" Width="118px" Sortable="true" Filterable="true">
+                    <Tag Color="@(context.Trigger == 1 ? TagColor.Orange : TagColor.Blue)">@(context.Trigger == 1 ? L.T("tasks.trigger.manual", "手动") : L.T("tasks.trigger.scheduled", "调度"))</Tag>
+                </PropertyColumn>
+                <PropertyColumn Property="r => r.Success" Title="@L.T("tasks.history.col.result", "结果")" Width="124px" Sortable="true" Filterable="true">
+                    <Space Size="SpaceSize.Small">
+                        <SpaceItem>
+                            @if (context.Success)
+                            {
+                                <Tag Color="@TagColor.Green">@L.T("tasks.result.success", "成功")</Tag>
+                            }
+                            else
+                            {
+                                <Tag Color="@TagColor.Red">@L.T("tasks.result.failed", "失败")</Tag>
+                            }
+                        </SpaceItem>
+                        @if (context.Attempt > 1)
+                        {
+                            <SpaceItem>
+                                <Tag Color="@TagColor.Gold">@($"第{context.Attempt}次")</Tag>
+                            </SpaceItem>
+                        }
+                    </Space>
+                </PropertyColumn>
+                <PropertyColumn Property="r => r.Message" Title="@L.T("common.description", "结果描述")" Filterable="true">
+                    <Tooltip Title="@context.Message">
+                        <span class="run-message">@context.Message</span>
+                    </Tooltip>
+                </PropertyColumn>
+                <PropertyColumn Property="r => r.DurationMs" Title="@L.T("tasks.history.col.duration", "耗时")" Width="100px" Sortable="true" Filterable="true">
+                    <span>@context.DurationMs ms</span>
+                </PropertyColumn>
+                <PropertyColumn Property="r => r.StartedAt" Title="@L.T("tasks.history.col.startedAt", "开始时间")" Width="172px" Sortable="true" Filterable="true">
+                    @L.FormatTime(context.StartedAt, "yyyy-MM-dd HH:mm:ss")
+                </PropertyColumn>
+            </ChildContent>
+            <PaginationTemplate Context="p">
+                <Pagination Class="@p.PaginationClass"
+                            Total="@p.Total"
+                            Current="@p.PageIndex"
+                            PageSize="@p.PageSize"
+                            PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                            ShowSizeChanger="true"
+                            ShowQuickJumper="true"
+                            ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                            OnChange="@p.HandlePageChange" />
+            </PaginationTemplate>
+        </Table>
+    </div>
+</Drawer>
+
+@* 任务编辑弹层 *@
+<Modal Title="@(_editingTaskId is null ? L.T("tasks.create", "新建定时任务") : L.T("tasks.edit", "编辑定时任务"))" @bind-Visible="_showTask" Width="640"
+       ConfirmLoading="_saving" OkText="@L.T("common.save", "保存")" CancelText="@L.T("common.cancel", "取消")"
+       OkButtonProps="@(new ButtonProps { Disabled = !CanSaveTask })"
+       OnOk="ConfirmSaveTaskAsync" OnCancel="() => _showTask = false">
+    <Space Direction="@SpaceDirection.Vertical" Style="width: 100%;" Size="SpaceSize.Middle">
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("tasks.col.name", "任务名称") *</label>
+                <Input @bind-Value="_taskDraftName" Placeholder="@L.T("tasks.form.namePlaceholder", "如：数据每日汇总 / 清理过期历史")" MaxLength="100" />
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("tasks.col.job", "作业类型") *</label>
+                <Select TItemValue="string" TItem="string"
+                        Value="@_taskDraftJobText"
+                        ValueChanged="OnJobSelected"
+                        Disabled="@(_editingTaskId is not null)" Style="width: 100%;">
+                    <SelectOptions>
+                        @foreach (var job in _jobs)
+                        {
+                            <SelectOption TItemValue="string" TItem="string" Value="@job.Name" Label="@($"{job.DisplayName}（{job.Name}）")" />
+                        }
+                    </SelectOptions>
+                </Select>
+                @if (SelectedJob is { } desc && !string.IsNullOrWhiteSpace(desc.Description))
+                {
+                    <div class="task-job-hint">@desc.Description</div>
+                }
+            </div>
+        </SpaceItem>
+        @if (IsWebhookJob)
+        {
+            <SpaceItem>
+                <div class="form-field">
+                    <label class="form-label">@L.T("tasks.form.webhook", "Webhook 请求配置") *</label>
+                    <div class="webhook-url-row">
+                        <Select TItemValue="string" TItem="string" @bind-Value="_webhookMethod" Style="width: 110px; flex-shrink: 0;">
+                            <SelectOptions>
+                                @foreach (var m in HttpMethods)
+                                {
+                                    <SelectOption TItemValue="string" TItem="string" Value="@m" Label="@m" />
+                                }
+                            </SelectOptions>
+                        </Select>
+                        <Input @bind-Value="_webhookUrl" Placeholder="https://example.com/webhook" MaxLength="500" />
+                    </div>
+                    @if (!string.Equals(_webhookMethod, "GET", StringComparison.OrdinalIgnoreCase))
+                    {
+                        <TextArea @bind-Value="_webhookBody" Rows="3" Placeholder="@L.T("tasks.form.webhookBodyPlaceholder", "可选 JSON 请求体，如：{\"event\":\"tick\"}")" />
+                    }
+                </div>
+            </SpaceItem>
+        }
+        else if (ShowJsonPayloadEditor)
+        {
+            <SpaceItem>
+                <div class="form-field">
+                    <label class="form-label">@L.T("tasks.form.payload", "作业参数（JSON）")</label>
+                    <TextArea @bind-Value="_taskDraftPayload" Rows="3" Placeholder="@(SelectedJob?.DefaultPayload ?? "{}")" />
+                </div>
+            </SpaceItem>
+        }
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("tasks.col.cron", "Cron 表达式") *</label>
+                <Input TValue="string" Value="@_taskDraftCron" BindOnInput="true"
+                       ValueChanged="@((string v) => OnCronInputChangedAsync(v))"
+                       Placeholder="@L.T("tasks.form.cronPlaceholder", "如：0 * * * *（每小时整点）")" MaxLength="50" />
+                <div class="cron-presets">
+                    @foreach (var preset in CronPresets)
+                    {
+                        <Tag Class="cron-preset-tag"
+                             Color="@(_taskDraftCron.Trim() == preset.Cron ? TagColor.Blue : TagColor.Default)"
+                             OnClick="@(() => ApplyCronPresetAsync(preset.Cron))">
+                            @preset.Label
+                        </Tag>
+                    }
+                </div>
+                @if (_cronPreview is not null)
+                {
+                    if (_cronPreview.Valid)
+                    {
+                        <div class="cron-preview-box">
+                            <div>@L.T("tasks.form.cronNextRuns", "未来 5 次触发时间（本地时间）：")</div>
+                            <div class="cron-preview-times">
+                                @foreach (var t in _cronPreview.NextOccurrencesUtc)
+                                {
+                                    <span class="cron-preview-time">@L.FormatTime(t, "yyyy-MM-dd HH:mm")</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="cron-preview-box is-error">@_cronPreview.Error</div>
+                    }
+                }
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="task-policy-grid">
+                <div class="form-field">
+                    <label class="form-label">@L.T("tasks.form.timeout", "超时时间（秒）")</label>
+                    <AntDesign.InputNumber TValue="int" Min="5" Max="3600" @bind-Value="_taskDraftTimeoutSeconds" Style="width: 100%;" />
+                </div>
+                <div class="form-field">
+                    <label class="form-label">@L.T("tasks.form.maxRetries", "失败重试（次）")</label>
+                    <AntDesign.InputNumber TValue="int" Min="0" Max="5" @bind-Value="_taskDraftMaxRetries" Style="width: 100%;" />
+                </div>
+                <div class="form-field">
+                    <label class="form-label">@L.T("tasks.form.disallowConcurrent", "禁止并发重入")</label>
+                    <div style="height: 32px; display: flex; align-items: center;">
+                        <Switch @bind-Checked="_taskDraftDisallowConcurrent" />
+                    </div>
+                </div>
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("tasks.form.description", "任务说明")</label>
+                <Input @bind-Value="_taskDraftDescription" Placeholder="@L.T("tasks.form.descriptionPlaceholder", "可选：补充任务用途或负责人说明")" MaxLength="500" />
+            </div>
+        </SpaceItem>
+        @if (_editingTaskId is null)
+        {
+            <SpaceItem>
+                <Checkbox @bind-Value="_taskDraftEnabled">@L.T("tasks.form.enableOnCreate", "创建后立即启用")</Checkbox>
+            </SpaceItem>
+        }
+        else
+        {
+            <SpaceItem>
+                <AntDesign.Text Type="@TextElementType.Secondary">@L.T("tasks.form.jobImmutableHint", "作业类型创建后不可修改（保证历史执行记录语义一致）。")</AntDesign.Text>
+            </SpaceItem>
+        }
+    </Space>
+</Modal>

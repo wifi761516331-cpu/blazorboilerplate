@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Platform.Files</RootNamespace>
+    <Description>平台模块：文件管理。存储抽象（本地实现）+ 元数据 OData + 上传下载。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Microsoft.AspNetCore.OData" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Files.Domain\Platform.Files.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Files.Application\Platform.Files.Application.csproj" />
+    <ProjectReference Include="..\Platform.Files.Infrastructure\Platform.Files.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

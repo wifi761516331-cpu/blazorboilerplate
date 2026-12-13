@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Sample.Hello.Infrastructure</RootNamespace>
+    <Description>基础设施层：DbContext 实现、迁移、后台服务。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sample.Hello.Application\Sample.Hello.Application.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

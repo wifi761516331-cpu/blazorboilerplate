@@ -1,0 +1,53 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Layout
+@inherits LayoutComponentBase
+@implements IDisposable
+@using BlazorBoilerplate.Abstractions
+@inject ILocalizationService L
+
+<div class="container__b__0">
+    <div class="lang"></div>
+    <div class="content">
+        <div class="top">
+            <div class="header">
+                <a href="/">
+                    <img alt="logo" class="logo" src="assets/logo.svg" />
+                    <span class="title">@L.T("brand.name", "轻搭平台")</span>
+                </a>
+            </div>
+            <div class="desc">@L.T("auth.layout.subtitle", "轻搭平台 · 轻量级模块化热插拔中后台底座")</div>
+        </div>
+        @Body
+    </div>
+    <FooterView Copyright="@L.T("brand.copyright", "2026 轻搭平台")" Links="@ResolvedLinks"></FooterView>
+</div>
+
+@code
+{
+    private LinkItem[] ResolvedLinks =>
+    [
+        new LinkItem
+        {
+            Key = "brand",
+            Title = L.T("brand.name", "轻搭平台"),
+            Href = "/",
+            BlankTarget = false
+        },
+        new LinkItem
+        {
+            Key = "Ant Design Blazor",
+            Title = "Ant Design Blazor",
+            Href = "https://antblazor.com",
+            BlankTarget = true
+        }
+    ];
+
+    protected override void OnInitialized()
+    {
+        L.Changed += OnLocalizationChanged;
+    }
+
+    private void OnLocalizationChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.Changed -= OnLocalizationChanged;
+}
+

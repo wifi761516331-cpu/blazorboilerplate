@@ -1,0 +1,688 @@
+@page "/modules"
+@attribute [ReuseTabsPage(Title = "模块管理")]
+@implements IDisposable
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
+@using BlazorBoilerplate.Abstractions
+@inject ModulesApiClient Api
+@inject IModuleFrontendControl FrontendControl
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+@inject IMessageService Message
+@inject ILocalizationService L
+@inject ISlotWidgetStateService SlotState
+@inject IJSRuntime JS
+
+<PageTitle>@L.T("nav.modules", "模块管理") - @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("modules.title", "模块中心")">
+    <Content>@L.T("modules.subtitle", "融合 Smartstore 模块分组/配置入口与 blazorboilerplate 热装卸/上传/依赖图/审计能力，支持运行时不重启宿主动态启停。")</Content>
+    <Extra>
+        <Space Wrap>
+            @if (CanManage)
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.CloudUpload" OnClick="OpenUploadModalAsync">
+                        @L.T("modules.upload", "上传 / 打包模块")
+                    </Button>
+                </SpaceItem>
+                <SpaceItem>
+                    <Button Icon="@IconType.Outline.PlayCircle" Loading="@_loadingAll" Disabled="@(_busy || PendingCount == 0)" OnClick="LoadAllAsync">
+                        @L.T("modules.loadAll", "全部加载")
+                    </Button>
+                </SpaceItem>
+                <SpaceItem>
+                    <Button Icon="@IconType.Outline.Scan" Loading="@_rescanning" Disabled="@_busy" OnClick="RescanAsync">
+                        @L.T("modules.rescan", "重新扫描")
+                    </Button>
+                </SpaceItem>
+            }
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Block" OnClick="@(() => _showWidgets = true)">@L.T("modules.widgets", "插槽部件")</Button>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Apartment" OnClick="OpenLoadGraphAsync">@L.T("modules.graph", "依赖图")</Button>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.History" OnClick="OpenAuditAsync">@L.T("modules.audit", "操作日志")</Button>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="@_busy" OnClick="RefreshAsync">@L.T("common.refresh", "刷新")</Button>
+            </SpaceItem>
+            <SpaceItem>
+                <Slot Name="@KnownSlots.ModulesToolbar" />
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_error is not null)
+        {
+            <Alert Type="@AlertType.Warning" Message="@_error" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Slot Name="modules.list.before" />
+
+        @* 4 张 KPI 概览卡（blazorboilerplate 风格） *@
+        <Row Gutter="(16, 16)" Style="margin-bottom: 16px;">
+            <AntDesign.Col Xs="12" Sm="12" Md="6">
+                <Card Size="CardSize.Small">
+                    <Statistic Title="@L.T("modules.kpi.total", "模块总数")" Value="@TotalCount" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="12" Md="6">
+                <Card Size="CardSize.Small">
+                    <Statistic Title="@L.T("modules.kpi.running", "运行中")" Value="@RunningCount" ValueStyle="color: #52c41a;" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="12" Md="6">
+                <Card Size="CardSize.Small">
+                    <Statistic Title="@L.T("modules.kpi.essential", "核心必要")" Value="@EssentialCount" ValueStyle="color: #1677ff;" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="12" Md="6">
+                <Card Size="CardSize.Small">
+                    <Statistic Title="@L.T("modules.kpi.stopped", "未加载")" Value="@PendingCount" ValueStyle="@(PendingCount > 0 ? "color: #faad14;" : "")" />
+                </Card>
+            </AntDesign.Col>
+        </Row>
+
+        @* 搜索与状态筛选栏 *@
+        <Card Size="CardSize.Small" Style="margin-bottom: 16px;">
+            <div class="users-toolbar" style="margin-bottom: 0;">
+                <Search Placeholder="@L.T("modules.searchPlaceholder", "搜索模块名称、标识或发布者…")" @bind-Value="_search" AllowClear Style="width: 300px;" />
+                <RadioGroup @bind-Value="_statusFilter" ButtonStyle="RadioButtonStyle.Solid">
+                    <Radio RadioButton Value="@("all")">@L.T("common.all", "全部") (@TotalCount)</Radio>
+                    <Radio RadioButton Value="@("running")">@L.T("modules.kpi.running", "运行中") (@RunningCount)</Radio>
+                    <Radio RadioButton Value="@("stopped")">@L.T("modules.kpi.stopped", "未加载") (@PendingCount)</Radio>
+                </RadioGroup>
+            </div>
+        </Card>
+
+        @if (_modules is null)
+        {
+            <Card Loading="true" />
+        }
+        else
+        {
+            @foreach (var group in GroupMap)
+            {
+                var items = (_modules ?? []).Where(group.Pred).Where(MatchesFilter).OrderBy(x => x.DisplayOrder).ToList();
+                if (items.Count == 0) { continue; }
+
+                <Divider Orientation="DividerOrientation.Left">@L.T(group.Key, group.DefaultName) (@items.Count)</Divider>
+
+                <Row Gutter="(16, 16)">
+                    @foreach (var m in items)
+                    {
+                        <AntDesign.Col Xs="24" Sm="24" Md="12" Lg="8">
+                            <Card Hoverable Class="sf-module-card" Style="@(m.Loaded ? "" : "opacity: 0.78;")">
+                                <TitleTemplate>
+                                    <Space Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                                        <SpaceItem>
+                                            <Avatar Size="AvatarSize.Small" Style="@($"background-color: {(m.Loaded ? "#1677ff" : "#bfbfbf")};")" Icon="@ModuleIcon(m.Id)" />
+                                        </SpaceItem>
+                                        <SpaceItem>@m.DisplayName</SpaceItem>
+                                        <SpaceItem><Tag>v@(m.Version)</Tag></SpaceItem>
+                                        @if (m.IsEssential)
+                                        {
+                                            <SpaceItem><Tag Color="@TagColor.Blue">@L.T("modules.badge.essential", "必要")</Tag></SpaceItem>
+                                        }
+                                    </Space>
+                                </TitleTemplate>
+                                <Extra>
+                                    <Badge Status="@StateBadge(m.State)" Text="@StateText(m.State)" />
+                                </Extra>
+                                <Body>
+                                    @if (m.Error is not null)
+                                    {
+                                        <Alert Type="@AlertType.Error" Message="@m.Error" Style="margin-bottom: 12px;" />
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(m.Description))
+                                    {
+                                        <Tooltip Title="@m.Description" Placement="@Placement.TopLeft">
+                                            <div class="sf-module-desc">@m.Description</div>
+                                        </Tooltip>
+                                    }
+                                    else
+                                    {
+                                        <div class="sf-module-desc" style="color: rgba(0, 0, 0, 0.25);">@L.T("common.none", "无")</div>
+                                    }
+                                    <Descriptions Size="@DescriptionsSize.Small" Column="1" Style="margin-bottom: 14px;">
+                                        <DescriptionsItem Title="@L.T("modules.field.id", "标识")"><code>@m.Id</code></DescriptionsItem>
+                                        <DescriptionsItem Title="@L.T("modules.field.publisher", "发布者")">@(string.IsNullOrWhiteSpace(m.Publisher) ? L.T("brand.name", "轻搭平台") : m.Publisher)</DescriptionsItem>
+                                        <DescriptionsItem Title="@L.T("modules.field.dependencies", "依赖")">@(m.Dependencies.Length == 0 ? L.T("common.none", "无") : string.Join(", ", m.Dependencies))</DescriptionsItem>
+                                        <DescriptionsItem Title="@L.T("modules.field.permissions", "权限点")">@(m.Permissions.Length == 0 ? L.T("common.none", "无") : m.Permissions.Length.ToString())</DescriptionsItem>
+                                    </Descriptions>
+                                    <div class="sf-module-footer">
+                                        <Space Size="SpaceSize.Small">
+                                            <SpaceItem>
+                                                <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" OnClick="@(() => _detailModule = m)">
+                                                    @L.T("common.detail", "详情")
+                                                </Button>
+                                            </SpaceItem>
+                                            @if (CanManage && m.HasSettings)
+                                            {
+                                                <SpaceItem>
+                                                    <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" Icon="@IconType.Outline.Setting"
+                                                            OnClick="@(() => OpenSettingsDrawerAsync(m))">
+                                                        @L.T("common.config", "配置")
+                                                    </Button>
+                                                </SpaceItem>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(m.ConfigurationRoute))
+                                            {
+                                                <SpaceItem>
+                                                    <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" Icon="@IconType.Outline.Setting"
+                                                            OnClick="@(() => Nav.NavigateTo(m.ConfigurationRoute))">
+                                                        @L.T("common.config", "配置")
+                                                    </Button>
+                                                </SpaceItem>
+                                            }
+                                        </Space>
+                                        @if (CanManage)
+                                        {
+                                            @if (m.Loaded)
+                                            {
+                                                @if (m.IsEssential)
+                                                {
+                                                    <Tooltip Title="@L.T("modules.badge.essential", "必要")">
+                                                        <Button Danger Size="@ButtonSize.Small" Disabled="true">@L.T("modules.action.unload", "卸载")</Button>
+                                                    </Tooltip>
+                                                }
+                                                else
+                                                {
+                                                    <Popconfirm Title="@($"确定卸载模块「{m.DisplayName}」吗？其端点与前端页面将即时下线。")"
+                                                                OkText="@L.T("modules.action.unload", "卸载")" CancelText="@L.T("common.cancel", "取消")"
+                                                                OnConfirm="() => Unload(m)">
+                                                        <Button Danger Size="@ButtonSize.Small"
+                                                                Loading="@(_operatingId == m.Id)"
+                                                                Disabled="@(_busy && _operatingId != m.Id)">@L.T("modules.action.unload", "卸载")</Button>
+                                                    </Popconfirm>
+                                                }
+                                            }
+                                            else if (m.State is "Discovered" or "Installed" or "Failed")
+                                            {
+                                                <Button Type="@ButtonType.Primary" Size="@ButtonSize.Small"
+                                                        Loading="@(_operatingId == m.Id)"
+                                                        Disabled="@(_busy && _operatingId != m.Id)"
+                                                        OnClick="() => Load(m)">
+                                                    @L.T("modules.action.load", "加载")
+                                                </Button>
+                                            }
+                                        }
+                                    </div>
+                                </Body>
+                            </Card>
+                            <Slot Name="@($"modules.item.after:{m.Id}")" />
+                        </AntDesign.Col>
+                    }
+                </Row>
+            }
+
+            @if (_modules?.Any(MatchesFilter) != true)
+            {
+                <Card>
+                    <Empty Description="@L.T("modules.empty", "没有匹配的模块")" />
+                </Card>
+            }
+
+            <div style="margin-top: 16px;">
+                <Slot Name="modules.list.after" />
+            </div>
+        }
+    </ChildContent>
+</PageContainer>
+
+@* 上传 / 开发者打包模块弹窗 *@
+<Modal Title="@L.T("modules.upload", "上传 / 打包模块")"
+       @bind-Visible="_showUpload"
+       Footer="null"
+       Width="680">
+    <Tabs DefaultActiveKey="upload">
+        <TabPane Key="upload" Tab="@L.T("modules.pack.tabUpload", "上传 .zip 模块包")">
+            <Alert Type="@AlertType.Info" ShowIcon="true" Style="margin-bottom: 16px;"
+                   Message="请上传包含 manifest.json 与前后端程序集的 .zip 模块包；上传校验通过后可直接点击「加载」热启用。" />
+            <Spin Spinning="@_uploading" Tip="正在上传并校验模块包…">
+                <label class="upload-dropzone">
+                    <InputFile OnChange="OnUploadZipAsync" accept=".zip" style="display: none;" />
+                    <Icon Type="@IconType.Outline.Inbox" Style="font-size: 36px; color: #1677ff;" />
+                    <span class="upload-text">点击选择 .zip 模块包上传</span>
+                    <span class="upload-hint">支持最大 100 MB · 自动执行路径穿越防护与契约版本校验</span>
+                </label>
+            </Spin>
+        </TabPane>
+
+        <TabPane Key="pack" Tab="@L.T("modules.pack.tabDev", "开发者一键打包")">
+            @* 1. 导出已安装模块 *@
+            <div style="margin-bottom: 16px; padding: 12px 14px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px;">
+                <div style="font-weight: 600; margin-bottom: 8px;">导出已安装模块为标准 .zip 包</div>
+                <Space Wrap>
+                    <SpaceItem>
+                        <Select TItem="string" TItemValue="string"
+                                Style="width: 240px;"
+                                Placeholder="选择已安装模块"
+                                @bind-Value="_exportModuleId">
+                            <SelectOptions>
+                                @foreach (var m in _modules ?? [])
+                                {
+                                    <SelectOption TItem="string" TItemValue="string" Value="@m.Id" Label="@($"{m.DisplayName} ({m.Id} v{m.Version})")" />
+                                }
+                            </SelectOptions>
+                        </Select>
+                    </SpaceItem>
+                    <SpaceItem>
+                        <Button Type="@ButtonType.Primary"
+                                Icon="@IconType.Outline.Download"
+                                Loading="@(_packingId == "__export__")"
+                                Disabled="@string.IsNullOrWhiteSpace(_exportModuleId)"
+                                OnClick="ExportSelectedModuleAsync">
+                            导出 .zip 包
+                        </Button>
+                    </SpaceItem>
+                </Space>
+            </div>
+
+            @* 2. 源码一键编译打包（开发环境） *@
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-weight: 600;">源码模块编译打包（src/Modules）</span>
+                <Space Size="SpaceSize.Small">
+                    <SpaceItem>
+                        <RadioGroup @bind-Value="_packConfig" Size="@InputSize.Small" ButtonStyle="RadioButtonStyle.Solid" TValue="string">
+                            <Radio RadioButton Value="@("Debug")">Debug</Radio>
+                            <Radio RadioButton Value="@("Release")">Release</Radio>
+                        </RadioGroup>
+                    </SpaceItem>
+                    <SpaceItem>
+                        <Button Size="@ButtonSize.Small" Icon="@IconType.Outline.Reload" Loading="@_loadingSources" OnClick="LoadDevSourcesAsync">
+                            刷新源码
+                        </Button>
+                    </SpaceItem>
+                </Space>
+            </div>
+
+            @if (_loadingSources)
+            {
+                <div style="padding: 24px; text-align: center;"><Spin Tip="扫描源码模块…" /></div>
+            }
+            else if (_devSources is null || !_devSources.Available)
+            {
+                <Alert Type="@AlertType.Warning" ShowIcon="true"
+                       Message="当前环境未检测到 src/Modules 源码目录（仅本地开发环境支持源码编译打包，生产环境可使用上方「导出已安装模块」或上传 .zip 包）。" />
+            }
+            else
+            {
+                <Table TItem="DevSourceModuleDto"
+                       DataSource="@_devSources.Sources"
+                       Size="TableSize.Small"
+                       HidePagination="true"
+                       ScrollY="280px">
+                    <Column TData="string" Title="模块">
+                        <div style="font-weight: 500;">@context.DisplayName</div>
+                        <div style="font-size: 12px; color: rgba(0,0,0,.45);">
+                            <code>@context.Id</code> · v@(context.Version)
+                            @if (context.HasFrontend)
+                            {
+                                <Tag Color="@TagColor.Cyan" Style="margin-left: 4px;">含前端 RCL</Tag>
+                            }
+                        </div>
+                    </Column>
+                    <ActionColumn Title="操作" Width="210">
+                        <Space Size="SpaceSize.Small">
+                            <SpaceItem>
+                                <Button Size="@ButtonSize.Small"
+                                        Type="@ButtonType.Primary"
+                                        Icon="@IconType.Outline.FileZip"
+                                        Loading="@(_packingId == context.Id + ":zip")"
+                                        Disabled="@(_packingId is not null)"
+                                        OnClick="@(() => DevPackZipAsync(context))">
+                                    打包下载
+                                </Button>
+                            </SpaceItem>
+                            <SpaceItem>
+                                <Button Size="@ButtonSize.Small"
+                                        Icon="@IconType.Outline.Thunderbolt"
+                                        Loading="@(_packingId == context.Id + ":install")"
+                                        Disabled="@(_packingId is not null)"
+                                        OnClick="@(() => DevPackInstallAsync(context))">
+                                    编译安装
+                                </Button>
+                            </SpaceItem>
+                        </Space>
+                    </ActionColumn>
+                </Table>
+            }
+        </TabPane>
+    </Tabs>
+</Modal>
+
+@* 依赖图诊断弹窗 *@
+<Modal Title="@L.T("modules.graph", "依赖图")"
+       @bind-Visible="_showGraph"
+       Footer="null"
+       Width="600">
+    @if (_graph is null)
+    {
+        <Skeleton Active />
+    }
+    else
+    {
+        @if (_graph.IsValid)
+        {
+            <Alert Type="@AlertType.Success" Message="依赖校验通过，无缺失依赖或循环依赖。" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+        else
+        {
+            <Alert Type="@AlertType.Error" Message="@($"发现 {_graph.Errors.Length} 项依赖异常")" ShowIcon="true" Style="margin-bottom: 16px;" />
+            <ul style="margin-bottom: 16px; color: #ff4d4f;">
+                @foreach (var err in _graph.Errors)
+                {
+                    <li>@err</li>
+                }
+            </ul>
+        }
+        <Divider Orientation="DividerOrientation.Left">确定性加载顺序（共 @_graph.Order.Length 个）</Divider>
+        <Space Wrap Size="SpaceSize.Small">
+            @for (var i = 0; i < _graph.Order.Length; i++)
+            {
+                var idx = i + 1;
+                var modId = _graph.Order[i];
+                <SpaceItem>
+                    <Tag Color="@TagColor.Blue">@idx. @modId</Tag>
+                </SpaceItem>
+            }
+        </Space>
+    }
+</Modal>
+
+@* 模块详情抽屉 *@
+<Drawer Closable="true"
+        Visible="@(_detailModule is not null)"
+        Placement="DrawerPlacement.Right"
+        Title="@(_detailModule?.DisplayName ?? L.T("common.detail", "详情"))"
+        Width="520"
+        OnClose="@(() => _detailModule = null)">
+    @if (_detailModule is { } d)
+    {
+        <Descriptions Bordered Size="@DescriptionsSize.Small" Column="1">
+            <DescriptionsItem Title="@L.T("modules.field.id", "标识")"><code>@d.Id</code></DescriptionsItem>
+            <DescriptionsItem Title="@L.T("common.name", "名称")">@d.DisplayName</DescriptionsItem>
+            <DescriptionsItem Title="Version">v@(d.Version) (@d.VersionCount)</DescriptionsItem>
+            <DescriptionsItem Title="@L.T("modules.field.publisher", "发布者")">@(string.IsNullOrWhiteSpace(d.Publisher) ? L.T("brand.name", "轻搭平台") : d.Publisher)</DescriptionsItem>
+            <DescriptionsItem Title="@L.T("common.status", "状态")">
+                <Badge Status="@StateBadge(d.State)" Text="@StateText(d.State)" />
+            </DescriptionsItem>
+            <DescriptionsItem Title="@L.T("modules.badge.essential", "必要")">@(d.IsEssential ? L.T("common.yes", "是") : L.T("common.no", "否"))</DescriptionsItem>
+            <DescriptionsItem Title="@L.T("common.order", "排序")">@d.DisplayOrder</DescriptionsItem>
+            <DescriptionsItem Title="Frontend Assembly">@(string.IsNullOrWhiteSpace(d.FrontendAssembly) ? L.T("common.none", "无") : d.FrontendAssembly)</DescriptionsItem>
+            <DescriptionsItem Title="@L.T("modules.field.dependencies", "依赖")">@(d.Dependencies.Length == 0 ? L.T("common.none", "无") : string.Join(", ", d.Dependencies))</DescriptionsItem>
+            @if (!string.IsNullOrWhiteSpace(d.Description))
+            {
+                <DescriptionsItem Title="@L.T("common.description", "描述")">@d.Description</DescriptionsItem>
+            }
+        </Descriptions>
+
+        @if (!string.IsNullOrWhiteSpace(d.Error))
+        {
+            <Alert Type="@AlertType.Error" Message="最近异常" Description="@d.Error" ShowIcon="true" Style="margin-top: 16px;" />
+        }
+
+        <Divider Orientation="DividerOrientation.Left" Style="margin-top: 20px;">声明的权限点（@d.Permissions.Length）</Divider>
+        @if (d.Permissions.Length == 0)
+        {
+            <AntDesign.Text Type="@TextElementType.Secondary">本模块未声明权限点。</AntDesign.Text>
+        }
+        else
+        {
+            <Space Wrap Size="SpaceSize.Small">
+                @foreach (var p in d.Permissions)
+                {
+                    <SpaceItem>
+                        <Tooltip Title="@p.Key">
+                            <Tag Color="@TagColor.GeekBlue">@p.Name</Tag>
+                        </Tooltip>
+                    </SpaceItem>
+                }
+            </Space>
+        }
+    }
+</Drawer>
+
+@* 插槽部件管理抽屉（融合 nopCommerce 部件启停与 Smartstore 插槽可视化预览） *@
+<Drawer Closable="true"
+        @bind-Visible="_showWidgets"
+        Placement="DrawerPlacement.Right"
+        Title="@L.T("modules.widgets.drawerTitle", "插槽与部件管理")"
+        Width="760">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 12px 16px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px;">
+        <Space Align="SpaceAlign.Center">
+            <SpaceItem>
+                <Switch Checked="@SlotState.PreviewZones" OnChange="@((bool v) => SlotState.TogglePreviewZones(v))" />
+            </SpaceItem>
+            <SpaceItem>
+                <AntDesign.Text Strong>@L.T("modules.widgets.previewZones", "插槽位置可视化预览")</AntDesign.Text>
+            </SpaceItem>
+            <SpaceItem>
+                <AntDesign.Text Type="@TextElementType.Secondary" Style="font-size: 12px;">
+                    @L.T("modules.widgets.previewHint", "开启后在页面各插槽处高亮显示区域名与部件数")
+                </AntDesign.Text>
+            </SpaceItem>
+        </Space>
+        <Checkbox @bind-Value="_showHiddenWidgets">@L.T("modules.widgets.showSystem", "显示系统内部插槽")</Checkbox>
+    </div>
+
+    <Tabs DefaultActiveKey="widgets">
+        <TabPane Key="widgets" Tab="@($"{L.T("modules.widgets.tabList", "已注册部件")} ({VisibleWidgets.Count})")">
+            @if (VisibleWidgets.Count == 0)
+            {
+                <Empty Description="@L.T("common.noData", "暂无已注册部件")" />
+            }
+            else
+            {
+                <Table TItem="UiSlotEntry" DataSource="@VisibleWidgets" Size="TableSize.Small" HidePagination="true">
+                    <Column TData="string" Title="@L.T("modules.widgets.colWidget", "部件")">
+                        <div style="font-weight: 500;">@(context.DisplayName ?? context.ComponentType.Name)</div>
+                        <div style="font-size: 12px; color: rgba(0,0,0,.45);">
+                            <code>@context.EffectiveKey</code>
+                            @if (!string.IsNullOrWhiteSpace(context.Description))
+                            {
+                                <span> · @context.Description</span>
+                            }
+                        </div>
+                    </Column>
+                    <Column TData="string" Title="@L.T("modules.widgets.colSlot", "目标插槽")" Width="180">
+                        <div><code>@context.SlotName</code></div>
+                        <Space Size="SpaceSize.Small" Style="margin-top: 2px;">
+                            <SpaceItem>
+                                <Tag Color="@PlacementColor(context.Placement)">@context.Placement</Tag>
+                            </SpaceItem>
+                            @if (!string.IsNullOrWhiteSpace(context.RequiredPermission))
+                            {
+                                <SpaceItem>
+                                    <Tooltip Title="@context.RequiredPermission">
+                                        <Tag Color="@TagColor.Purple">RBAC</Tag>
+                                    </Tooltip>
+                                </SpaceItem>
+                            }
+                        </Space>
+                    </Column>
+                    <Column TData="string" Title="@L.T("localization.col.module", "模块")" Width="110">
+                        <Tag>@context.ModuleId</Tag>
+                    </Column>
+                    <Column TData="int" Title="@L.T("common.order", "排序")" Width="96">
+                        <AntDesign.InputNumber TValue="int"
+                                               Size="@InputSize.Small"
+                                               Style="width: 72px;"
+                                               Value="@SlotState.GetEffectiveOrder(context.EffectiveKey, context.Order)"
+                                               Disabled="@(!CanManage)"
+                                               OnChange="@((int val) => OnWidgetOrderChangedAsync(context, val))" />
+                    </Column>
+                    <Column TData="bool" Title="@L.T("common.status", "启用")" Width="80">
+                        <Switch Size="@InputSize.Small"
+                                Checked="@SlotState.IsEnabled(context.EffectiveKey)"
+                                Disabled="@(!CanManage)"
+                                OnChange="@((bool enabled) => OnWidgetToggleAsync(context, enabled))" />
+                    </Column>
+                </Table>
+            }
+        </TabPane>
+
+        <TabPane Key="zones" Tab="@($"{L.T("modules.widgets.tabZones", "已知插槽目录")} ({KnownSlots.All.Count})")">
+            <Table TItem="SlotZoneInfo" DataSource="@KnownSlots.All" Size="TableSize.Small" HidePagination="true">
+                <PropertyColumn Property="c => c.Category" Title="@L.T("modules.widgets.colCategory", "分组")" Width="90">
+                    <Tag Color="@TagColor.Blue">@context.Category</Tag>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.Name" Title="@L.T("modules.widgets.colSlotName", "插槽标识")" Width="190">
+                    <code>@context.Name</code>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.DisplayName" Title="@L.T("common.name", "名称")" Width="120" />
+                <PropertyColumn Property="c => c.Description" Title="@L.T("common.description", "说明")" />
+                <Column TData="int" Title="@L.T("modules.widgets.colCount", "部件数")" Width="80">
+                    @{
+                        var cnt = FrontendControl.GetSlotEntries(context.Name).Count;
+                    }
+                    <Badge Count="@cnt" ShowZero="true" Style="@(cnt > 0 ? "background-color: #52c41a;" : "background-color: #d9d9d9;")" />
+                </Column>
+            </Table>
+        </TabPane>
+    </Tabs>
+</Drawer>
+
+@* 模块配置抽屉（Smartstore Setting 范式：按 manifest.settings 动态渲染控件并写入统一 Settings） *@
+<Drawer Closable="true"
+        @bind-Visible="_showSettings"
+        Placement="DrawerPlacement.Right"
+        Title="@(_settingsModule is null ? L.T("common.config", "模块配置") : $"{_settingsModule.DisplayName} — {L.T("common.config", "配置")}")"
+        Width="540">
+    <div style="display: flex; flex-direction: column; height: 100%;">
+        <div style="flex: 1; overflow-y: auto; padding-right: 4px;">
+            <Spin Spinning="@_loadingSettings">
+                @if (_moduleSettings.Length == 0 && !_loadingSettings)
+                {
+                    <Empty Description="@L.T("modules.settings.empty", "该模块未声明可配置项")" />
+                }
+                else
+                {
+                    <Space Direction="@SpaceDirection.Vertical" Style="width: 100%;" Size="SpaceSize.Middle">
+                        @foreach (var item in _moduleSettings)
+                        {
+                            var key = item.Key;
+                            <SpaceItem @key="key">
+                                <div style="padding: 12px 14px; border: 1px solid #f0f0f0; border-radius: 8px; background: #fafafa;">
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
+                                        <span style="font-weight: 500; font-size: 14px; color: rgba(0,0,0,0.88);">@item.Label</span>
+                                        <code style="font-size: 11px; color: rgba(0,0,0,0.45); background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; padding: 1px 6px;">@item.Key</code>
+                                    </div>
+                                    @if (item.Type == "bool")
+                                    {
+                                        <Switch Checked="@GetBoolSetting(key)"
+                                                OnChange="@((bool v) => _settingDrafts[key] = v ? "true" : "false")" />
+                                    }
+                                    else if (item.Type == "int")
+                                    {
+                                        <AntDesign.InputNumber TValue="int"
+                                                               Value="@GetIntSetting(key)"
+                                                               ValueChanged="@((int v) => _settingDrafts[key] = v.ToString())"
+                                                               Style="width: 100%;" />
+                                    }
+                                    else if (item.Type == "select" && item.Options.Length > 0)
+                                    {
+                                        <Select TItem="string" TItemValue="string"
+                                                Value="@GetStringSetting(key)"
+                                                ValueChanged="@((string v) => _settingDrafts[key] = v ?? "")"
+                                                Style="width: 100%;">
+                                            <SelectOptions>
+                                                @foreach (var opt in item.Options)
+                                                {
+                                                    <SelectOption TItem="string" TItemValue="string" Value="@opt" Label="@opt" />
+                                                }
+                                            </SelectOptions>
+                                        </Select>
+                                    }
+                                    else if (item.Type == "secret")
+                                    {
+                                        <InputPassword Value="@GetStringSetting(key)"
+                                                       ValueChanged="@((string v) => _settingDrafts[key] = v ?? "")" />
+                                    }
+                                    else
+                                    {
+                                        <Input TValue="string"
+                                               Value="@GetStringSetting(key)"
+                                               ValueChanged="@((string v) => _settingDrafts[key] = v ?? "")" />
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                                    {
+                                        <div style="margin-top: 6px; font-size: 12px; color: rgba(0,0,0,0.5);">@item.Description</div>
+                                    }
+                                </div>
+                            </SpaceItem>
+                        }
+                    </Space>
+                }
+            </Spin>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; margin-top: 14px; border-top: 1px solid #f0f0f0; flex-shrink: 0;">
+            <Space>
+                @if (_moduleSettings.Length > 0)
+                {
+                    <SpaceItem>
+                        <Popconfirm Title="确定将该模块全部配置恢复为默认值吗？"
+                                    OkText="恢复默认" CancelText="取消"
+                                    OnConfirm="ResetModuleSettingsAsync">
+                            <Button Loading="@_savingSettings">@L.T("modules.settings.reset", "恢复默认")</Button>
+                        </Popconfirm>
+                    </SpaceItem>
+                }
+                @if (!string.IsNullOrWhiteSpace(_settingsConfigRoute))
+                {
+                    <SpaceItem>
+                        <Button Type="@ButtonType.Link" OnClick="@(() => { _showSettings = false; Nav.NavigateTo(_settingsConfigRoute); })">
+                            打开专属配置页
+                        </Button>
+                    </SpaceItem>
+                }
+            </Space>
+            <Space>
+                <SpaceItem>
+                    <Button OnClick="@(() => _showSettings = false)">@L.T("common.cancel", "取消")</Button>
+                </SpaceItem>
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary"
+                            Loading="@_savingSettings"
+                            Disabled="@(_moduleSettings.Length == 0)"
+                            OnClick="SaveModuleSettingsAsync">
+                        @L.T("common.save", "保存")
+                    </Button>
+                </SpaceItem>
+            </Space>
+        </div>
+    </div>
+</Drawer>
+
+@* 操作审计抽屉 *@
+<Drawer Closable="true"
+        @bind-Visible="_showAudit"
+        Placement="DrawerPlacement.Right"
+        Title="@L.T("modules.audit", "操作日志")"
+        Width="600">
+    @if (_auditItems.Length == 0)
+    {
+        <Empty Description="@L.T("common.noData", "暂无数据")" />
+    }
+    else
+    {
+        <Table TItem="ModuleAuditItemDto" DataSource="@_auditItems" Size="TableSize.Small" HidePagination="true">
+            <PropertyColumn Property="c => c.Timestamp" Title="@L.T("auditing.col.time", "时间")" Width="150">
+                @L.FormatTime(context.Timestamp, "MM-dd HH:mm:ss")
+            </PropertyColumn>
+            <Column TData="string" Title="@L.T("common.actions", "操作")" Width="80">
+                <Tag Color="@(context.Success ? TagColor.Green : TagColor.Red)">@context.Action</Tag>
+            </Column>
+            <PropertyColumn Property="c => c.ModuleId" Title="@L.T("localization.col.module", "模块")" Width="110" />
+            <PropertyColumn Property="c => c.Actor" Title="@L.T("auditing.col.actor", "操作人")" Width="90" />
+            <PropertyColumn Property="c => c.Detail" Title="@L.T("common.description", "描述")" />
+        </Table>
+    }
+</Drawer>
+

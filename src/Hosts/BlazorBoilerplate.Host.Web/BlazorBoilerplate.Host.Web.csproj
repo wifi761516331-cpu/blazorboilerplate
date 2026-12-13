@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>BlazorBoilerplate.Host.Web</RootNamespace>
+    <Description>BlazorBoilerplate 前端宿主：Blazor Server / WebAssembly / Auto 双模式 + BFF 代理 + Ant Design Pro。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\BlazorBoilerplate.Host.Web.Client\BlazorBoilerplate.Host.Web.Client.csproj" />
+    <PackageReference Include="AntDesign" />
+    <PackageReference Include="AntDesign.ProLayout" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+  </ItemGroup>
+</Project>

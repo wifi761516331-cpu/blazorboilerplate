@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Platform.Projects.Application</RootNamespace>
+    <Description>应用层：CQRS 命令/查询处理器与 DTO。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <ProjectReference Include="..\Platform.Projects.Domain\Platform.Projects.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+  </ItemGroup>
+
+</Project>

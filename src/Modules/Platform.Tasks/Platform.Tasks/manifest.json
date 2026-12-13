@@ -1,0 +1,62 @@
+{
+  "id": "tasks",
+  "name": "Platform.Tasks",
+  "displayName": "定时任务",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Tasks.dll",
+  "entryType": "Platform.Tasks.PlatformTasksModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 60,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Tasks.Read",
+      "name": "查看定时任务"
+    },
+    {
+      "key": "Tasks.Manage",
+      "name": "管理任务（创建 / 编辑 / 启停 / 删除）"
+    },
+    {
+      "key": "Tasks.Run",
+      "name": "手动触发任务"
+    }
+  ],
+  "frontendAssembly": "Platform.Tasks.Web",
+  "menu": [
+    {
+      "systemName": "tasks",
+      "title": "定时任务",
+      "path": "/tasks",
+      "icon": "clock",
+      "permission": "Tasks.Read",
+      "group": "系统管理",
+      "displayOrder": 2
+    }
+  ],
+  "settings": [
+    {
+      "key": "tasks.scanIntervalSeconds",
+      "label": "调度扫描间隔（秒）",
+      "description": "后台调度器轮询到期任务的间隔时间（5-300 秒）。",
+      "type": "int",
+      "defaultValue": "30"
+    },
+    {
+      "key": "tasks.defaultTimeoutSeconds",
+      "label": "默认单次超时（秒）",
+      "description": "新建定时任务时的默认执行超时上限。",
+      "type": "int",
+      "defaultValue": "60"
+    },
+    {
+      "key": "tasks.runHistoryRetentionDays",
+      "label": "执行历史保留天数",
+      "description": "清理历史执行记录作业默认保留的天数。",
+      "type": "int",
+      "defaultValue": "30"
+    }
+  ]
+}

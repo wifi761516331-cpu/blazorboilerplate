@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>Platform.Projects.Web</RootNamespace>
+    <Description>前端 RCL：账户中心插槽部件（BB 双端范式）。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.UI.Abstractions\BlazorBoilerplate.UI.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AntDesign" />
+    <PackageReference Include="AntDesign.ProLayout" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>

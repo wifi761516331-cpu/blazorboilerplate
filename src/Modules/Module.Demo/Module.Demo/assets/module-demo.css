@@ -1,0 +1,26 @@
+/* Module.Demo 自治样式（通过 layout.styles 插槽加载，模块卸载时自动移除） */
+.sf-demo-banner-card {
+    background: linear-gradient(90deg, rgba(22, 119, 255, 0.04) 0%, rgba(114, 46, 209, 0.04) 100%);
+    border-color: rgba(22, 119, 255, 0.18);
+}
+
+.sf-demo-meta-label {
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.55);
+}
+
+.sf-demo-widget-card {
+    border-left: 3px solid #1677ff;
+}
+
+.sf-demo-widget-event {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #f0f0f0;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+

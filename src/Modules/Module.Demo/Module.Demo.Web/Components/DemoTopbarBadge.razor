@@ -1,0 +1,10 @@
+@implements IDisposable
+@inject NavigationManager Nav
+@inject ILocalizationService L
+
+<Tooltip Title="@L.T("demo.topbar.tip", "由 Module.Demo 经 layout.topbar.start 插槽动态注入，可在「模块管理 → 插槽部件」启停")">
+    <Tag Color="@TagColor.GeekBlue" Style="cursor: pointer; margin: 0;" OnClick="@(() => Nav.NavigateTo("/demo"))">
+        <Icon Type="experiment" Style="margin-right: 4px;" />@L.T("demo.title", "开发示例")
+    </Tag>
+</Tooltip>
+

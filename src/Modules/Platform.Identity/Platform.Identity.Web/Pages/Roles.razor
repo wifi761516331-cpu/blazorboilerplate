@@ -1,0 +1,171 @@
+@page "/roles"
+@attribute [ReuseTabsPage(Title = "角色管理")]
+@implements IDisposable
+@* 角色管理页 —— Platform.Identity 模块（前端 RCL）。
+   交互组件全部来自 AntDesign Blazor + AntDesign.ProLayout。 *@
+
+<PageTitle>@L.T("identity.roles.title", "角色管理")</PageTitle>
+
+<PageContainer Title="@L.T("identity.roles.title", "角色管理")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("identity.roles.subtitle", "配置角色与菜单/按钮级权限树授权。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="_loading" OnClick="RefreshAsync">@L.T("common.refresh", "刷新")</Button>
+            </SpaceItem>
+            @if (Can("Identity.Roles.Create"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.Plus" OnClick="OpenCreate">@L.T("identity.roles.create", "新建角色")</Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card>
+            <Table TItem="RoleDto"
+                   DataSource="@_roles"
+                   Total="@_total"
+                   Loading="_loading"
+                   RemoteDataSource="true"
+                   @bind-PageIndex="_pageIndex"
+                   @bind-PageSize="_pageSize"
+                   OnChange="OnTableChangeAsync"
+                   Bordered="true"
+                   Size="TableSize.Small">
+                <ChildContent>
+                <PropertyColumn Property="r => r.Name" Title="@L.T("identity.roles.col.name", "角色")" Width="22%" Sortable="true" Filterable="true">
+                    <Space Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                        <SpaceItem><span class="role-name">@context.Name</span></SpaceItem>
+                        @if (context.IsSystem)
+                        {
+                            <SpaceItem><Tag Color="TagColor.Blue" Style="margin-inline-start: 6px;">@L.T("identity.roles.system", "系统")</Tag></SpaceItem>
+                        }
+                    </Space>
+                </PropertyColumn>
+                <PropertyColumn Property="r => r.Description" Title="@L.T("common.description", "描述")" Width="30%" Filterable="true">
+                    <AntDesign.Text Type="@TextElementType.Secondary">
+                        @(string.IsNullOrWhiteSpace(context.Description) ? "—" : context.Description)
+                    </AntDesign.Text>
+                </PropertyColumn>
+                <PropertyColumn Property="r => r.UserCount" Title="@L.T("identity.roles.col.userCount", "用户数")" Width="12%" Sortable="true" Filterable="true" />
+                <Column TData="string[]" Title="@L.T("identity.roles.col.permissions", "权限")" Width="20%">
+                    <Tag>@context.Permissions.Length @L.T("modules.field.permissions", "权限点")</Tag>
+                </Column>
+                <ActionColumn Title="@L.T("common.actions", "操作")">
+                    <Space Size="SpaceSize.Small">
+                        @if (Can("Identity.Roles.Update"))
+                        {
+                            <SpaceItem>
+                                <Tooltip Title="@L.T("common.edit", "编辑权限")">
+                                    <Button Icon="@IconType.Outline.Edit" Size="@ButtonSize.Small" OnClick="() => OpenEdit(context)" />
+                                </Tooltip>
+                            </SpaceItem>
+                        }
+                        @if (!context.IsSystem && Can("Identity.Roles.Delete"))
+                        {
+                            <SpaceItem>
+                                <Popconfirm Title="@($"{L.T("identity.roles.confirmDelete", "确定删除角色？")} ({context.Name})")"
+                                            OkText="@L.T("common.delete", "删除")"
+                                            CancelText="@L.T("common.cancel", "取消")"
+                                            OnConfirm="() => ConfirmDeleteAsync(context)">
+                                    <Tooltip Title="@L.T("common.delete", "删除")">
+                                        <Button Danger Icon="@IconType.Outline.Delete" Size="@ButtonSize.Small" />
+                                    </Tooltip>
+                                </Popconfirm>
+                            </SpaceItem>
+                        }
+                    </Space>
+                </ActionColumn>
+                </ChildContent>
+                <PaginationTemplate Context="p">
+                    <Pagination Class="@p.PaginationClass"
+                                Total="@p.Total"
+                                Current="@p.PageIndex"
+                                PageSize="@p.PageSize"
+                                PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                ShowSizeChanger="true"
+                                ShowQuickJumper="true"
+                                ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                OnChange="@p.HandlePageChange" />
+                </PaginationTemplate>
+            </Table>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+<Modal Title="@(_editingId is null ? L.T("identity.roles.create", "新建角色") : $"{L.T("common.edit", "编辑角色")} — {_formName}")"
+       @bind-Visible="_showEditor"
+       Width="900"
+       ConfirmLoading="_saving"
+       OkText="@L.T("common.save", "保存")"
+       CancelText="@L.T("common.cancel", "取消")"
+       OnOk="SaveAsync"
+       OnCancel="() => _showEditor = false">
+    <div class="sf-form">
+        <Row Gutter="16">
+            <AntDesign.Col Span="12">
+                <div class="sf-field">
+                    <label class="sf-label">@L.T("identity.roles.col.name", "角色名") *</label>
+                    <Input @bind-Value="_formName" Disabled="@(_editingId is not null && _editingIsSystem)" />
+                    @if (_editingId is not null && _editingIsSystem)
+                    {
+                        <AntDesign.Text Type="@TextElementType.Secondary" Style="font-size: 12px;">@L.T("identity.roles.systemRenameHint", "系统角色不可改名。")</AntDesign.Text>
+                    }
+                </div>
+            </AntDesign.Col>
+            <AntDesign.Col Span="12">
+                <div class="sf-field">
+                    <label class="sf-label">@L.T("common.description", "描述")</label>
+                    <Input @bind-Value="_formDescription" Placeholder="@L.T("identity.roles.descriptionPlaceholder", "角色用途说明")" />
+                </div>
+            </AntDesign.Col>
+        </Row>
+
+        <div class="perm-matrix-title">@L.T("identity.roles.grant", "权限矩阵")</div>
+        @if (_tree.Count > 0)
+        {
+            @* 与菜单管理一致的「菜单分组 → 菜单 → 按钮权限」树 *@
+            <div class="perm-tree">
+                @foreach (var node in _tree)
+                {
+                    @RenderNode(node)
+                }
+            </div>
+        }
+        <div class="perm-matrix" style="@(_tree.Count > 0 ? "display: none;" : "")">
+            @foreach (var group in _groups)
+            {
+                <div class="perm-group">
+                    <div class="perm-group-head">
+                        <span>@group</span>
+                        <Button Size="@ButtonSize.Small" OnClick="() => ToggleGroup(group)">@L.T("identity.roles.toggleGroup", "全选 / 清空")</Button>
+                    </div>
+                    <div class="perm-items">
+                        @foreach (var p in GroupPermissions(group))
+                        {
+                            var key = p.Key;
+                            <Checkbox Checked="@_formPermissions.Contains(key)"
+                                      CheckedChanged="@((bool v) => TogglePermission(key, v))">
+                                <span class="perm-label">
+                                    <span>@p.Name</span>
+                                    <span class="perm-key">@p.Key</span>
+                                </span>
+                            </Checkbox>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</Modal>
+

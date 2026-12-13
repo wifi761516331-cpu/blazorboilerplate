@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>Module.Demo.Web</RootNamespace>
+    <Description>开发示例模块前端 RCL：/demo 全功能演示页、工作台部件与顶栏插槽部件（Server / WASM 双端兼容）。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AntDesign" />
+    <PackageReference Include="AntDesign.ProLayout" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>
+

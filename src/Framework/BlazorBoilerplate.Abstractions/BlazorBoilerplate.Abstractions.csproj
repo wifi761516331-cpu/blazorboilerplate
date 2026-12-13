@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>BlazorBoilerplate 模块契约层：模块接口、manifest 模型、状态枚举。零第三方框架依赖（除 DI 抽象）。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\BlazorBoilerplate.UI.Abstractions\BlazorBoilerplate.UI.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

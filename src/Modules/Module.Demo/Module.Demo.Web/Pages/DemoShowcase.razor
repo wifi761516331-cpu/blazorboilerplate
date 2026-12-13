@@ -1,0 +1,210 @@
+@page "/demo"
+@attribute [ReuseTabsPage(Title = "开发示例")]
+@inherits DemoShowcaseBase
+
+<PageTitle>@L.T("demo.title", "开发示例") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("demo.title", "开发示例")">
+    <Content>@L.T("demo.subtitle", "标准全功能模块开发参考：覆盖独立数据库、DDD/CQRS、页面/按钮/接口 RBAC、ChannelBus、多语言、地区时区与插槽部件。")</Content>
+    <Extra>
+        <Space Wrap>
+            @if (Can("Demo.Write"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.Plus" OnClick="OpenCreate">
+                        @L.T("demo.action.create", "新增示例")
+                    </Button>
+                </SpaceItem>
+                <SpaceItem>
+                    <Button Icon="@IconType.Outline.Thunderbolt" Loading="@_pinging" OnClick="PingBusAsync">
+                        @L.T("demo.action.pingBus", "触发总线事件")
+                    </Button>
+                </SpaceItem>
+            }
+            @if (Can("Demo.Export"))
+            {
+                <SpaceItem>
+                    @if (_stats?.CsvExportEnabled ?? true)
+                    {
+                        <Button Icon="@IconType.Outline.Download" OnClick="ExportCsv">
+                            @L.T("demo.action.export", "导出 CSV")
+                        </Button>
+                    }
+                    else
+                    {
+                        <Tooltip Title="管理员已在模块配置中禁用 CSV 导出">
+                            <Button Icon="@IconType.Outline.Download" Disabled="true">
+                                @L.T("demo.action.export", "导出 CSV")
+                            </Button>
+                        </Tooltip>
+                    }
+                </SpaceItem>
+            }
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="@_loading" OnClick="ReloadAllAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <ChildContent>
+        @* 1. KPI 统计卡片 *@
+        <Row Gutter="(16, 16)" Style="margin-bottom: 16px;">
+            <AntDesign.Col Xs="12" Sm="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("demo.kpi.total", "示例总数")" Value="@(_stats?.Total ?? 0)" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("demo.kpi.enabled", "已启用")" Value="@(_stats?.Enabled ?? 0)" ValueStyle="color: #52c41a;" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("demo.kpi.disabled", "已停用")" Value="@(_stats?.Disabled ?? 0)" ValueStyle="color: #faad14;" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("demo.kpi.events", "总线事件")" Value="@(_stats?.EventCount ?? 0)" ValueStyle="color: #722ed1;" />
+                </Card>
+            </AntDesign.Col>
+        </Row>
+
+        @* 2. 平台能力自检条（运行模式 / 权限命中 / ChannelBus / 时区） *@
+        <Card Class="sf-demo-banner-card" Size="@CardSize.Small" Style="margin-bottom: 16px;">
+            <Space Wrap Size="SpaceSize.Middle">
+                <SpaceItem>
+                    <span class="sf-demo-meta-label">@L.T("demo.meta.runtime", "运行模式")：</span>
+                    <Tag Color="@(OperatingSystem.IsBrowser() ? TagColor.Green : TagColor.Blue)">
+                        @(OperatingSystem.IsBrowser() ? "WebAssembly" : "InteractiveServer")
+                    </Tag>
+                </SpaceItem>
+                <SpaceItem>
+                    <span class="sf-demo-meta-label">@L.T("demo.meta.permissions", "当前权限")：</span>
+                    <Tag Color="@(Can("Demo.Read") ? TagColor.Green : TagColor.Default)">Demo.Read</Tag>
+                    <Tag Color="@(Can("Demo.Write") ? TagColor.Green : TagColor.Default)">Demo.Write</Tag>
+                    <Tag Color="@(Can("Demo.Delete") ? TagColor.Green : TagColor.Default)">Demo.Delete</Tag>
+                    <Tag Color="@(Can("Demo.Export") ? TagColor.Green : TagColor.Default)">Demo.Export</Tag>
+                </SpaceItem>
+                <SpaceItem>
+                    <span class="sf-demo-meta-label">@L.T("demo.meta.timezone", "当前时区")：</span>
+                    <Tag Color="@TagColor.Cyan">@L.TimeZone.Id</Tag>
+                </SpaceItem>
+                @if (!string.IsNullOrWhiteSpace(_stats?.LastEvent))
+                {
+                    <SpaceItem>
+                        <span class="sf-demo-meta-label">@L.T("demo.meta.lastEvent", "最新事件")：</span>
+                        <Tag Color="@TagColor.Purple">@_stats.LastEvent</Tag>
+                    </SpaceItem>
+                }
+            </Space>
+        </Card>
+
+        @* 3. 远程分页 CRUD 表格 *@
+        <Card>
+            <Table TItem="DemoItemVm"
+                   DataSource="@_items"
+                   Total="@_total"
+                   Loading="@_loading"
+                   RemoteDataSource="true"
+                   @bind-PageIndex="_pageIndex"
+                   @bind-PageSize="_pageSize"
+                   OnChange="OnTableChangeAsync"
+                   Bordered="true"
+                   Size="TableSize.Small">
+                <ChildContent>
+                <PropertyColumn Property="c => c.Code" Title="@L.T("demo.col.code", "编码")" Width="120" Sortable="true" Filterable="true">
+                    <code>@context.Code</code>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.Title" Title="@L.T("demo.col.title", "标题")" Sortable="true" Filterable="true" />
+                <PropertyColumn Property="c => c.Category" Title="@L.T("demo.col.category", "分类")" Width="110" Sortable="true" Filterable="true">
+                    <Tag Color="@TagColor.Blue">@context.Category</Tag>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.Priority" Title="@L.T("common.order", "优先级")" Width="90" Sortable="true" Filterable="true" />
+                <PropertyColumn Property="c => c.IsEnabled" Title="@L.T("common.status", "状态")" Width="90" Sortable="true" Filterable="true">
+                    <Switch Size="@InputSize.Small"
+                            Checked="@context.IsEnabled"
+                            Disabled="@(!Can("Demo.Write"))"
+                            OnChange="@((bool v) => ToggleStatusAsync(context, v))" />
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.ModifiedAtUtc" Title="@L.T("demo.col.updatedAt", "更新时间")" Width="170" Sortable="true" Filterable="true">
+                    @L.FormatTime(context.ModifiedAtUtc, "yyyy-MM-dd HH:mm:ss")
+                </PropertyColumn>
+                <ActionColumn Title="@L.T("common.actions", "操作")" Width="140">
+                    <Space Size="SpaceSize.Small">
+                        @if (Can("Demo.Write"))
+                        {
+                            <SpaceItem>
+                                <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" OnClick="@(() => OpenEdit(context))">
+                                    @L.T("common.edit", "编辑")
+                                </Button>
+                            </SpaceItem>
+                        }
+                        @if (Can("Demo.Delete"))
+                        {
+                            <SpaceItem>
+                                <Popconfirm Title="@L.T("demo.confirmDelete", "确定删除这条示例记录吗？")"
+                                            OkText="@L.T("common.confirm", "确定")"
+                                            CancelText="@L.T("common.cancel", "取消")"
+                                            OnConfirm="@(() => DeleteAsync(context))">
+                                    <Button Type="@ButtonType.Link" Danger Size="@ButtonSize.Small">
+                                        @L.T("common.delete", "删除")
+                                    </Button>
+                                </Popconfirm>
+                            </SpaceItem>
+                        }
+                    </Space>
+                </ActionColumn>
+                </ChildContent>
+                <PaginationTemplate Context="p">
+                    <Pagination Class="@p.PaginationClass"
+                                Total="@p.Total"
+                                Current="@p.PageIndex"
+                                PageSize="@p.PageSize"
+                                PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                ShowSizeChanger="true"
+                                ShowQuickJumper="true"
+                                ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                OnChange="@p.HandlePageChange" />
+                </PaginationTemplate>
+            </Table>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+@* 新增 / 编辑弹窗 *@
+<Modal Title="@(_editingId is null ? L.T("demo.modal.create", "新增示例") : L.T("demo.modal.edit", "编辑示例"))"
+       Visible="@_modalOpen"
+       ConfirmLoading="@_saving"
+       OnOk="SaveModalAsync"
+       OnCancel="@(() => _modalOpen = false)">
+    <Form Model="@_form" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("demo.col.code", "编码")" Required>
+            <Input @bind-Value="_form.Code" Disabled="@(_editingId is not null)" Placeholder="例如 DEMO-005" />
+        </FormItem>
+        <FormItem Label="@L.T("demo.col.title", "标题")" Required>
+            <Input @bind-Value="_form.Title" Placeholder="输入示例标题" />
+        </FormItem>
+        <FormItem Label="@L.T("demo.col.category", "分类")" Required>
+            <Input @bind-Value="_form.Category" Placeholder="例如 架构示例 / 权限示例 / 插槽示例" />
+        </FormItem>
+        <FormItem Label="@L.T("common.description", "描述")">
+            <TextArea @bind-Value="_form.Description" Rows="3" />
+        </FormItem>
+        <Row Gutter="16">
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("common.order", "优先级")">
+                    <AntDesign.InputNumber @bind-Value="_form.Priority" Min="1" Max="999" Style="width: 100%;" />
+                </FormItem>
+            </AntDesign.Col>
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("common.status", "启用状态")">
+                    <Switch @bind-Checked="_form.IsEnabled" />
+                </FormItem>
+            </AntDesign.Col>
+        </Row>
+    </Form>
+</Modal>
+

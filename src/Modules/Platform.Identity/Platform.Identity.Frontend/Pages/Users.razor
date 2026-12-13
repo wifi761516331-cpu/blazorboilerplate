@@ -1,0 +1,199 @@
+@page "/users"
+@attribute [ReuseTabsPage(Title = "用户管理")]
+@implements IDisposable
+@* 用户管理页 —— Platform.Identity 模块（前端 RCL）。
+   交互组件全部来自 AntDesign Blazor + AntDesign.ProLayout。 *@
+
+<PageTitle>@L.T("identity.users.title", "用户管理")</PageTitle>
+
+<PageContainer Title="@L.T("identity.users.title", "用户管理")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("identity.users.subtitle", "管理系统账号、角色分配、启停状态与密码重置。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="_loading" OnClick="RefreshAsync">@L.T("common.refresh", "刷新")</Button>
+            </SpaceItem>
+            @if (Can("Identity.Users.Create"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.UserAdd" OnClick="OpenCreate">@L.T("identity.users.create", "新建用户")</Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card>
+            <Table TItem="UserDto"
+                   DataSource="@_users"
+                   Total="@_total"
+                   Loading="_loading"
+                   RemoteDataSource="true"
+                   @bind-PageIndex="_pageIndex"
+                   @bind-PageSize="_pageSize"
+                   OnChange="OnTableChangeAsync"
+                   Bordered="true"
+                   Size="TableSize.Small">
+                <ChildContent>
+                <PropertyColumn Property="u => u.DisplayName" Title="@L.T("identity.users.col.displayName", "用户")" Width="34%" Sortable="true" Filterable="true">
+                    <div class="user-cell">
+                        <Avatar Style="background-color: #4f46e5; flex-shrink: 0;">
+                            @(context.DisplayName.Length > 0 ? context.DisplayName[..1].ToUpperInvariant() : "?")
+                        </Avatar>
+                        @if (!string.IsNullOrWhiteSpace(context.AvatarUrl))
+                        {
+                            <Avatar Src="@context.AvatarUrl" Style="flex-shrink: 0;" />
+                        }
+                        else
+                        {
+                            <Avatar Style="background-color: #4f46e5; flex-shrink: 0;">
+                                @(context.DisplayName.Length > 0 ? context.DisplayName[..1].ToUpperInvariant() : "?")
+                            </Avatar>
+                        }
+                        <div>
+                            <div class="user-name">@context.DisplayName</div>
+                            <div class="user-mail">@context.Email</div>
+                        </div>
+                    </div>
+                </PropertyColumn>
+                <Column TData="string[]" Title="@L.T("identity.users.col.roles", "角色")" Width="24%">
+                    @if (context.Roles.Length == 0)
+                    {
+                        <AntDesign.Text Type="@TextElementType.Secondary">—</AntDesign.Text>
+                    }
+                    else
+                    {
+                        <Space Wrap>
+                            @foreach (var r in context.Roles)
+                            {
+                                <SpaceItem><Tag Color="TagColor.Blue">@r</Tag></SpaceItem>
+                            }
+                        </Space>
+                    }
+                </Column>
+                <PropertyColumn Property="u => u.IsActive" Title="@L.T("common.status", "状态")" Width="12%" Sortable="true" Filterable="true">
+                    @if (context.IsActive)
+                    {
+                        <Tag Color="TagColor.Green">@L.T("common.enabled", "启用")</Tag>
+                    }
+                    else
+                    {
+                        <Tag Color="TagColor.Red">@L.T("common.disabled", "禁用")</Tag>
+                    }
+                </PropertyColumn>
+                <PropertyColumn Property="u => u.CreatedAt" Title="@L.T("common.createdAt", "创建时间")" Width="16%" Sortable="true" Filterable="true">
+                    @L.FormatTime(context.CreatedAt, "yyyy-MM-dd HH:mm")
+                </PropertyColumn>
+                <ActionColumn Title="@L.T("common.actions", "操作")">
+                    <Space Size="SpaceSize.Small">
+                        @if (Can("Identity.Users.Update"))
+                        {
+                            <SpaceItem>
+                                <Tooltip Title="@L.T("common.edit", "编辑")">
+                                    <Button Icon="@IconType.Outline.Edit" Size="@ButtonSize.Small" OnClick="() => OpenEdit(context)" />
+                                </Tooltip>
+                            </SpaceItem>
+                            <SpaceItem>
+                                <Tooltip Title="@L.T("identity.users.resetPassword", "重置密码")">
+                                    <Button Icon="@IconType.Outline.Key" Size="@ButtonSize.Small" OnClick="() => OpenResetPassword(context)" />
+                                </Tooltip>
+                            </SpaceItem>
+                        }
+                        @if (Can("Identity.Users.Delete"))
+                        {
+                            <SpaceItem>
+                                <Popconfirm Title="@($"{L.T("identity.users.confirmDelete", "确定删除用户？此操作不可恢复。")} ({context.Email})")"
+                                            OkText="@L.T("common.delete", "删除")"
+                                            CancelText="@L.T("common.cancel", "取消")"
+                                            OnConfirm="() => ConfirmDeleteAsync(context)">
+                                    <Tooltip Title="@L.T("common.delete", "删除")">
+                                        <Button Danger Icon="@IconType.Outline.Delete" Size="@ButtonSize.Small" />
+                                    </Tooltip>
+                                </Popconfirm>
+                            </SpaceItem>
+                        }
+                    </Space>
+                </ActionColumn>
+                </ChildContent>
+                <PaginationTemplate Context="p">
+                    <Pagination Class="@p.PaginationClass"
+                                Total="@p.Total"
+                                Current="@p.PageIndex"
+                                PageSize="@p.PageSize"
+                                PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                ShowSizeChanger="true"
+                                ShowQuickJumper="true"
+                                ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                OnChange="@p.HandlePageChange" />
+                </PaginationTemplate>
+            </Table>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+<Modal Title="@(_editingId is null ? L.T("identity.users.create", "新建用户") : L.T("common.edit", "编辑用户"))"
+       @bind-Visible="_showEditor"
+       Width="640"
+       ConfirmLoading="_saving"
+       OkText="@L.T("common.save", "保存")"
+       CancelText="@L.T("common.cancel", "取消")"
+       OnOk="SaveAsync"
+       OnCancel="CloseEditor">
+    <div class="sf-form">
+        <div class="sf-field">
+            <label class="sf-label">@(_editingId is null ? $"{L.T("identity.users.col.email", "邮箱")} *" : L.T("identity.users.col.email", "邮箱"))</label>
+            <Input @bind-Value="_formEmail" Placeholder="user@example.com" Disabled="@(_editingId is not null)" />
+        </div>
+        <div class="sf-field">
+            <label class="sf-label">@L.T("identity.users.col.displayName", "显示名") *</label>
+            <Input @bind-Value="_formDisplayName" Placeholder="@L.T("identity.users.displayNamePlaceholder", "张三")" />
+        </div>
+        @if (_editingId is null)
+        {
+            <div class="sf-field">
+                <label class="sf-label">@L.T("identity.users.initialPassword", "初始密码") *</label>
+                <InputPassword @bind-Value="_formPassword" Placeholder="@L.Format("identity.users.passwordPlaceholderDynamic", "至少 {0} 位", _passwordMinLength)" />
+            </div>
+        }
+        <div class="sf-field">
+            <Checkbox Checked="@_formActive" CheckedChanged="@((bool v) => _formActive = v)">@L.T("common.enable", "启用账号")</Checkbox>
+        </div>
+        <div class="role-checks">
+            <div class="role-checks-title">@L.T("identity.users.col.roles", "角色分配")</div>
+            @if (_roles.Length == 0)
+            {
+                <AntDesign.Text Type="@TextElementType.Secondary">@L.T("identity.users.noRoles", "尚无角色，请先在「角色管理」创建。")</AntDesign.Text>
+            }
+            @foreach (var r in _roles)
+            {
+                var id = r.Id;
+                var label = r.Name + (r.IsSystem ? $" ({L.T("identity.roles.system", "系统")})" : "");
+                <Checkbox Checked="@_formRoles.Contains(id)" CheckedChanged="@((bool v) => ToggleRole(id, v))">@label</Checkbox>
+            }
+        </div>
+    </div>
+</Modal>
+
+<Modal Title="@($"{L.T("identity.users.resetPassword", "重置密码")} — {_pwTarget?.Email}")"
+       @bind-Visible="_showPassword"
+       Width="480"
+       ConfirmLoading="_saving"
+       OkText="@L.T("common.confirm", "确认重置")"
+       CancelText="@L.T("common.cancel", "取消")"
+       OnOk="SavePasswordAsync"
+       OnCancel="() => _showPassword = false">
+    <div class="sf-form">
+        <div class="sf-field">
+            <label class="sf-label">@L.T("identity.users.newPassword", "新密码") *</label>
+            <InputPassword @bind-Value="_pwNew" Placeholder="@L.Format("identity.users.passwordPlaceholderDynamic", "至少 {0} 位", _passwordMinLength)" />
+        </div>
+    </div>
+</Modal>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Platform.Menus</RootNamespace>
+    <Description>平台模块：菜单管理。菜单集 + 树形菜单项。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Microsoft.AspNetCore.OData" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Menus.Domain\Platform.Menus.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Menus.Application\Platform.Menus.Application.csproj" />
+    <ProjectReference Include="..\Platform.Menus.Infrastructure\Platform.Menus.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

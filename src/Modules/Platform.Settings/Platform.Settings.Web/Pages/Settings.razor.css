@@ -1,0 +1,15 @@
+/* Settings.razor —— 页面私有样式（工具栏 / 设置值行内编辑）。 */
+
+.settings-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+}
+
+.value-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

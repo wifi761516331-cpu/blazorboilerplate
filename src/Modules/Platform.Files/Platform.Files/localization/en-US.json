@@ -1,0 +1,9 @@
+{
+    "files.title":  "File Manager",
+    "files.subtitle":  "Manage uploaded files, attachment metadata, downloads, and storage.",
+    "files.upload":  "Upload File",
+    "files.col.fileName":  "File Name",
+    "files.col.size":  "Size",
+    "files.col.contentType":  "Content Type",
+    "files.download":  "Download"
+}

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Platform.Articles</RootNamespace>
+    <Description>平台模块：每日聚合国内外科技新闻，供个人中心文章卡片插件消费。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Microsoft.AspNetCore.OData" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Articles.Domain\Platform.Articles.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Articles.Application\Platform.Articles.Application.csproj" />
+    <ProjectReference Include="..\Platform.Articles.Infrastructure\Platform.Articles.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

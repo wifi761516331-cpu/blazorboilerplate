@@ -1,0 +1,353 @@
+@page "/menus/{Id:guid}"
+@attribute [ReuseTabsPage(Title = "编辑菜单")]
+@implements IDisposable
+@* 菜单编辑页 —— Smartstore Admin / Menu / Edit 范式（AntDesign Blazor 版）：
+   顶部菜单信息表单 + 下方菜单项树（左树右表单、同级上下移、子树级联删除）。 *@
+
+<PageTitle>@L.T("menus.edit.title", "编辑菜单") - @(_menu?.Title ?? "…")</PageTitle>
+
+<PageContainer Title="@($"{L.T("menus.edit.title", "编辑菜单")} - {_menu?.Title ?? "…"}")">
+    <Extra>
+        <Space>
+            @if (_menu?.Published == false)
+            {
+                <SpaceItem>
+                    <Tag Color="@TagColor.Default">@L.T("common.disabled", "停用")</Tag>
+                </SpaceItem>
+            }
+            <SpaceItem>
+                <Button Icon="arrow-left" OnClick='() => Nav.NavigateTo("/menus")'>
+                    @L.T("menus.edit.back", "返回列表")
+                </Button>
+            </SpaceItem>
+            @if (Can("Menus.Manage"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary"
+                            Icon="check"
+                            Disabled="@(_saving || _menu is null)"
+                            Loading="@_saving"
+                            OnClick="SaveMenuAsync">
+                        @L.T("common.save", "保存菜单")
+                    </Button>
+                </SpaceItem>
+            }
+            @if (_menu is { IsSystemMenu: false } && Can("Menus.Manage"))
+            {
+                <SpaceItem>
+                    <Button Danger Icon="delete" Disabled="_saving" OnClick="DeleteMenuAsync">
+                        @L.T("common.delete", "删除菜单")
+                    </Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" />
+        }
+        else if (_loading)
+        {
+            <Card Bordered="false">
+                <Skeleton Active="true" />
+            </Card>
+        }
+        else if (_menu is not null)
+        {
+            @* ---------- 菜单信息 ---------- *@
+            <Card Title="@L.T("menus.edit.info", "菜单信息")" Bordered="false" Style="margin-bottom: 16px;">
+                <Form Model="this" Layout="@FormLayout.Vertical">
+                    <Row Gutter="16">
+                        <AntDesign.Col Xs="24" Sm="12" Lg="6">
+                            <FormItem Label="@L.T("menus.col.systemName", "系统名（不可修改）")">
+                                <Input Value="@_menu.SystemName" Disabled="true" />
+                            </FormItem>
+                        </AntDesign.Col>
+                        <AntDesign.Col Xs="24" Sm="12" Lg="6">
+                            <FormItem Label="@L.T("common.title", "菜单显示名")">
+                                <Input @bind-Value="_menuTitle" />
+                            </FormItem>
+                        </AntDesign.Col>
+                        <AntDesign.Col Xs="24" Sm="12" Lg="5">
+                            <FormItem Label="@L.T("menus.col.template", "渲染模板")">
+                                <Select TItem="string" TItemValue="string" @bind-Value="_menuTemplate" Style="width: 100%;">
+                                    <SelectOptions>
+                                        @foreach (var t in Templates)
+                                        {
+                                            <SelectOption TItem="string" TItemValue="string" Value="@t.Value" Label="@t.Text" />
+                                        }
+                                    </SelectOptions>
+                                </Select>
+                            </FormItem>
+                        </AntDesign.Col>
+                        <AntDesign.Col Xs="12" Sm="6" Lg="4">
+                            <FormItem Label="@L.T("common.order", "排序")">
+                                <AntDesign.InputNumber TValue="int" @bind-Value="_menuDisplayOrder" Min="0" Step="1" Style="width: 100%;" />
+                            </FormItem>
+                        </AntDesign.Col>
+                        <AntDesign.Col Xs="12" Sm="6" Lg="3">
+                            <FormItem Label="@L.T("common.status", "状态")">
+                                <Switch @bind-Checked="_menuPublished" CheckedChildren="@L.T("common.enabled", "启用")" UnCheckedChildren="@L.T("common.disabled", "停用")" />
+                            </FormItem>
+                        </AntDesign.Col>
+                    </Row>
+                </Form>
+            </Card>
+
+            @* ---------- 菜单项（左树右表单） ---------- *@
+            <Card Bordered="false" Style="margin-bottom: 16px;">
+                <TitleTemplate>
+                    <Space Size="SpaceSize.Small">
+                        <SpaceItem>@L.T("menus.edit.items", "菜单项")</SpaceItem>
+                        <SpaceItem>
+                            <Tag Color="@TagColor.Default">@L.T("menus.edit.itemsCountPrefix", "共") @_items.Count @L.T("menus.edit.itemsCountSuffix", "项")</Tag>
+                        </SpaceItem>
+                    </Space>
+                </TitleTemplate>
+                <Extra>
+                    @if (Can("Menus.Manage"))
+                    {
+                        <Button Size="@ButtonSize.Small" Icon="plus" OnClick="() => BeginCreateItem(null)">
+                            @L.T("menus.edit.addItem", "根菜单项")
+                        </Button>
+                    }
+                </Extra>
+                <Body>
+                    <Row Gutter="24">
+                        @* 左：菜单项树 *@
+                        <AntDesign.Col Xs="24" Lg="11">
+                            <div class="item-tree">
+                                @if (_rootNodes.Count == 0)
+                                {
+                                    <Empty Description="@L.T("menus.edit.emptyItems", "还没有菜单项，点击「根菜单项」添加第一个节点。")" Style="padding: 24px 0;" />
+                                }
+                                else
+                                {
+                                    foreach (var root in _rootNodes)
+                                    {
+                                        @RenderNode(root)
+                                    }
+                                }
+                            </div>
+                        </AntDesign.Col>
+
+                        @* 右：菜单项编辑表单 *@
+                        <AntDesign.Col Xs="24" Lg="13">
+                            <div class="item-editor">
+                                @if (_itemMode == ItemMode.None)
+                                {
+                                    <Empty Description="@L.T("menus.edit.selectHint", "在左侧树中点击节点编辑，或新建菜单项。")" Style="padding: 40px 0;" />
+                                }
+                                else
+                                {
+                                    <div class="editor-head">
+                                        <AntDesign.Text Strong>
+                                            @(_itemMode == ItemMode.Create ? L.T("menus.edit.addItem", "新建菜单项") : L.T("common.edit", "编辑菜单项"))
+                                        </AntDesign.Text>
+                                        @if (_itemMode == ItemMode.Create && _draftParentId is not null)
+                                        {
+                                            <AntDesign.Text Type="@TextElementType.Secondary" Style="margin-left: 8px;">
+                                                (@L.T("menus.edit.parent", "父级：")@ParentTitle(_draftParentId))
+                                            </AntDesign.Text>
+                                        }
+                                    </div>
+                                    <Divider Style="margin: 12px 0 16px;" />
+                                    <Form Model="this" Layout="@FormLayout.Vertical">
+                                        <FormItem Label="@L.T("common.title", "标题")">
+                                            <Input @bind-Value="_draftItemTitle" />
+                                        </FormItem>
+                                        <FormItem Label="@L.T("common.type", "节点类型")">
+                                            <Select TItem="int" TItemValue="int" @bind-Value="_draftLinkType" Style="width: 100%;">
+                                                <SelectOptions>
+                                                    <SelectOption TItem="int" TItemValue="int" Value="0" Label="@L.T("menus.edit.typeRoute", "应用内路由（菜单）")" />
+                                                    <SelectOption TItem="int" TItemValue="int" Value="1" Label="@L.T("menus.edit.typeUrl", "外部 URL")" />
+                                                    <SelectOption TItem="int" TItemValue="int" Value="2" Label="@L.T("menus.edit.typeGroup", "分组标题（目录）")" />
+                                                    <SelectOption TItem="int" TItemValue="int" Value="3" Label="@L.T("menus.edit.typeButton", "按钮权限（操作点）")" />
+                                                </SelectOptions>
+                                            </Select>
+                                        </FormItem>
+                                        @if (_draftLinkType is 0 or 1)
+                                        {
+                                            <FormItem Label="@(_draftLinkType == 1 ? L.T("menus.edit.typeUrl", "外部 URL") : L.T("menus.edit.routePath", "路由路径（以 / 开头）"))">
+                                                <Input @bind-Value="_draftLinkTarget"
+                                                       Placeholder="@(_draftLinkType == 1 ? "https://example.com" : "/users")" />
+                                            </FormItem>
+                                        }
+                                        <FormItem Label="@L.T("menus.edit.permission", "绑定权限码（留空 = 登录即拥有）")">
+                                            @if (_permissionOptions.Count > 0)
+                                            {
+                                                <Select TItem="PermissionOption"
+                                                        TItemValue="string"
+                                                        DataSource="@_permissionOptions"
+                                                        @bind-Value="_draftPermission"
+                                                        LabelName="@nameof(PermissionOption.Label)"
+                                                        ValueName="@nameof(PermissionOption.Key)"
+                                                        EnableSearch
+                                                        AllowClear
+                                                        Placeholder="@L.T("menus.edit.permissionSelectPlaceholder", "从系统权限目录选择，或在下方手填权限码")"
+                                                        Style="width: 100%; margin-bottom: 8px;" />
+                                            }
+                                            <Input @bind-Value="_draftPermission" Placeholder="@L.T("menus.edit.permissionInputPlaceholder", "例如 Identity.Users.Create")" />
+                                        </FormItem>
+                                        <FormItem Label="@L.T("menus.edit.icon", "图标")">
+                                            <Space>
+                                                <SpaceItem>
+                                                    <Button OnClick="OpenIconPicker">
+                                                        @if (!string.IsNullOrWhiteSpace(_draftIcon))
+                                                        {
+                                                            <Icon Type="@NormalizeIcon(_draftIcon)" Theme="@IconThemeType.Outline" Style="margin-right: 6px;" />
+                                                            <span>@_draftIcon</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <Icon Type="@IconType.Outline.Appstore" Theme="@IconThemeType.Outline" Style="margin-right: 6px; opacity: .45;" />
+                                                            <span>@L.T("menus.edit.chooseIcon", "点击选择图标")</span>
+                                                        }
+                                                    </Button>
+                                                </SpaceItem>
+                                                @if (!string.IsNullOrWhiteSpace(_draftIcon))
+                                                {
+                                                    <SpaceItem>
+                                                        <Button Type="@ButtonType.Text" Danger OnClick="@(() => _draftIcon = "")">
+                                                            @L.T("menus.edit.clearIcon", "清除")
+                                                        </Button>
+                                                    </SpaceItem>
+                                                }
+                                            </Space>
+                                        </FormItem>
+                                        <Row Gutter="16" Align="@RowAlign.Middle">
+                                            <AntDesign.Col Xs="24" Sm="10">
+                                                <FormItem Label="@L.T("common.order", "同级排序")">
+                                                    <AntDesign.InputNumber TValue="int" @bind-Value="_draftItemOrder" Min="0" Step="1" Style="width: 100%;" />
+                                                </FormItem>
+                                            </AntDesign.Col>
+                                            <AntDesign.Col Xs="24" Sm="14">
+                                                <FormItem Label="@L.T("menus.edit.options", "选项")">
+                                                    <Space Size="SpaceSize.Large">
+                                                        <SpaceItem>
+                                                            <Checkbox @bind-Value="_draftItemPublished">@L.T("common.enable", "启用")</Checkbox>
+                                                        </SpaceItem>
+                                                        <SpaceItem>
+                                                            <Checkbox @bind-Value="_draftItemExpanded">@L.T("menus.edit.defaultExpanded", "默认展开")</Checkbox>
+                                                        </SpaceItem>
+                                                    </Space>
+                                                </FormItem>
+                                            </AntDesign.Col>
+                                        </Row>
+                                    </Form>
+                                    <div class="editor-actions">
+                                        <Space>
+                                            @if (_itemMode == ItemMode.Create)
+                                            {
+                                                <SpaceItem>
+                                                    <Button Disabled="_saving" OnClick="CancelItem">@L.T("common.cancel", "取消")</Button>
+                                                </SpaceItem>
+                                            }
+                                            @if (Can("Menus.Manage"))
+                                            {
+                                                <SpaceItem>
+                                                    <Button Type="@ButtonType.Primary"
+                                                            Disabled="_saving"
+                                                            Loading="@_saving"
+                                                            OnClick="SaveItemAsync">
+                                                        @(_itemMode == ItemMode.Create ? L.T("common.create", "创建") : L.T("common.save", "保存菜单项"))
+                                                    </Button>
+                                                </SpaceItem>
+                                            }
+                                        </Space>
+                                    </div>
+                                }
+                            </div>
+                        </AntDesign.Col>
+                    </Row>
+                </Body>
+            </Card>
+
+            <Alert Type="@AlertType.Info"
+                   ShowIcon="true"
+                   Message="@L.T("menus.edit.tip", "菜单项的上下移动仅调整同级顺序；删除节点会连同其全部子级一并删除。")" />
+        }
+    </ChildContent>
+</PageContainer>
+
+@* ---------- 删除确认弹层 ---------- *@
+<Modal Title="@(_confirm?.Title ?? "")"
+       Visible="@(_confirm is not null)"
+       ConfirmLoading="@_saving"
+       OkText="@L.T("common.delete", "确认删除")"
+       CancelText="@L.T("common.cancel", "取消")"
+       OkButtonProps="@(new ButtonProps { Danger = true })"
+       OnOk="ConfirmAsync"
+       OnCancel="() => _confirm = null">
+    <AntDesign.Text Type="@TextElementType.Secondary">@_confirm?.Message</AntDesign.Text>
+</Modal>
+
+@* ---------- 全量 Ant Design 可视化图标选择器 ---------- *@
+<Modal Title="@($"{L.T("menus.edit.chooseIcon", "选择图标")} ({AllIcons.Length})")"
+       @bind-Visible="_showIconPicker"
+       Footer="null"
+       Width="760">
+    <Search Placeholder="@L.T("menus.edit.iconSearchPlaceholder", "支持全量实时搜索：输入英文名或中文（如 user / 用户 / chart / setting）…")"
+            Value="@_iconSearch"
+            ValueChanged="OnIconSearchChanged"
+            AllowClear
+            Style="margin-bottom: 12px;" />
+
+    @if (string.IsNullOrWhiteSpace(_iconSearch))
+    {
+        <Tabs ActiveKey="@_iconCategory" OnChange="OnIconCategoryChanged" Size="@TabSize.Small" Style="margin-bottom: 8px;">
+            @foreach (var cat in IconCategories)
+            {
+                <TabPane Key="@cat.Key" Tab="@cat.Title" />
+            }
+        </Tabs>
+    }
+
+    @{
+        var filtered = FilteredIconList;
+        var paged = filtered.Skip((_iconPage - 1) * IconPageSize).Take(IconPageSize).ToList();
+    }
+
+    @if (paged.Count == 0)
+    {
+        <Empty Description="@($"{L.T("common.noData", "没有匹配的图标")}: {_iconSearch}")" Style="padding: 32px 0;" />
+    }
+    else
+    {
+        <div style="max-height: 380px; overflow-y: auto; padding-right: 4px;">
+            <Row Gutter="(8, 8)">
+                @foreach (var item in paged)
+                {
+                    var selected = string.Equals(NormalizeIcon(_draftIcon), item.Value, StringComparison.OrdinalIgnoreCase);
+                    <AntDesign.Col Xs="8" Sm="6" Md="4">
+                        <Tooltip Title="@($"{item.Label} ({item.Value})")">
+                            <Button Block
+                                    Type="@(selected ? ButtonType.Primary : ButtonType.Default)"
+                                    Style="height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px;"
+                                    OnClick="@(() => SelectIcon(item.Value))">
+                                <Icon Type="@item.Value" Theme="@IconThemeType.Outline" Style="font-size: 20px;" />
+                                <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;">@item.Label</span>
+                            </Button>
+                        </Tooltip>
+                    </AntDesign.Col>
+                }
+            </Row>
+        </div>
+
+        @if (filtered.Count > IconPageSize)
+        {
+            <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center;">
+                <AntDesign.Text Type="@TextElementType.Secondary" Style="font-size: 12px;">
+                    @L.T("menus.edit.iconCountPrefix", "共") @filtered.Count @L.T("menus.edit.iconCountSuffix", "个图标")
+                </AntDesign.Text>
+                <Pagination Simple
+                            Current="@_iconPage"
+                            Total="@filtered.Count"
+                            PageSize="@IconPageSize"
+                            OnChange="@(args => _iconPage = args.Page)" />
+            </div>
+        }
+    }
+</Modal>
+

@@ -1,0 +1,44 @@
+{
+  "id": "menus",
+  "name": "Platform.Menus",
+  "displayName": "菜单管理",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Menus.dll",
+  "entryType": "Platform.Menus.PlatformMenusModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 50,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Menus.Read",
+      "name": "查看菜单"
+    },
+    {
+      "key": "Menus.Manage",
+      "name": "管理菜单（创建 / 编辑 / 删除 / 菜单项树维护）"
+    }
+  ],
+  "frontendAssembly": "Platform.Menus.Web",
+  "menu": [
+    {
+      "systemName": "menus",
+      "title": "菜单管理",
+      "path": "/menus",
+      "icon": "menus",
+      "permission": "Menus.Read",
+      "group": "权限管理",
+      "displayOrder": 2
+    }
+  ],
+  "settings": [
+    {
+      "key": "menus.autoSyncModuleMenus",
+      "label": "自动同步模块声明菜单",
+      "description": "模块加载时自动将其 manifest.menu 合并到后台侧边栏菜单。",
+      "type": "bool",
+      "defaultValue": "true"
+    }
+  ]
+}

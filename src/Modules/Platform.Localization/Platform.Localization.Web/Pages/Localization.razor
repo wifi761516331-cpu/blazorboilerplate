@@ -1,0 +1,491 @@
+@page "/localization"
+@attribute [ReuseTabsPage(Title = "语言管理")]
+@implements IDisposable
+@using Platform.Localization.Web.Components
+
+<PageTitle>@L.T("localization.title", "语言管理") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("localization.title", "语言管理")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("localization.subtitle", "融合 Smartstore（语言配置 / SEO 码 / RTL / XML 语言包 / 人工覆盖追踪）与 blazorboilerplate（模块级词条 / 回退链 / 缺失词条筛选 / 内置同步）。")
+        </span>
+    </Content>
+    <Extra>
+        <Space Size="SpaceSize.Small">
+            @if (CanManage)
+            {
+                <SpaceItem>
+                    <Button Icon="@IconType.Outline.Sync" Loading="@_syncing" OnClick="SyncBuiltInAsync">
+                        @L.T("localization.syncBuiltIn", "同步内置词条")
+                    </Button>
+                </SpaceItem>
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.Plus" OnClick="OpenCreateLanguage">
+                        @L.T("localization.addLanguage", "新增语言")
+                    </Button>
+                </SpaceItem>
+            }
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="@_loading" OnClick="ReloadAllAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <ChildContent>
+        @* 顶部 KPI 统计卡片 *@
+        <Row Gutter="16" Style="margin-bottom: 16px;">
+            <AntDesign.Col Xs="24" Sm="12" Md="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("localization.kpi.total", "已配置语言")" Value="@_languages.Length" ValueStyle="color: #1677ff;" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="24" Sm="12" Md="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("localization.kpi.enabled", "已启用语言")" Value="@_languages.Count(l => l.Published)" ValueStyle="color: #52c41a;" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="24" Sm="12" Md="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("localization.kpi.default", "默认语言")" Value="@(DefaultLanguageLabel)" />
+                </Card>
+            </AntDesign.Col>
+            <AntDesign.Col Xs="24" Sm="12" Md="6">
+                <Card Size="@CardSize.Small">
+                    <Statistic Title="@L.T("localization.kpi.baseline", "基准词条数")" Value="@BaselineResourceCount" ValueStyle="color: #722ed1;" />
+                </Card>
+            </AntDesign.Col>
+        </Row>
+
+        <Card>
+            <Tabs @bind-ActiveKey="_activeTab" OnChange="OnTabChangedAsync">
+                @* Tab 1: 语言配置 *@
+                <TabPane Key="languages" Tab="@L.T("localization.tab.languages", "语言配置")">
+                    <Table TItem="LanguageItem"
+                           DataSource="@_languages"
+                           Loading="@_loading"
+                           Size="@TableSize.Middle"
+                           HidePagination="true">
+                        <Column TData="string" Title="@L.T("localization.col.language", "语言")">
+                            <Space Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                                <SpaceItem>
+                                    <FlagIcon Code="@context.FlagCode" Width="24" Height="16" />
+                                </SpaceItem>
+                                <SpaceItem>
+                                    <div>
+                                        <div style="font-weight: 500;">@context.DisplayName</div>
+                                        <div style="font-size: 12px; color: rgba(0,0,0,0.45);">@context.Name</div>
+                                    </div>
+                                </SpaceItem>
+                            </Space>
+                        </Column>
+                        <Column TData="string" Title="@L.T("localization.col.cultureSeo", "文化 / SEO")" Width="150">
+                            <code>@context.Culture</code>
+                            @if (!string.IsNullOrWhiteSpace(context.UniqueSeoCode))
+                            {
+                                <Tag Style="margin-left: 6px;">/@context.UniqueSeoCode</Tag>
+                            }
+                        </Column>
+                        <Column TData="string" Title="@L.T("localization.col.features", "特性")" Width="180">
+                            <Space Size="SpaceSize.Small">
+                                @if (context.IsDefault)
+                                {
+                                    <SpaceItem><Tag Color="@TagColor.Blue">@L.T("localization.default", "默认")</Tag></SpaceItem>
+                                }
+                                @if (string.Equals(context.Culture, "en-US", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <SpaceItem><Tag Color="@TagColor.Purple">@L.T("localization.fallbackBaseline", "回退基准")</Tag></SpaceItem>
+                                }
+                                @if (context.Rtl)
+                                {
+                                    <SpaceItem><Tag Color="@TagColor.Orange">RTL</Tag></SpaceItem>
+                                }
+                            </Space>
+                        </Column>
+                        <Column TData="string" Title="@L.T("localization.col.progress", "翻译完成度")" Width="200">
+                            @{
+                                var pct = context.BaselineCount > 0
+                                    ? Math.Min(100, (int)Math.Round(context.ResourceCount * 100.0 / context.BaselineCount))
+                                    : 100;
+                            }
+                            <div style="min-width: 140px;">
+                                <Progress Percent="@pct" Size="@ProgressSize.Small"
+                                          Status="@(pct >= 100 ? ProgressStatus.Success : ProgressStatus.Active)" />
+                                <div style="font-size: 12px; color: rgba(0,0,0,0.45);">
+                                    @context.ResourceCount / @context.BaselineCount @L.T("localization.resourcesUnit", "词条") (@L.T("localization.touched", "人工覆盖") @context.TouchedCount)
+                                </div>
+                            </div>
+                        </Column>
+                        <Column TData="bool" Title="@L.T("common.status", "状态")" Width="90">
+                            @if (CanManage && !context.IsDefault && !string.Equals(context.Culture, "en-US", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <Switch Checked="@context.Published" OnChange="async (bool val) => await TogglePublishedAsync(context, val)" />
+                            }
+                            else
+                            {
+                                <Badge Status="@(context.Published ? BadgeStatus.Success : BadgeStatus.Default)"
+                                       Text="@(context.Published ? L.T("common.enabled", "启用") : L.T("common.disabled", "禁用"))" />
+                            }
+                        </Column>
+                        <PropertyColumn Property="c => c.DisplayOrder" Title="@L.T("common.order", "排序")" Width="70" />
+                        <ActionColumn Title="@L.T("common.actions", "操作")" Width="240">
+                            <Space Size="SpaceSize.Small">
+                                <SpaceItem>
+                                    <Button Type="@ButtonType.Link" Size="@ButtonSize.Small"
+                                            OnClick="() => JumpToResourcesAsync(context.Culture)">
+                                        @L.T("localization.manageResources", "管理词条")
+                                    </Button>
+                                </SpaceItem>
+                                @if (CanManage)
+                                {
+                                    @if (!context.IsDefault)
+                                    {
+                                        <SpaceItem>
+                                            <Button Type="@ButtonType.Link" Size="@ButtonSize.Small"
+                                                    OnClick="() => SetDefaultAsync(context)">
+                                                @L.T("localization.setDefault", "设为默认")
+                                            </Button>
+                                        </SpaceItem>
+                                    }
+                                    <SpaceItem>
+                                        <Button Type="@ButtonType.Link" Size="@ButtonSize.Small"
+                                                OnClick="() => OpenEditLanguage(context)">
+                                            @L.T("common.edit", "编辑")
+                                        </Button>
+                                    </SpaceItem>
+                                    @if (!context.IsDefault && !string.Equals(context.Culture, "en-US", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        <SpaceItem>
+                                            <Popconfirm Title="@($"{L.T("localization.confirmDeleteLanguage", "确定删除语言及全部词条吗？")} ({context.DisplayName} / {context.Culture})")"
+                                                        OkText="@L.T("common.delete", "删除")" CancelText="@L.T("common.cancel", "取消")"
+                                                        OnConfirm="() => DeleteLanguageAsync(context)">
+                                                <Button Type="@ButtonType.Link" Danger Size="@ButtonSize.Small">@L.T("common.delete", "删除")</Button>
+                                            </Popconfirm>
+                                        </SpaceItem>
+                                    }
+                                }
+                            </Space>
+                        </ActionColumn>
+                    </Table>
+                </TabPane>
+
+                @* Tab 2: 资源词条 *@
+                <TabPane Key="resources" Tab="@L.T("localization.tab.resources", "资源词条")">
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+                        <Space Wrap Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                            <SpaceItem>
+                                <Select TItemValue="string" TItem="string"
+                                        Value="@_selectedCulture"
+                                        ValueChanged="OnCultureChangedAsync"
+                                        Style="width: 180px;">
+                                    <SelectOptions>
+                                        @foreach (var lang in _languages)
+                                        {
+                                            <SelectOption TItemValue="string" TItem="string"
+                                                          Value="@lang.Culture"
+                                                          Label="@($"{lang.DisplayName} ({lang.Culture})")" />
+                                        }
+                                    </SelectOptions>
+                                </Select>
+                            </SpaceItem>
+                            <SpaceItem>
+                                <Select TItemValue="string" TItem="string"
+                                        Value="@_selectedModule"
+                                        ValueChanged="OnModuleChangedAsync"
+                                        AllowClear
+                                        Placeholder="@L.T("localization.allModules", "全部模块")"
+                                        Style="width: 150px;">
+                                    <SelectOptions>
+                                        @foreach (var mod in _modules)
+                                        {
+                                            <SelectOption TItemValue="string" TItem="string" Value="@mod" Label="@mod" />
+                                        }
+                                    </SelectOptions>
+                                </Select>
+                            </SpaceItem>
+                            <SpaceItem>
+                                <Search Placeholder="@L.T("localization.searchPlaceholder", "搜索键名或译文...")"
+                                        @bind-Value="_keyword"
+                                        OnSearch="SearchResourcesAsync"
+                                        EnterButton="true"
+                                        AllowClear
+                                        Style="width: 240px;" />
+                            </SpaceItem>
+                            <SpaceItem>
+                                <Checkbox Checked="@_onlyMissing" CheckedChanged="OnOnlyMissingChangedAsync">
+                                    @L.T("localization.onlyMissing", "仅看缺失") (@_missingTotal)
+                                </Checkbox>
+                            </SpaceItem>
+                        </Space>
+
+                        <Space Wrap Size="SpaceSize.Small">
+                            @if (CanManage)
+                            {
+                                <SpaceItem>
+                                    <Button Type="@ButtonType.Primary" Size="@ButtonSize.Small" Icon="@IconType.Outline.Plus"
+                                            OnClick="OpenAddResource">
+                                        @L.T("localization.addResource", "新增词条")
+                                    </Button>
+                                </SpaceItem>
+                            }
+                            @if (CanImportExport)
+                            {
+                                <SpaceItem>
+                                    <Button Size="@ButtonSize.Small" Icon="@IconType.Outline.Upload"
+                                            OnClick="OpenImportModal">
+                                        @L.T("common.import", "导入")
+                                    </Button>
+                                </SpaceItem>
+                                <SpaceItem>
+                                    <Dropdown Trigger="@(new Trigger[] { Trigger.Click })">
+                                        <Overlay>
+                                            <Menu>
+                                                <MenuItem OnClick='() => ExportResources("json")'>
+                                                    @L.T("localization.exportJson", "导出 JSON（blazorboilerplate 格式）")
+                                                </MenuItem>
+                                                <MenuItem OnClick='() => ExportResources("xml")'>
+                                                    @L.T("localization.exportXml", "导出 XML（Smartstore 格式）")
+                                                </MenuItem>
+                                            </Menu>
+                                        </Overlay>
+                                        <ChildContent>
+                                            <Button Size="@ButtonSize.Small" Icon="@IconType.Outline.Download">
+                                                @L.T("common.export", "导出") <Icon Type="down" />
+                                            </Button>
+                                        </ChildContent>
+                                    </Dropdown>
+                                </SpaceItem>
+                            }
+                        </Space>
+                    </div>
+
+                    <Table TItem="ResourceRow"
+                           DataSource="@_resources"
+                           Loading="@_loadingResources"
+                           HidePagination="true"
+                           Size="@TableSize.Small">
+                        <Column TData="string" Title="@L.T("localization.col.module", "模块")" Width="110">
+                            <Tag>@context.ModuleId</Tag>
+                        </Column>
+                        <Column TData="string" Title="@L.T("localization.col.key", "资源键")" Width="220">
+                            <code style="font-size: 12px;">@context.ResourceName</code>
+                            @if (!string.IsNullOrWhiteSpace(context.ReferenceValue))
+                            {
+                                <div style="font-size: 12px; color: rgba(0,0,0,0.45); margin-top: 2px;">
+                                    @L.T("localization.reference", "参考：")@context.ReferenceValue
+                                </div>
+                            }
+                        </Column>
+                        <Column TData="string" Title="@L.T("localization.col.value", "译文")">
+                            @if (CanManage)
+                            {
+                                <Input @bind-Value="@context.EditValue"
+                                       Placeholder="@(context.ReferenceValue ?? L.T("localization.valuePlaceholder", "请输入译文..."))"
+                                       OnPressEnter="() => SaveResourceRowAsync(context)" />
+                            }
+                            else
+                            {
+                                <span>@context.ResourceValue</span>
+                            }
+                        </Column>
+                        <Column TData="string" Title="@L.T("localization.col.source", "来源")" Width="105">
+                            @if (context.IsMissing)
+                            {
+                                <Tag Color="@TagColor.Red">@L.T("localization.missing", "缺失")</Tag>
+                            }
+                            else if (context.IsTouched)
+                            {
+                                <Tag Color="@TagColor.Gold">@L.T("localization.touched", "人工覆盖")</Tag>
+                            }
+                            else
+                            {
+                                <Tag Color="@TagColor.Blue">@L.T("localization.builtIn", "系统内置")</Tag>
+                            }
+                        </Column>
+                        <ActionColumn Title="@L.T("common.actions", "操作")" Width="170">
+                            @if (CanManage)
+                            {
+                                <Space Size="SpaceSize.Small">
+                                    <SpaceItem>
+                                        <Button Type="@ButtonType.Link" Size="@ButtonSize.Small"
+                                                Loading="@(_savingKey == context.ResourceName)"
+                                                Disabled="@(!context.IsDirty && !context.IsMissing)"
+                                                OnClick="() => SaveResourceRowAsync(context)">
+                                            @L.T("common.save", "保存")
+                                        </Button>
+                                    </SpaceItem>
+                                    @if (context.IsTouched && context.IsFromModule)
+                                    {
+                                        <SpaceItem>
+                                            <Popconfirm Title="@L.T("localization.confirmReset", "恢复为内置默认译文吗？")" OkText="@L.T("common.reset", "重置")" CancelText="@L.T("common.cancel", "取消")"
+                                                        OnConfirm="() => ResetResourceRowAsync(context)">
+                                                <Button Type="@ButtonType.Link" Size="@ButtonSize.Small">@L.T("common.reset", "重置")</Button>
+                                            </Popconfirm>
+                                        </SpaceItem>
+                                    }
+                                    @if (context.Id is not null && !context.IsFromModule)
+                                    {
+                                        <SpaceItem>
+                                            <Popconfirm Title="@L.T("localization.confirmDeleteResource", "确定删除此自定义词条吗？")" OkText="@L.T("common.delete", "删除")" CancelText="@L.T("common.cancel", "取消")"
+                                                        OnConfirm="() => DeleteResourceRowAsync(context)">
+                                                <Button Type="@ButtonType.Link" Danger Size="@ButtonSize.Small">@L.T("common.delete", "删除")</Button>
+                                            </Popconfirm>
+                                        </SpaceItem>
+                                    }
+                                </Space>
+                            }
+                        </ActionColumn>
+                    </Table>
+                    <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:16px;">
+                        <Pagination Total="@_totalResources"
+                                    Current="@_page"
+                                    PageSize="@_pageSize"
+                                    PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                    ShowSizeChanger="true"
+                                    ShowQuickJumper="true"
+                                    ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                    OnChange="OnPageChangedAsync" />
+                    </div>
+                </TabPane>
+            </Tabs>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+@* 新增 / 编辑语言弹窗 *@
+<Modal Title="@(_editingLangId is null ? L.T("localization.addLanguage", "新增语言") : L.T("localization.editLanguage", "编辑语言"))"
+       @bind-Visible="_showLangModal"
+       OnOk="SaveLanguageAsync"
+       ConfirmLoading="@_savingLang"
+       OkText="@L.T("common.save", "保存")"
+       CancelText="@L.T("common.cancel", "取消")"
+       Width="540">
+    @if (_editingLangId is null)
+     {
+         <div style="margin-bottom: 14px;">
+             <span style="display: block; margin-bottom: 6px; font-size: 13px; color: rgba(0,0,0,0.65);">@L.T("localization.pickCulture", "选择语言与地区（自动填充下方信息）：")</span>
+             <Select TItem="CultureOption" TItemValue="string"
+                     DataSource="@_cultures"
+                     Value="@_pickedCulture"
+                     ValueChanged="OnCulturePicked"
+                     ValueName="@nameof(CultureOption.Culture)"
+                     LabelName="@nameof(CultureOption.Label)"
+                     EnableSearch
+                     AllowClear
+                     Placeholder="@L.T("localization.pickCulturePlaceholder", "搜索语言或国家/地区，例如 日本 / Japanese / ja-JP")"
+                     Style="width: 100%;">
+                 <ItemTemplate>
+                     <span style="display: inline-flex; align-items: center; gap: 8px;">
+                         <FlagIcon Code="@context.FlagCode" Width="20" Height="14" />
+                         <span>@context.DisplayName</span>
+                         <span style="color: rgba(0,0,0,0.45);">· @context.Name (@context.Culture)</span>
+                     </span>
+                 </ItemTemplate>
+             </Select>
+         </div>
+     }
+     <Form Model="_langForm" Layout="@FormLayout.Vertical">
+        <Row Gutter="12">
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("localization.form.culture", "文化代码（Culture）")" Required>
+                    <Input @bind-Value="_langForm.Culture" Placeholder="@L.T("localization.form.culturePlaceholder", "例如 zh-TW / ja-JP")" Disabled="@(_editingLangId is not null)" />
+                </FormItem>
+            </AntDesign.Col>
+            <AntDesign.Col Span="6">
+                <FormItem Label="@L.T("localization.form.seoCode", "SEO 码")">
+                    <Input @bind-Value="_langForm.UniqueSeoCode" Placeholder="@L.T("localization.form.seoCodePlaceholder", "例如 ja")" />
+                </FormItem>
+            </AntDesign.Col>
+            <AntDesign.Col Span="6">
+                <FormItem Label="@L.T("localization.form.flagCode", "国旗码")">
+                    <Input @bind-Value="_langForm.FlagCode" Placeholder="@L.T("localization.form.flagCodePlaceholder", "例如 JP")" />
+                </FormItem>
+            </AntDesign.Col>
+        </Row>
+        <Row Gutter="12">
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("localization.form.displayName", "本地展示名（DisplayName）")" Required>
+                    <Input @bind-Value="_langForm.DisplayName" Placeholder="@L.T("localization.form.displayNamePlaceholder", "例如 日本語")" />
+                </FormItem>
+            </AntDesign.Col>
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("localization.form.name", "英文名（Name）")" Required>
+                    <Input @bind-Value="_langForm.Name" Placeholder="@L.T("localization.form.namePlaceholder", "例如 Japanese (Japan)")" />
+                </FormItem>
+            </AntDesign.Col>
+        </Row>
+        <Row Gutter="12">
+            <AntDesign.Col Span="8">
+                <FormItem Label="@L.T("common.order", "排序")">
+                    <AntDesign.InputNumber @bind-Value="_langForm.DisplayOrder" Min="0" Style="width: 100%;" />
+                </FormItem>
+            </AntDesign.Col>
+            <AntDesign.Col Span="16">
+                <FormItem Label="@L.T("localization.form.options", "选项")">
+                    <Space Size="SpaceSize.Middle">
+                        <SpaceItem><Checkbox @bind-Value="_langForm.Published">@L.T("common.enable", "启用")</Checkbox></SpaceItem>
+                        <SpaceItem><Checkbox @bind-Value="_langForm.IsDefault">@L.T("localization.setDefault", "设为默认")</Checkbox></SpaceItem>
+                        <SpaceItem><Checkbox @bind-Value="_langForm.Rtl">@L.T("localization.form.rtl", "RTL（从右到左）")</Checkbox></SpaceItem>
+                    </Space>
+                </FormItem>
+            </AntDesign.Col>
+        </Row>
+    </Form>
+</Modal>
+
+@* 新增词条弹窗 *@
+<Modal Title="@($"{L.T("localization.addResource", "新增词条")} ({_selectedCulture})")"
+       @bind-Visible="_showAddResourceModal"
+       OnOk="CreateResourceAsync"
+       ConfirmLoading="@_savingResource"
+       OkText="@L.T("common.save", "保存")"
+       CancelText="@L.T("common.cancel", "取消")"
+       Width="500">
+    <Form Model="_newResForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("localization.col.module", "归属模块")">
+            <Input @bind-Value="_newResForm.ModuleId" Placeholder="@L.T("localization.form.modulePlaceholder", "例如 core / identity / localization")" />
+        </FormItem>
+        <FormItem Label="@L.T("localization.col.key", "资源键（ResourceName）")" Required>
+            <Input @bind-Value="_newResForm.ResourceName" Placeholder="@L.T("localization.form.keyPlaceholder", "例如 common.welcome")" />
+        </FormItem>
+        <FormItem Label="@L.T("localization.col.value", "译文（ResourceValue）")" Required>
+            <TextArea @bind-Value="_newResForm.ResourceValue" Rows="3" Placeholder="@L.T("localization.valuePlaceholder", "请输入当前语言的译文")" />
+        </FormItem>
+    </Form>
+</Modal>
+
+@* 导入语言包弹窗（支持 JSON 与 Smartstore XML） *@
+<Modal Title="@($"{L.T("common.import", "导入语言包")} ({_selectedCulture})")"
+       @bind-Visible="_showImportModal"
+       OnOk="ImportResourcesAsync"
+       ConfirmLoading="@_importing"
+       OkText="@L.T("common.import", "开始导入")"
+       CancelText="@L.T("common.cancel", "取消")"
+       Width="600">
+    <Form Model="_importForm" Layout="@FormLayout.Vertical">
+        <Row Gutter="12">
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("localization.import.format", "文件格式")">
+                    <RadioGroup @bind-Value="_importForm.Format">
+                        <Radio Value="@("json")">@L.T("localization.import.json", "JSON（键值对象）")</Radio>
+                        <Radio Value="@("xml")">@L.T("localization.import.xml", "XML（Smartstore 格式）")</Radio>
+                    </RadioGroup>
+                </FormItem>
+            </AntDesign.Col>
+            <AntDesign.Col Span="12">
+                <FormItem Label="@L.T("localization.import.conflict", "冲突处理")">
+                    <Checkbox @bind-Value="_importForm.OverwriteTouched">@L.T("localization.import.overwriteTouched", "覆盖已人工修改的词条")</Checkbox>
+                </FormItem>
+            </AntDesign.Col>
+        </Row>
+        <FormItem Label="@L.T("localization.import.fromFile", "从本地文件读取（可选）")">
+            <InputFile OnChange="OnImportFileSelectedAsync" accept=".json,.xml" />
+        </FormItem>
+        <FormItem Label="@L.T("localization.import.content", "资源内容")" Required>
+            <TextArea @bind-Value="_importForm.Content" Rows="8"
+                      Placeholder='@L.T("localization.import.contentPlaceholder", "JSON 示例：{\"common.save\": \"保存\"} 或 Smartstore XML")' />
+        </FormItem>
+    </Form>
+</Modal>
+

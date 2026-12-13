@@ -1,0 +1,258 @@
+using System.Reflection;
+using System.Security.Claims;
+using AntDesign.ProLayout;
+using Microsoft.AspNetCore.Authentication;
+using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Host.Web.Auth;
+using BlazorBoilerplate.Host.Web.Client;
+using BlazorBoilerplate.Host.Web.Client.Services;
+using BlazorBoilerplate.Host.Web.Components;
+using BlazorBoilerplate.Host.Web.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 显式加载静态 Web 资源清单（确保 _framework/*.wasm、_content/AntDesign 等在任意启动方式下都可命中）
+builder.WebHost.UseStaticWebAssets();
+
+// Blazor Web App：同时启用 Interactive Server + Interactive WebAssembly（支持 Server / WebAssembly / Auto 三模式）
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents()
+    .AddInteractiveWebAssemblyComponents();
+
+// Ant Design Blazor 组件库与 ProLayout 配置（全站 UI 单一来源；模块 RCL 经 ALC 共享宿主副本）
+builder.Services.AddAntDesign();
+builder.Services.Configure<ProSettings>(builder.Configuration.GetSection("ProSettings"));
+
+// 认证：浏览器 ↔ Web 宿主 Cookie 票据（内含 API access token）
+builder.Services.AddWebHostAuth();
+builder.Services.AddScoped<BearerHandler>();
+
+var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5100";
+
+// Server 端直连 Host.Api 的类型化与命名客户端（BearerHandler 自动附加 Authorization）
+builder.Services.AddHttpClient<ModulesApiClient>(c =>
+{
+    c.BaseAddress = new Uri(apiBaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(60);
+}).AddHttpMessageHandler<BearerHandler>();
+
+builder.Services.AddHttpClient<SetupApiClient>(c =>
+{
+    c.BaseAddress = new Uri(apiBaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(60);
+});
+
+builder.Services.AddHttpClient("api", c =>
+{
+    c.BaseAddress = new Uri(apiBaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(30);
+}).AddHttpMessageHandler<BearerHandler>();
+
+// WASM 同源 BFF 反向代理与认证专用 HttpClient（不挂 BearerHandler，避免刷新链路递归）
+builder.Services.AddHttpClient("bff-proxy", c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(120);
+});
+builder.Services.AddHttpClient("bff-auth", c =>
+{
+    c.BaseAddress = new Uri(apiBaseUrl);
+    c.Timeout = TimeSpan.FromSeconds(15);
+});
+
+// 模块前端动态路由：启动期扫描 modules/installed 加载 RCL；运行期装卸经 ModuleFrontendLoader 同步
+builder.Services.AddSingleton<ModuleFrontendRegistry>();
+builder.Services.AddSingleton<UiSlotRegistry>();
+builder.Services.AddSingleton<DynamicPagePermissions>();
+builder.Services.AddSingleton(sp =>
+{
+    var logger = sp.GetRequiredService<ILogger<ModuleFrontendLoader>>();
+    var modulesRoot = Path.Combine(builder.Environment.ContentRootPath, "..", "..", "..", "modules", "installed");
+    var loader = new ModuleFrontendLoader(
+        Path.GetFullPath(modulesRoot),
+        sp.GetRequiredService<ModuleFrontendRegistry>(),
+        sp.GetRequiredService<UiSlotRegistry>(),
+        sp.GetRequiredService<DynamicPagePermissions>(),
+        logger);
+    loader.LoadAll(loader.ModulesRoot);
+    return loader;
+});
+// Server 端 IModuleFrontendControl 适配器（与 WASM 端 ClientModuleCatalog 共享同一接口）
+builder.Services.AddSingleton<IModuleFrontendControl, ServerModuleFrontendControl>();
+builder.Services.AddScoped<ClientLocalizationService>();
+builder.Services.AddScoped<ILocalizationService>(sp =>
+    sp.GetRequiredService<ClientLocalizationService>());
+builder.Services.AddScoped<ISiteSettingsService, ClientSiteSettingsService>();
+builder.Services.AddScoped<ISlotWidgetStateService, ClientSlotWidgetStateService>();
+builder.Services.AddScoped<UserThemePreferenceService>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseWebAssemblyDebugging();
+}
+
+// 强制解析加载器：触发模块前端 RCL 的启动期扫描加载（先于首帧渲染），并注册宿主核心内置部件
+_ = app.Services.GetRequiredService<ModuleFrontendLoader>();
+app.Services.GetRequiredService<UiSlotRegistry>().RegisterFromAssembly(typeof(ClientRoutes).Assembly, "core");
+
+var moduleFrontends = app.Services.GetRequiredService<ModuleFrontendRegistry>().Assemblies;
+
+// 扫描宿主 + 模块前端程序集里的 IRouteProvider
+var routeProviders = new List<IRouteProvider>();
+var providerAssemblies = new[] { typeof(Program).Assembly }.Concat(moduleFrontends);
+foreach (var asm in providerAssemblies)
+{
+    Type[] types;
+    try { types = asm.GetTypes(); }
+    catch (ReflectionTypeLoadException ex) { types = ex.Types.Where(t => t is not null).Cast<Type>().ToArray(); }
+    foreach (var type in types.Where(t =>
+                 typeof(IRouteProvider).IsAssignableFrom(t) && t is { IsAbstract: false, IsInterface: false }))
+    {
+        try
+        {
+            if (Activator.CreateInstance(type) is IRouteProvider provider)
+                routeProviders.Add(provider);
+        }
+        catch (Exception ex)
+        {
+            app.Logger.LogWarning(ex, "模块路由提供者实例化失败：{Type}", type.FullName);
+        }
+    }
+}
+
+var pagePermissions = app.Services.GetRequiredService<DynamicPagePermissions>();
+foreach (var rule in routeProviders.SelectMany(p => p.PagePermissions))
+    pagePermissions.AddRules(typeof(Program).Assembly.GetName().Name!, [rule]);
+
+foreach (var provider in routeProviders.OrderByDescending(p => p.Priority))
+    provider.RegisterRoutes(app);
+
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
+// 未登录访问后台页跳登录页（首装向导 / 登录 / BFF 端点 / WASM 框架与模块资源 / 静态资源除外）
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? "";
+    var endpoint = context.GetEndpoint();
+    var isPublic = endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() is not null
+        || path.StartsWith("/login", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/setup", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/_", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/css/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/js/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/fonts/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase);
+
+    var refresher = context.RequestServices.GetRequiredService<BffTokenRefreshService>();
+
+    // 会话失效回跳（/login?expired=1）：立即清除失效 Cookie 与刷新缓存，阻断 / ↔ /login 死循环
+    if (path.Equals("/login", StringComparison.OrdinalIgnoreCase) &&
+        context.Request.Query.ContainsKey("expired"))
+    {
+        if (context.User.Identity?.IsAuthenticated == true)
+        {
+            refresher.ClearUser(context.User.FindFirst(ClaimTypes.Email)?.Value);
+            await context.SignOutAsync(WebAuth.CookieScheme);
+            context.User = new ClaimsPrincipal(new ClaimsIdentity());
+        }
+        await next();
+        return;
+    }
+
+    // 旧版 Cookie（缺少 sf_refresh）直接作废登出，避免升级双令牌后出现 / ↔ /login 死循环
+    if (context.User.Identity?.IsAuthenticated == true &&
+        string.IsNullOrWhiteSpace(context.User.FindFirst(WebAuth.RefreshClaim)?.Value))
+    {
+        await context.SignOutAsync(WebAuth.CookieScheme);
+        if (!isPublic)
+        {
+            context.Response.Redirect("/login");
+            return;
+        }
+    }
+
+    // 整页刷新（F5）进入受保护页时：若 AccessToken 已临近/超过过期时间，先在 HTTP 阶段静默刷新；
+    // 若刷新失败（如数据库重置、会话被吊销、账号被禁用），直接清 Cookie 跳登录页，避免首屏闪动
+    if (!isPublic && context.User.Identity?.IsAuthenticated == true)
+    {
+        var email = context.User.FindFirst(ClaimTypes.Email)?.Value;
+        var access = context.User.FindFirst(WebAuth.AccessClaim)?.Value;
+        var refresh = context.User.FindFirst(WebAuth.RefreshClaim)?.Value;
+        long.TryParse(context.User.FindFirst(WebAuth.ExpiresAtClaim)?.Value, out var exp);
+
+        if (!string.IsNullOrWhiteSpace(refresh) &&
+            BffTokenRefreshService.NeedsRefresh(access, exp > 0 ? exp : null))
+        {
+            var (validToken, refreshed) = await refresher.EnsureValidTokenAsync(
+                email, access, refresh, exp > 0 ? exp : null, forceRefresh: false, context.RequestAborted);
+            if (string.IsNullOrWhiteSpace(validToken))
+            {
+                refresher.ClearUser(email);
+                await context.SignOutAsync(WebAuth.CookieScheme);
+                context.Response.Redirect("/login");
+                return;
+            }
+            if (refreshed is not null)
+                await WebAuth.SignInCookieAsync(context, refreshed);
+        }
+    }
+
+    if (!isPublic && context.User.Identity?.IsAuthenticated != true)
+    {
+        var returnUrl = path + context.Request.QueryString.Value;
+        var target = string.IsNullOrEmpty(returnUrl) || returnUrl == "/"
+            ? "/login"
+            : $"/login?returnUrl={Uri.EscapeDataString(returnUrl)}";
+        context.Response.Redirect(target);
+        return;
+    }
+
+    if (context.User.Identity?.IsAuthenticated == true &&
+        !string.IsNullOrWhiteSpace(context.User.FindFirst(WebAuth.RefreshClaim)?.Value) &&
+        path.Equals("/login", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Redirect("/");
+        return;
+    }
+
+    if (context.User.Identity?.IsAuthenticated == true &&
+        pagePermissions.TryGet(path, out var pagePermission) &&
+        !context.User.HasPermission(pagePermission))
+    {
+        context.Response.Redirect("/");
+        return;
+    }
+    await next();
+});
+
+// 登录/登出/当前用户端点（Web 宿主 BFF）
+app.MapWebAuthEndpoints();
+
+// 同源 BFF API 反向代理（WASM 端调用 /api/* 时由本宿主注入 Bearer Token 转发给 Host.Api）
+app.MapBffApiProxy(apiBaseUrl);
+
+// 同源 SignalR Hub 代理（LongPolling）：前端连 /hubs/notifications/*，本宿主注入 Cookie token 转发给 Host.Api
+app.MapHubProxy(apiBaseUrl);
+
+// WASM 端动态模块前端清单与 DLL 分发端点
+app.MapModuleClientEndpoints();
+
+// .NET 10 指纹静态 Web 资源映射（WASM _framework/*.wasm / *.js 等）
+app.MapStaticAssets();
+
+// Razor Components（同时启用 Server + WebAssembly，注册 Client 程序集 + 全部模块前端 RCL）
+var additionalAssemblies = new List<Assembly> { typeof(ClientRoutes).Assembly };
+additionalAssemblies.AddRange(moduleFrontends);
+
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies([.. additionalAssemblies]);
+
+app.Run();

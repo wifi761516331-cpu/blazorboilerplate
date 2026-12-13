@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>BlazorBoilerplate 平台调度层：作业注册表 + Cron 调度引擎 + 执行器（超时/重试/防重入）。零持久化；宿主静态引用，经桥接单例供各模块注册定时作业。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Cronos" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

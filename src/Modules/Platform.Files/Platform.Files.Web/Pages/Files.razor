@@ -1,0 +1,180 @@
+@page "/files"
+@attribute [ReuseTabsPage(Title = "文件管理")]
+@implements IDisposable
+
+<PageTitle>@L.T("files.title", "文件管理") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("files.title", "文件管理")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("files.subtitle", "统一管理上传文件、附件元数据、预览下载与存储空间。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Search Placeholder="@L.T("files.searchPlaceholder", "搜索文件名…")"
+                        @bind-Value="_search"
+                        OnSearch="OnSearchAsync"
+                        AllowClear
+                        Style="width: 220px;" />
+            </SpaceItem>
+            <SpaceItem>
+                <Select TItem="string"
+                        TItemValue="string"
+                        Value="@_sortKey"
+                        ValueChanged="OnSortChangedAsync"
+                        Style="width: 140px;">
+                    <SelectOptions>
+                        <SelectOption TItem="string" TItemValue="string" Value="@("time_desc")" Label="最新上传" />
+                        <SelectOption TItem="string" TItemValue="string" Value="@("time_asc")" Label="最早上传" />
+                        <SelectOption TItem="string" TItemValue="string" Value="@("name_asc")" Label="文件名 A-Z" />
+                        <SelectOption TItem="string" TItemValue="string" Value="@("size_desc")" Label="文件最大" />
+                    </SelectOptions>
+                </Select>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="_loading" OnClick="RefreshAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card>
+            <Spin Spinning="_loading">
+                <div class="file-card-grid">
+                    @foreach (var file in _files)
+                    {
+                        var canPreview = CanPreview(file);
+                        var hasThumb = _thumbnails.TryGetValue(file.Id, out var thumbUrl);
+                        <div class="file-card" @key="file.Id">
+                            <div class="file-card-cover @(canPreview ? "previewable" : "")"
+                                 @onclick="@(() => { if (canPreview) _ = OpenPreviewAsync(file); })">
+                                @if (hasThumb)
+                                {
+                                    <img src="@thumbUrl" alt="@file.Name" class="file-card-thumb" />
+                                }
+                                else
+                                {
+                                    <Icon Type="@FileIcon(file.Name)" Style="@($"font-size: 36px; color: {FileIconColor(file.Name)};")" />
+                                }
+                                <span class="file-card-ext">@FileExtension(file.Name)</span>
+                            </div>
+                            <div class="file-card-body">
+                                <Tooltip Title="@file.Name">
+                                    <div class="file-card-name">@file.Name</div>
+                                </Tooltip>
+                                <div class="file-card-meta">
+                                    <span>@FormatSize(file.SizeBytes)</span>
+                                    <span>@L.FormatTime(file.CreatedAtUtc, "yyyy-MM-dd HH:mm")</span>
+                                </div>
+                            </div>
+                            <div class="file-card-actions">
+                                @if (canPreview)
+                                {
+                                    <Button Type="@ButtonType.Text"
+                                            Size="@ButtonSize.Small"
+                                            Icon="@IconType.Outline.Eye"
+                                            OnClick="@(() => OpenPreviewAsync(file))">
+                                        @L.T("files.preview", "预览")
+                                    </Button>
+                                }
+                                <Button Type="@ButtonType.Text"
+                                        Size="@ButtonSize.Small"
+                                        Icon="@IconType.Outline.Download"
+                                        OnClick="@(() => DownloadAsync(file.Id, file.Name))">
+                                    @L.T("files.download", "下载")
+                                </Button>
+                                @if (Can("Files.Delete"))
+                                {
+                                    <Popconfirm Title="@L.Format("files.deleteConfirm", "确定删除文件「{0}」吗？", file.Name)"
+                                                OkText="@L.T("common.delete", "删除")"
+                                                CancelText="@L.T("common.cancel", "取消")"
+                                                OnConfirm="@(() => DeleteFileAsync(file.Id, file.Name))">
+                                        <Button Type="@ButtonType.Text"
+                                                Danger
+                                                Size="@ButtonSize.Small"
+                                                Icon="@IconType.Outline.Delete">
+                                            @L.T("common.delete", "删除")
+                                        </Button>
+                                    </Popconfirm>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (Can("Files.Upload"))
+                    {
+                        <Spin Spinning="_uploading" Tip="@L.T("files.upload.uploading", "正在上传…")">
+                            <label class="file-upload-card">
+                                <InputFile OnChange="OnFileSelected" disabled="@_uploading" hidden />
+                                <Icon Type="@IconType.Outline.CloudUpload" Class="file-upload-icon" />
+                                <span class="file-upload-title">@L.T("files.upload.selectPrompt", "点击上传文件")</span>
+                                <span class="file-upload-hint">@L.Format("files.upload.limitDynamic", "单文件上限 {0} MB", _maxUploadSizeMb)</span>
+                            </label>
+                        </Spin>
+                    }
+                </div>
+
+                @if (!_loading && _files.Count == 0 && !Can("Files.Upload"))
+                {
+                    <Empty Description="@L.T("files.empty", "暂无文件")" Style="padding: 48px 0;" />
+                }
+            </Spin>
+
+            <div class="file-card-pagination">
+                <Pagination Total="@_total"
+                            Current="@_pageIndex"
+                            PageSize="@_pageSize"
+                            PageSizeOptions="@(new[] { 15, 23, 39, 79 })"
+                            ShowSizeChanger="true"
+                            ShowQuickJumper="true"
+                            ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                            OnChange="OnPageChangedAsync" />
+            </div>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+<Modal Title="@(_previewFile?.Name ?? "文件预览")"
+       @bind-Visible="_showPreview"
+       Width="860"
+       Footer="null"
+       OnCancel="ClosePreview">
+    <Spin Spinning="_loadingPreview">
+        @if (_previewKind == "image" && !string.IsNullOrEmpty(_previewDataUrl))
+        {
+            <div class="file-preview-image-wrap">
+                <img src="@_previewDataUrl" alt="@_previewFile?.Name" class="file-preview-image" />
+            </div>
+        }
+        else if (_previewKind == "pdf" && !string.IsNullOrEmpty(_previewDataUrl))
+        {
+            <iframe src="@_previewDataUrl" class="file-preview-iframe" title="@_previewFile?.Name"></iframe>
+        }
+        else if (_previewKind == "video" && !string.IsNullOrEmpty(_previewDataUrl))
+        {
+            <video src="@_previewDataUrl" controls class="file-preview-video"></video>
+        }
+        else if (_previewKind == "audio" && !string.IsNullOrEmpty(_previewDataUrl))
+        {
+            <div style="padding: 24px 0; text-align: center;">
+                <audio src="@_previewDataUrl" controls style="width: 100%;"></audio>
+            </div>
+        }
+        else if (_previewKind == "text")
+        {
+            <pre class="file-preview-text">@_previewText</pre>
+        }
+        else if (!_loadingPreview)
+        {
+            <Empty Description="@L.T("files.previewUnavailable", "无法加载预览")" />
+        }
+    </Spin>
+</Modal>

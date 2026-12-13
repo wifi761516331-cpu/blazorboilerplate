@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <RootNamespace>Platform.Localization.Web</RootNamespace>
+    <Description>多语言管理模块前端 RCL：/localization 语言配置与资源词条管理页（纯 Ant Design Blazor，支持 Server / WASM 双端）。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AntDesign" />
+    <PackageReference Include="AntDesign.ProLayout" />
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+</Project>
+

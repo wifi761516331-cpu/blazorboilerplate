@@ -1,0 +1,41 @@
+{
+  "id": "demo",
+  "name": "Module.Demo",
+  "displayName": "开发示例",
+  "version": "1.0.0",
+  "publisher": "轻搭平台",
+  "description": "开发者参考示例模块：完整演示独立数据库、DDD/CQRS、页面/按钮/接口 RBAC、ChannelBus 事件通信、多语言、自治 CSS 与全站插槽部件。",
+  "entryAssembly": "Module.Demo.dll",
+  "entryType": "Module.Demo.DemoModule",
+  "frontendAssembly": "Module.Demo.Web",
+  "contractVersion": "1.0",
+  "dependencies": [ "identity", "menus" ],
+  "displayOrder": 90,
+  "isEssential": false,
+  "permissions": [
+    { "key": "Demo.Read", "name": "查看示例" },
+    { "key": "Demo.Write", "name": "编辑示例" },
+    { "key": "Demo.Delete", "name": "删除示例" },
+    { "key": "Demo.Export", "name": "导出示例" }
+  ],
+  "menu": [
+    {
+      "systemName": "demo",
+      "title": "开发示例",
+      "path": "/demo",
+      "icon": "experiment",
+      "permission": "Demo.Read",
+      "group": "系统管理",
+      "displayOrder": 90
+    }
+  ],
+  "settings": [
+    {
+      "key": "demo.enableCsvExport",
+      "label": "启用 CSV 导出",
+      "description": "关闭后调用 CSV 导出接口将立即被拒绝（热生效）。",
+      "type": "bool",
+      "defaultValue": "true"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OData.Query;
+using Platform.Files.Application;
+using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Cqrs;
+using BlazorBoilerplate.Persistence;
+
+namespace Platform.Files.Controllers;
+
+/// <summary>
+/// 文件 API（纯薄 HTTP 适配器）：OData 分页元数据查询 + multipart 上传 + 流式下载 + 删除。
+/// 端点由 FilesApiRouteProvider 用 MapControllerRoute 注册（全约定路由，无 [ApiController]/[Route]）。
+/// </summary>
+public sealed class FilesController(IDispatcher dispatcher) : SmartControllerBase
+{
+    /// <summary>文件分页列表（OData $filter/$orderby/$skip/$top）。</summary>
+    [HttpGet]
+    [RequirePermission("Files.Read")]
+    public async Task<ActionResult<ApiResult<PagedResult<StoredFileDto>>>> List(
+        ODataQueryOptions<StoredFileDto> odata,
+        CancellationToken ct = default) =>
+        SuccessPage(await dispatcher.QueryAsync<ODataQuery<StoredFileDto>, PagedResult<StoredFileDto>>(new(odata), ct));
+
+    /// <summary>获取文件模块当前热配置（如单文件上传上限 MB）。</summary>
+    [HttpGet]
+    [RequirePermission("Files.Read")]
+    public async Task<ActionResult<ApiResult<FileConfigDto>>> Config(CancellationToken ct = default) =>
+        Success(await dispatcher.QueryAsync<GetFileConfigQuery, FileConfigDto>(new(), ct));
+
+    /// <summary>上传文件（multipart/form-data，字段名 file）。</summary>
+    [HttpPost]
+    [RequirePermission("Files.Upload")]
+    [RequestSizeLimit(500 * 1024 * 1024)]
+    public async Task<ActionResult<ApiResult<UploadFileResult>>> Upload(IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+            return Fail<UploadFileResult>("请选择要上传的文件。");
+
+        await using var stream = file.OpenReadStream();
+        var id = await dispatcher.SendAsync<UploadFileCommand, Guid>(new UploadFileCommand(
+            file.FileName, file.ContentType, stream), ct);
+        return Success(new UploadFileResult(id));
+    }
+
+    /// <summary>下载文件（流式输出，原始文件名与 MIME 随响应）。</summary>
+    [HttpGet]
+    [RequirePermission("Files.Read")]
+    public async Task<IActionResult> Download(Guid id, CancellationToken ct)
+    {
+        var result = await dispatcher.QueryAsync<DownloadFileQuery, DownloadFileResult?>(
+            new DownloadFileQuery(id), ct);
+        if (result is null)
+            return Fail("文件不存在或已被删除。", StatusCodes.Status404NotFound).Result!;
+
+        return File(result.Stream, result.ContentType, result.FileName);
+    }
+
+    /// <summary>
+    /// 通用字节下载端点（供 FileRef.Url 与其他模块引用）：按存储键流式输出原始文件名与 MIME。
+    /// </summary>
+    [HttpGet]
+    [RequirePermission("Files.Read")]
+    public async Task<IActionResult> Blob(string key, CancellationToken ct)
+    {
+        var result = await dispatcher.QueryAsync<DownloadBlobQuery, DownloadFileResult?>(
+            new DownloadBlobQuery(key), ct);
+        if (result is null)
+            return Fail("文件不存在或已被删除。", StatusCodes.Status404NotFound).Result!;
+
+        return File(result.Stream, result.ContentType, result.FileName);
+    }
+
+    /// <summary>删除文件（元数据 + 物理内容）。</summary>
+    [HttpDelete]
+    [RequirePermission("Files.Delete")]
+    public async Task<ActionResult<ApiResult>> Delete(Guid id, CancellationToken ct)
+    {
+        await dispatcher.SendAsync<DeleteFileCommand, bool>(new DeleteFileCommand(id), ct);
+        return Success();
+    }
+
+    public sealed record UploadFileResult(Guid Id);
+}

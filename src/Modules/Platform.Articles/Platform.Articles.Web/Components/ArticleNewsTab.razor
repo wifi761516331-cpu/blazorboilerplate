@@ -1,0 +1,75 @@
+@namespace Platform.Articles.Web.Components
+@inject IHttpClientFactory HttpClientFactory
+@inject ILocalizationService L
+
+<div class="tab-toolbar">
+    <div class="tab-toolbar-main">
+        <span class="tab-toolbar-title">科技资讯</span>
+        <span class="tab-toolbar-badge">@_items.Count</span>
+        <span class="tab-toolbar-sub">国际 / 国内每日精选</span>
+    </div>
+    <div class="tab-toolbar-actions">
+        <Button Size="@ButtonSize.Small" Loading="@_loading" OnClick="RefreshAsync">刷新</Button>
+    </div>
+</div>
+
+@if (_loading && _items.Count == 0)
+{
+    @* 骨架屏：企业应用标准的加载态 *@
+    <Row Gutter="(16, 16)" Class="account-card-grid">
+        @for (var i = 0; i < 6; i++)
+        {
+            <AntDesign.Col Xs="24" Sm="12" Lg="8">
+                <div class="skeleton-card">
+                    <div class="skeleton-row">
+                        <div class="sk sk-circle"></div>
+                        <div class="sk sk-line" style="width: 65%;"></div>
+                    </div>
+                    <div class="sk sk-line"></div>
+                    <div class="sk sk-line" style="width: 88%;"></div>
+                    <div class="sk sk-line" style="width: 45%;"></div>
+                </div>
+            </AntDesign.Col>
+        }
+    </Row>
+}
+else if (_items.Count == 0)
+{
+    <div class="empty-state">
+        <div class="empty-icon"><Icon Type="file-text" Theme="@IconThemeType.Outline" /></div>
+        <div class="empty-title">暂无资讯</div>
+        <div class="empty-sub">今日内容尚未同步，点击右上角「刷新」立即获取。</div>
+    </div>
+}
+else
+{
+    <Row Gutter="(16, 16)" Class="account-card-grid">
+        @foreach (var news in _items)
+        {
+            <AntDesign.Col Xs="24" Sm="12" Lg="8">
+                <a class="app-card-link media-card" href="@news.Url" target="_blank" rel="noopener">
+                    <Card Hoverable Size="@CardSize.Small">
+                        <div class="media-card-head">
+                            <div class="media-card-icon @GetRegionClass(news.Region)">
+                                @GetRegionGlyph(news.Region)
+                            </div>
+                            <div class="media-card-title">@news.Title</div>
+                        </div>
+                        <div class="media-card-desc">@news.Summary</div>
+                        <div class="media-card-foot">
+                            <span class="media-card-tags">
+                                <span class="meta-item"><i class="region-dot @GetRegionClass(news.Region)"></i>@news.Region</span>
+                                <span class="meta-dot">·</span>
+                                <span class="meta-item">@news.Source</span>
+                            </span>
+                            @if (news.PublishedAtUtc != default)
+                            {
+                                <span class="media-card-stat">@RelativeTime(news.PublishedAtUtc)</span>
+                            }
+                        </div>
+                    </Card>
+                </a>
+            </AntDesign.Col>
+        }
+    </Row>
+}

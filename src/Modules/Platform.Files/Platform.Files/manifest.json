@@ -1,0 +1,48 @@
+{
+  "id": "files",
+  "name": "Platform.Files",
+  "displayName": "文件管理",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Files.dll",
+  "entryType": "Platform.Files.PlatformFilesModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 70,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Files.Read",
+      "name": "查看与下载文件"
+    },
+    {
+      "key": "Files.Upload",
+      "name": "上传文件"
+    },
+    {
+      "key": "Files.Delete",
+      "name": "删除文件"
+    }
+  ],
+  "frontendAssembly": "Platform.Files.Web",
+  "menu": [
+    {
+      "systemName": "files",
+      "title": "文件管理",
+      "path": "/files",
+      "icon": "folder",
+      "permission": "Files.Read",
+      "group": "系统管理",
+      "displayOrder": 3
+    }
+  ],
+  "settings": [
+    {
+      "key": "files.maxUploadSizeMb",
+      "label": "单文件上传上限（MB）",
+      "description": "允许上传的单个文件最大体积（1-500 MB，修改后即时生效）。",
+      "type": "int",
+      "defaultValue": "50"
+    }
+  ]
+}

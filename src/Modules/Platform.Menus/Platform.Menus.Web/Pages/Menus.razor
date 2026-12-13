@@ -1,0 +1,150 @@
+@page "/menus"
+@attribute [ReuseTabsPage(Title = "菜单管理")]
+@implements IDisposable
+@* 菜单管理列表页 —— Platform.Menus 模块（前端 RCL）。
+   AntDesign Pro PageContainer + Table + Modal 范式。 *@
+
+<PageTitle>@L.T("menus.title", "菜单管理")</PageTitle>
+
+<PageContainer Title="@L.T("menus.title", "菜单管理")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("menus.subtitle", "管理导航菜单集合、侧边栏层级结构与按钮级 RBAC 权限节点。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Button Icon="reload" Disabled="_loading" OnClick="LoadAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+            @if (Can("Menus.Manage"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="plus" OnClick="() => _showCreate = true">
+                        @L.T("menus.create", "新建菜单")
+                    </Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card Bordered="false">
+            <Table TItem="MenuDto"
+                   DataSource="@_menus"
+                   Total="@_total"
+                   Loading="@_loading"
+                   RemoteDataSource="true"
+                   @bind-PageIndex="_pageIndex"
+                   @bind-PageSize="_pageSize"
+                   OnChange="OnTableChangeAsync"
+                   Bordered="true"
+                   Size="@TableSize.Small"
+                   Context="m">
+                <ChildContent>
+                <PropertyColumn Property="c => c.Title" Title="@L.T("common.title", "菜单")" Sortable="true" Filterable="true">
+                    <Space Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                        <SpaceItem>
+                            <AntDesign.Text Strong>@m.Title</AntDesign.Text>
+                        </SpaceItem>
+                        @if (m.IsSystemMenu)
+                        {
+                            <SpaceItem>
+                                <Tag Color="@TagColor.Blue">@L.T("menus.system", "系统")</Tag>
+                            </SpaceItem>
+                        }
+                    </Space>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.SystemName" Title="@L.T("menus.col.systemName", "系统名")" Sortable="true" Filterable="true">
+                    <AntDesign.Text Code>@m.SystemName</AntDesign.Text>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.Template" Title="@L.T("menus.col.template", "模板")" Sortable="true" Filterable="true">
+                    @(string.IsNullOrWhiteSpace(m.Template) ? "—" : m.Template)
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.ItemCount" Title="@L.T("menus.col.items", "菜单项")" Sortable="true" Filterable="true" />
+                <PropertyColumn Property="c => c.Published" Title="@L.T("common.status", "状态")" Sortable="true" Filterable="true">
+                    <Tag Color="@(m.Published ? TagColor.Green : TagColor.Default)">
+                        @(m.Published ? L.T("common.enabled", "启用") : L.T("common.disabled", "停用"))
+                    </Tag>
+                </PropertyColumn>
+                <PropertyColumn Property="c => c.CreatedAtUtc" Title="@L.T("common.createdAt", "创建时间")" Sortable="true" Filterable="true">
+                    @L.FormatTime(m.CreatedAtUtc, "yyyy-MM-dd HH:mm")
+                </PropertyColumn>
+                <ActionColumn Title="@L.T("common.actions", "操作")">
+                    <Space Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                        @if (Can("Menus.Manage"))
+                        {
+                            <SpaceItem>
+                                <Button Size="@ButtonSize.Small" Icon="edit" OnClick="() => GoEdit(m.Id)">
+                                    @L.T("common.edit", "管理")
+                                </Button>
+                            </SpaceItem>
+                        }
+                        @if (!m.IsSystemMenu && Can("Menus.Manage"))
+                        {
+                            <SpaceItem>
+                                <Popconfirm Title="@($"{L.T("menus.confirmDelete", "确定删除菜单吗？")} ({m.Title})")"
+                                            OkText="@L.T("common.delete", "删除")"
+                                            CancelText="@L.T("common.cancel", "取消")"
+                                            OnConfirm="() => DeleteAsync(m)">
+                                    <Button Size="@ButtonSize.Small" Danger Icon="delete" Disabled="_saving">
+                                        @L.T("common.delete", "删除")
+                                    </Button>
+                                </Popconfirm>
+                            </SpaceItem>
+                        }
+                    </Space>
+                </ActionColumn>
+                </ChildContent>
+                <PaginationTemplate Context="p">
+                    <Pagination Class="@p.PaginationClass"
+                                Total="@p.Total"
+                                Current="@p.PageIndex"
+                                PageSize="@p.PageSize"
+                                PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                ShowSizeChanger="true"
+                                ShowQuickJumper="true"
+                                ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                OnChange="@p.HandlePageChange" />
+                </PaginationTemplate>
+            </Table>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+@* ---------- 新建菜单弹层 ---------- *@
+<Modal Title="@L.T("menus.create", "新建菜单")"
+       Visible="@_showCreate"
+       ConfirmLoading="@_saving"
+       OkText="@L.T("common.create", "创建")"
+       CancelText="@L.T("common.cancel", "取消")"
+       OnOk="CreateAsync"
+       OnCancel="() => _showCreate = false">
+    <Form Model="this" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("common.title", "菜单显示名")">
+            <Input @bind-Value="_draftTitle" Placeholder="@L.T("menus.form.titlePlaceholder", "如：页脚导航")" />
+        </FormItem>
+        <FormItem Label="@L.T("menus.col.systemName", "系统名（稳定标识）")">
+            <Input @bind-Value="_draftSystemName" Placeholder="@L.T("menus.form.systemNamePlaceholder", "如：footer-nav")" />
+        </FormItem>
+        <FormItem Label="@L.T("menus.col.template", "渲染模板")">
+            <Select TItem="string" TItemValue="string" @bind-Value="_draftTemplate" Style="width: 100%;">
+                <SelectOptions>
+                    @foreach (var t in Templates)
+                    {
+                        <SelectOption TItem="string" TItemValue="string" Value="@t.Value" Label="@t.Text" />
+                    }
+                </SelectOptions>
+            </Select>
+        </FormItem>
+        <FormItem>
+            <Checkbox @bind-Value="_draftPublished">@L.T("common.enable", "启用")</Checkbox>
+        </FormItem>
+    </Form>
+</Modal>

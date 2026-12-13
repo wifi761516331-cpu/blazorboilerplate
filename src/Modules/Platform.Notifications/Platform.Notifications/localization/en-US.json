@@ -1,0 +1,16 @@
+{
+    "notifications.title":  "Notifications",
+    "notifications.subtitle":  "View in-app notifications, announcements, read status, and send broadcasts.",
+    "notifications.send":  "Send Notification",
+    "notifications.markAllRead":  "Mark All Read",
+    "notifications.markRead":  "Mark Read",
+    "notifications.clear":  "Clear",
+    "notifications.cleared":  "Notifications cleared",
+    "notifications.viewMore":  "View More",
+    "notifications.tab.notice":  "Notice",
+    "notifications.tab.message":  "Message",
+    "notifications.tab.todo":  "To-Do",
+    "notifications.empty.notice":  "You have viewed all notifications",
+    "notifications.empty.message":  "You have read all messages",
+    "notifications.empty.todo":  "You have completed all to-dos"
+}

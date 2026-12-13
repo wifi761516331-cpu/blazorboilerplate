@@ -1,0 +1,20 @@
+{
+  "id": "articles",
+  "name": "Platform.Articles",
+  "displayName": "科技资讯",
+  "description": "每日聚合国内外科技新闻，供个人中心文章卡片插件消费。",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Articles.dll",
+  "entryType": "Platform.Articles.PlatformArticlesModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 70,
+  "isEssential": false,
+  "permissions": [
+    { "key": "articles.Read", "name": "查看科技资讯" },
+    { "key": "articles.Refresh", "name": "手动刷新科技资讯" }
+
+  ],
+  "frontendAssembly": "Platform.Articles.Web"
+}

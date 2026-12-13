@@ -1,0 +1,114 @@
+@page "/settings"
+@attribute [ReuseTabsPage(Title = "系统设置")]
+@implements IDisposable
+@* 系统设置管理页 —— Platform.Settings 模块（前端 RCL）。
+   交互组件全部来自 AntDesign Blazor + AntDesign.ProLayout。 *@
+
+<PageTitle>@L.T("settings.title", "系统设置")</PageTitle>
+
+<PageContainer Title="@L.T("settings.title", "系统设置")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("settings.subtitle", "配置站点基础信息、安全策略与全局键值参数。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="_loading" OnClick="RefreshAsync">@L.T("common.refresh", "刷新")</Button>
+            </SpaceItem>
+            @if (Can("Platform.Settings.Write"))
+            {
+                <SpaceItem>
+                    <Button Icon="@IconType.Outline.Plus" OnClick="OpenCreate">@L.T("settings.create", "新增设置项")</Button>
+                </SpaceItem>
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary"
+                            Icon="@IconType.Outline.Check"
+                            Disabled="@(_loading || !HasChanges())"
+                            OnClick="SaveAllAsync">
+                        @L.T("common.save", "保存更改")@(HasChanges() ? $"（{ChangedCount()}）" : "")
+                    </Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card>
+            <Table TItem="SettingDto"
+                   DataSource="@_settings"
+                   Total="@_total"
+                   Loading="_loading"
+                   RemoteDataSource="true"
+                   @bind-PageIndex="_pageIndex"
+                   @bind-PageSize="_pageSize"
+                   OnChange="OnTableChangeAsync"
+                   Bordered="true"
+                   Size="TableSize.Small">
+                <ChildContent>
+                <PropertyColumn Property="s => s.Key" Title="@L.T("settings.col.key", "键")" Width="32%" Sortable="true" Filterable="true">
+                    <Space Size="SpaceSize.Small" Align="SpaceAlign.Center">
+                        <SpaceItem><code>@context.Key</code></SpaceItem>
+                        @if (IsReadOnlyKey(context.Key))
+                        {
+                            <SpaceItem><Tag>只读</Tag></SpaceItem>
+                        }
+                    </Space>
+                </PropertyColumn>
+                <PropertyColumn Property="s => s.Value" Title="@L.T("settings.col.value", "值")" Filterable="true">
+                    <div class="value-cell">
+                        <Input Value="@GetDraft(context.Key)"
+                               ValueChanged="@((string v) => SetDraft(context.Key, v))"
+                               Disabled="@(!Can("Platform.Settings.Write") || IsReadOnlyKey(context.Key))"
+                               Style="flex: 1;" />
+                        @if (Can("Platform.Settings.Write") && !IsReadOnlyKey(context.Key))
+                        {
+                            <Button Type="@ButtonType.Primary"
+                                    Size="@ButtonSize.Small"
+                                    Disabled="@(!IsChanged(context.Key))"
+                                    OnClick="() => SaveAsync(context)">
+                                @L.T("common.save", "保存")
+                            </Button>
+                        }
+                    </div>
+                </PropertyColumn>
+                </ChildContent>
+                <PaginationTemplate Context="p">
+                    <Pagination Class="@p.PaginationClass"
+                                Total="@p.Total"
+                                Current="@p.PageIndex"
+                                PageSize="@p.PageSize"
+                                PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                ShowSizeChanger="true"
+                                ShowQuickJumper="true"
+                                ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                OnChange="@p.HandlePageChange" />
+                </PaginationTemplate>
+            </Table>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+<Modal Title="@L.T("settings.create", "新增设置项")"
+       @bind-Visible="_showCreate"
+       OnOk="CreateAsync"
+       ConfirmLoading="_creating"
+       OkText="@L.T("common.save", "保存")"
+       CancelText="@L.T("common.cancel", "取消")"
+       Width="480">
+    <div class="sf-form">
+        <div class="sf-field">
+            <label class="sf-label">@L.T("settings.col.key", "键名") *</label>
+            <Input @bind-Value="_newKey" Placeholder="例如 Platform.SiteSubtitle" />
+        </div>
+        <div class="sf-field">
+            <label class="sf-label">@L.T("settings.col.value", "值")</label>
+            <Input @bind-Value="_newValue" Placeholder="请输入设置值" />
+        </div>
+    </div>
+</Modal>

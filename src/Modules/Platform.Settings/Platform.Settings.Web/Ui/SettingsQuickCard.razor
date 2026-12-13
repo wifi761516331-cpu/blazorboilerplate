@@ -1,0 +1,22 @@
+@* 插槽示例：仪表盘 dashboard.top 的设置快捷入口卡（由 Platform.Settings 模块注入） *@
+<Card Size="CardSize.Small" Style="margin-bottom: 16px;">
+    <TitleTemplate>
+        <Space Align="SpaceAlign.Center">
+            <SpaceItem><Icon Type="@IconType.Outline.Setting" Style="color: #13c2c2;" /></SpaceItem>
+            <SpaceItem><span>系统设置</span></SpaceItem>
+            <SpaceItem><Tag Color="TagColor.Cyan">来自模块：Platform.Settings</Tag></SpaceItem>
+        </Space>
+    </TitleTemplate>
+    <Extra>
+        <a href="/settings">
+            <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" Icon="@IconType.Outline.ArrowRight">
+                打开系统设置
+            </Button>
+        </a>
+    </Extra>
+    <Body>
+        <AntDesign.Text Type="@TextElementType.Secondary">
+            这是模块通过页面插槽（dashboard.top）注入的 Widget —— 修改系统名称、管理员邮箱等平台配置。
+        </AntDesign.Text>
+    </Body>
+</Card>

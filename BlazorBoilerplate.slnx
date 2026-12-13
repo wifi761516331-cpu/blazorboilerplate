@@ -1,0 +1,22 @@
+<Solution>
+  <Project Path="src/Framework/BlazorBoilerplate.Abstractions/BlazorBoilerplate.Abstractions.csproj" />
+  <Project Path="src/Framework/BlazorBoilerplate.ModuleRuntime/BlazorBoilerplate.ModuleRuntime.csproj" />
+  <Project Path="src/Hosts/BlazorBoilerplate.Host.Api/BlazorBoilerplate.Host.Api.csproj" />
+  <Project Path="src/Hosts/BlazorBoilerplate.Host.Web/BlazorBoilerplate.Host.Web.csproj" />
+  <Project Path="src/Modules/Sample.Hello/Sample.Hello.csproj" />
+  <Project Path="src/Modules/Platform.Articles/Platform.Articles/Platform.Articles.csproj" />
+  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Domain/Platform.Articles.Domain.csproj" />
+  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Application/Platform.Articles.Application.csproj" />
+  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Infrastructure/Platform.Articles.Infrastructure.csproj" />
+  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Web/Platform.Articles.Web.csproj" />
+  <Project Path="src/Modules/Platform.Apps/Platform.Apps/Platform.Apps.csproj" />
+  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Domain/Platform.Apps.Domain.csproj" />
+  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Application/Platform.Apps.Application.csproj" />
+  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Infrastructure/Platform.Apps.Infrastructure.csproj" />
+  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Web/Platform.Apps.Web.csproj" />
+  <Project Path="src/Modules/Platform.Projects/Platform.Projects/Platform.Projects.csproj" />
+  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Domain/Platform.Projects.Domain.csproj" />
+  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Application/Platform.Projects.Application.csproj" />
+  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Infrastructure/Platform.Projects.Infrastructure.csproj" />
+  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Web/Platform.Projects.Web.csproj" />
+</Solution>

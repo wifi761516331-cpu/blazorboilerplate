@@ -1,0 +1,264 @@
+@page "/notifications"
+@attribute [ReuseTabsPage(Title = "通知中心")]
+@implements IDisposable
+@* 通知中心页 —— Platform.Notifications 模块（前端 RCL）。
+   BB 双端范式：页面代码渲染模式无关（InteractiveServer / InteractiveWebAssembly 均可），
+   数据访问只经 HttpClient 注入，交互组件全部 AntDesign Blazor。 *@
+
+<PageTitle>@L.T("notifications.title", "通知消息") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("notifications.title", "通知消息")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("notifications.subtitle", "查看站内通知、系统公告与消息已读状态，支持发送广播通知。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            @if (_unreadCount > 0)
+            {
+                <SpaceItem>
+                    <Tag Color="@TagColor.Blue">@_unreadCount @L.T("notifications.unread", "未读")</Tag>
+                </SpaceItem>
+            }
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="@_loading" OnClick="RefreshAsync">@L.T("common.refresh", "刷新")</Button>
+            </SpaceItem>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Check" Disabled="@(_loading || _notifications.All(n => n.IsRead))" OnClick="MarkAllReadAsync">@L.T("notifications.markAllRead", "全部已读")</Button>
+            </SpaceItem>
+            @if (Can("Notifications.Create"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.Plus" OnClick="OpenCreateDialog">@L.T("notifications.send", "发送通知")</Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card Title="@L.T("notifications.listTitle", "通知列表")" Style="margin-bottom: 16px;">
+            <Body>
+                <Table TItem="NotificationDto" DataSource="@_notifications" Total="@_total" Loading="@_loading"
+                       RemoteDataSource="true" @bind-PageIndex="_pageIndex" @bind-PageSize="_pageSize"
+                       OnChange="OnNotificationsTableChangeAsync" Bordered="true"
+                       Size="@TableSize.Small" RowKey="x => x.Id">
+                    <ChildContent>
+                    <PropertyColumn Property="n => n.Level" Title="@L.T("notifications.col.level", "级别")" Width="100px" Sortable="true" Filterable="true">
+                        <Tag Color="@LevelTagColor(context.Level)">@LevelText(context.Level)</Tag>
+                    </PropertyColumn>
+                    <PropertyColumn Property="n => n.Title" Title="@L.T("notifications.col.content", "内容")" Sortable="true" Filterable="true">
+                        <div class="notify-cell @(context.IsRead ? "" : "unread")">
+                            <span class="notify-title">
+                                @if (!context.IsRead)
+                                {
+                                    <Badge Status="@BadgeStatus.Processing" />
+                                }
+                                @context.Title
+                            </span>
+                            <span class="notify-content" title="@context.Content">@context.Content</span>
+                        </div>
+                    </PropertyColumn>
+                    <PropertyColumn Property="n => n.Channel" Title="@L.T("notifications.col.channel", "渠道")" Width="100px" Sortable="true" Filterable="true" />
+                    <PropertyColumn Property="n => n.IsRead" Title="@L.T("common.status", "状态")" Width="90px" Sortable="true" Filterable="true">
+                        @if (context.IsRead)
+                        {
+                            <Tag Color="@TagColor.Default">@L.T("notifications.read", "已读")</Tag>
+                        }
+                        else
+                        {
+                            <Tag Color="@TagColor.Orange">@L.T("notifications.unread", "未读")</Tag>
+                        }
+                    </PropertyColumn>
+                    <PropertyColumn Property="n => n.CreatedAtUtc" Title="@L.T("common.createdAt", "时间")" Width="170px" Sortable="true" Filterable="true">
+                        @L.FormatTime(context.CreatedAtUtc, "yyyy-MM-dd HH:mm:ss")
+                    </PropertyColumn>
+                    <ActionColumn Title="@L.T("common.actions", "操作")" Width="110px">
+                        <Space Size="SpaceSize.Small">
+                            @if (!context.IsRead)
+                            {
+                                <SpaceItem>
+                                    <Tooltip Title="@L.T("notifications.markRead", "标为已读")">
+                                        <Button Type="@ButtonType.Text" Size="@ButtonSize.Small" Icon="@IconType.Outline.Check"
+                                                OnClick="@(() => MarkReadAsync(context.Id))" />
+                                    </Tooltip>
+                                </SpaceItem>
+                            }
+                            <SpaceItem>
+                                <Popconfirm Title="@L.T("notifications.deleteConfirm", "确定删除这条通知吗？")" OkText="@L.T("common.delete", "删除")" CancelText="@L.T("common.cancel", "取消")"
+                                            OnConfirm="@(() => DeleteNotificationAsync(context.Id))">
+                                    <Tooltip Title="@L.T("common.delete", "删除")">
+                                        <Button Type="@ButtonType.Text" Danger Size="@ButtonSize.Small" Icon="@IconType.Outline.Delete" />
+                                    </Tooltip>
+                                </Popconfirm>
+                            </SpaceItem>
+                        </Space>
+                    </ActionColumn>
+                    </ChildContent>
+                    <PaginationTemplate Context="p">
+                        <Pagination Class="@p.PaginationClass"
+                                    Total="@p.Total"
+                                    Current="@p.PageIndex"
+                                    PageSize="@p.PageSize"
+                                    PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                    ShowSizeChanger="true"
+                                    ShowQuickJumper="true"
+                                    ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                    OnChange="@p.HandlePageChange" />
+                    </PaginationTemplate>
+                </Table>
+            </Body>
+        </Card>
+
+        <Card Title="@L.T("notifications.channels.title", "投递渠道")">
+            <Extra>
+                @if (Can("Notifications.Manage"))
+                {
+                    <Button Icon="@IconType.Outline.Plus" OnClick="() => OpenChannelDialog(null)">@L.T("notifications.channels.add", "新增渠道")</Button>
+                }
+            </Extra>
+            <Body>
+                <Table TItem="ChannelDto" DataSource="@_channels" Total="@_channelsTotal" Loading="@_loading"
+                       RemoteDataSource="true" @bind-PageIndex="_channelsPageIndex" @bind-PageSize="_channelsPageSize"
+                       OnChange="OnChannelsTableChangeAsync" Bordered="true"
+                       Size="@TableSize.Small" RowKey="x => x.Id">
+                    <ChildContent>
+                    <PropertyColumn Property="c => c.Name" Title="@L.T("common.name", "名称")" Width="22%" Sortable="true" Filterable="true">
+                        <span class="channel-name">@context.Name</span>
+                    </PropertyColumn>
+                    <PropertyColumn Property="c => c.Type" Title="@L.T("common.type", "类型")" Width="14%" Sortable="true" Filterable="true">
+                        <Tag Color="@ChannelTagColor(context.Type)">@ChannelText(context.Type)</Tag>
+                    </PropertyColumn>
+                    <PropertyColumn Property="c => c.Target" Title="@L.T("notifications.channels.col.target", "投递目标")" Filterable="true">
+                        <span class="channel-target" title="@context.Target">@context.Target</span>
+                    </PropertyColumn>
+                    <PropertyColumn Property="c => c.Enabled" Title="@L.T("common.enable", "启用")" Width="10%" Sortable="true" Filterable="true">
+                        <Switch Checked="@context.Enabled"
+                                Disabled="@(!Can("Notifications.Manage"))"
+                                OnChange="@(async (bool v) => await ToggleChannelAsync(context, v))" />
+                    </PropertyColumn>
+                    <PropertyColumn Property="c => c.CreatedAtUtc" Title="@L.T("common.createdAt", "创建时间")" Width="16%" Sortable="true" Filterable="true">
+                        @L.FormatTime(context.CreatedAtUtc, "yyyy-MM-dd HH:mm")
+                    </PropertyColumn>
+                    <ActionColumn Title="@L.T("common.actions", "操作")" Width="110px">
+                        <Space Size="SpaceSize.Small">
+                            @if (Can("Notifications.Manage"))
+                            {
+                                <SpaceItem>
+                                    <Tooltip Title="@L.T("common.edit", "编辑")">
+                                        <Button Type="@ButtonType.Text" Size="@ButtonSize.Small" Icon="@IconType.Outline.Edit"
+                                                OnClick="@(() => OpenChannelDialogAsync(context.Id))" />
+                                    </Tooltip>
+                                </SpaceItem>
+                                <SpaceItem>
+                                    <Popconfirm Title="@L.T("notifications.channels.deleteConfirm", "确定删除此投递渠道吗？")" OkText="@L.T("common.delete", "删除")" CancelText="@L.T("common.cancel", "取消")"
+                                                OnConfirm="@(() => DeleteChannelAsync(context.Id))">
+                                        <Tooltip Title="@L.T("common.delete", "删除")">
+                                            <Button Type="@ButtonType.Text" Danger Size="@ButtonSize.Small" Icon="@IconType.Outline.Delete" />
+                                        </Tooltip>
+                                    </Popconfirm>
+                                </SpaceItem>
+                            }
+                        </Space>
+                    </ActionColumn>
+                    </ChildContent>
+                    <PaginationTemplate Context="p">
+                        <Pagination Class="@p.PaginationClass"
+                                    Total="@p.Total"
+                                    Current="@p.PageIndex"
+                                    PageSize="@p.PageSize"
+                                    PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                    ShowSizeChanger="true"
+                                    ShowQuickJumper="true"
+                                    ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                    OnChange="@p.HandlePageChange" />
+                    </PaginationTemplate>
+                </Table>
+            </Body>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+@* 发送通知弹层 *@
+<Modal Title="@L.T("notifications.send", "发送通知")" @bind-Visible="_showCreate" Width="560"
+       ConfirmLoading="_saving" OkText="@L.T("notifications.send", "发送通知")" CancelText="@L.T("common.cancel", "取消")"
+       OkButtonProps="@(new ButtonProps { Disabled = _saving || string.IsNullOrWhiteSpace(_draftTitle) || string.IsNullOrWhiteSpace(_draftContent) })"
+       OnOk="ConfirmCreateAsync" OnCancel="() => _showCreate = false">
+    <Space Direction="@SpaceDirection.Vertical" Style="width: 100%;" Size="SpaceSize.Middle">
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("common.title", "标题") *</label>
+                <Input @bind-Value="_draftTitle" Placeholder="@L.T("notifications.form.titlePlaceholder", "通知标题")" MaxLength="200" />
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("notifications.col.content", "内容") *</label>
+                <TextArea @bind-Value="_draftContent" Placeholder="@L.T("notifications.form.contentPlaceholder", "通知正文")" Rows="5" MaxLength="2000" />
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("notifications.col.level", "级别")</label>
+                <Select TItemValue="string" TItem="string" @bind-Value="_draftLevelText" Style="width: 100%;">
+                    <SelectOptions>
+                        @foreach (var opt in LevelOptions)
+                        {
+                            <SelectOption TItemValue="string" TItem="string" Value="@opt.Value" Label="@opt.Text" />
+                        }
+                    </SelectOptions>
+                </Select>
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <AntDesign.Text Type="@TextElementType.Secondary">@L.T("notifications.form.webHint", "通知将作为站内消息（Web 渠道）推送给后台用户。")</AntDesign.Text>
+        </SpaceItem>
+    </Space>
+</Modal>
+
+@* 渠道编辑弹层 *@
+<Modal Title="@(_editingChannelId is null ? L.T("notifications.channels.createTitle", "新增投递渠道") : L.T("notifications.channels.editTitle", "编辑投递渠道"))" @bind-Visible="_showChannel" Width="560"
+       ConfirmLoading="_saving" OkText="@L.T("common.save", "保存")" CancelText="@L.T("common.cancel", "取消")"
+       OnOk="ConfirmSaveChannelAsync" OnCancel="() => _showChannel = false">
+    <Space Direction="@SpaceDirection.Vertical" Style="width: 100%;" Size="SpaceSize.Middle">
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("notifications.channels.form.name", "渠道名称") *</label>
+                <Input @bind-Value="_channelDraftName" Placeholder="@L.T("notifications.channels.form.namePlaceholder", "如：运维告警邮箱")" MaxLength="100" />
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("notifications.channels.form.type", "渠道类型") *</label>
+                <Select TItemValue="string" TItem="string" @bind-Value="_channelDraftTypeText"
+                        Disabled="@(_editingChannelId is not null)" Style="width: 100%;">
+                    <SelectOptions>
+                        @foreach (var opt in ChannelTypeOptions)
+                        {
+                            <SelectOption TItemValue="string" TItem="string" Value="@opt.Value" Label="@opt.Text" />
+                        }
+                    </SelectOptions>
+                </Select>
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <div class="form-field">
+                <label class="form-label">@L.T("notifications.channels.col.target", "投递目标") *</label>
+                <Input @bind-Value="_channelDraftTarget" Placeholder="@TargetPlaceholder" MaxLength="500" />
+            </div>
+        </SpaceItem>
+        <SpaceItem>
+            <Checkbox @bind-Value="_channelDraftEnabled">@L.T("notifications.channels.form.enable", "启用渠道")</Checkbox>
+        </SpaceItem>
+        @if (_editingChannelId is not null)
+        {
+            <SpaceItem>
+                <AntDesign.Text Type="@TextElementType.Secondary">@L.T("notifications.channels.form.typeImmutableHint", "渠道类型创建后不可修改（避免历史通知渠道语义漂移）。")</AntDesign.Text>
+            </SpaceItem>
+        }
+    </Space>
+</Modal>

@@ -1,0 +1,18 @@
+{
+  "id": "apps",
+  "name": "Platform.Apps",
+  "displayName": "应用中心",
+  "description": "按当前用户权限展示可操作的已加载模块卡片。",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Apps.dll",
+  "entryType": "Platform.Apps.PlatformAppsModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 71,
+  "isEssential": false,
+  "permissions": [
+    { "key": "apps.Read", "name": "查看应用中心" }
+  ],
+  "frontendAssembly": "Platform.Apps.Web"
+}

@@ -1,0 +1,9 @@
+{
+    "settings.title":  "System Settings",
+    "settings.subtitle":  "Configure site info, security policies, and global key-value settings.",
+    "settings.create":  "Add Setting",
+    "settings.col.key":  "Key",
+    "settings.col.value":  "Value",
+    "settings.col.group":  "Group",
+    "settings.saved":  "Settings saved"
+}

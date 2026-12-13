@@ -1,0 +1,12 @@
+{
+    "tasks.title":  "Scheduled Tasks",
+    "tasks.subtitle":  "Manage Cron scheduled jobs, enable/disable controls, manual runs, and execution history.",
+    "tasks.create":  "New Task",
+    "tasks.runNow":  "Run Now",
+    "tasks.col.name":  "Task Name",
+    "tasks.col.cron":  "Cron Expression",
+    "tasks.col.job":  "Job Type",
+    "tasks.col.lastRun":  "Last Run",
+    "tasks.col.nextRun":  "Next Run",
+    "tasks.history":  "Run History"
+}

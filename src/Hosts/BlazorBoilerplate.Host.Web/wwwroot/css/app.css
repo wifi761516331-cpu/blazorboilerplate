@@ -1,0 +1,491 @@
+/* ============================================================
+   BlazorBoilerplate 全局样式（对齐 blazorboilerplate 分层）
+   本文件只承载：设计令牌（CSS 变量）、全局 reset、
+   跨页面共享的"设计系统"通用类。
+   组件私有样式一律放对应 *.razor.css（CSS 隔离，作用域哈希），
+   禁止回迁到本文件 —— 页面骨架在 AdminLayout.razor.css，
+   导航在 AdminNavMenu.razor.css，安装向导在 Setup*.razor.css。
+   ============================================================ */
+
+:root {
+    /* 设计令牌 —— 颜色统一引用 Bit.BlazorUI 主题变量（bit.blazorui.css :root 浅色主题）。
+       Bit 组件与页面自写样式共用同一色彩来源：调整 Bit 主色即可全局联动。 */
+
+    /* 自定义 Bit 主色：indigo（覆盖 fluent 默认蓝 #1A86D8 的整个 pri 家族） */
+    --bit-clr-pri: #4f46e5;
+    --bit-clr-pri-hover: #4c43dc;
+    --bit-clr-pri-active: #443dcb;
+    --bit-clr-pri-dark: #4338ca;
+    --bit-clr-pri-dark-hover: #3c31b9;
+    --bit-clr-pri-dark-active: #352ba6;
+    --bit-clr-pri-light: #c7d2fe;
+    --bit-clr-pri-light-hover: #b1c0fc;
+    --bit-clr-pri-light-active: #9badf9;
+    --bit-clr-pri-text: #ffffff;
+
+    /* 自定义 Bit 次色：中性 slate（覆盖 fluent 默认橙 #FF7D33），
+       Secondary 按钮（如「测试连接」）呈中性灰，把强色留给 Primary */
+    --bit-clr-sec: #64748b;
+    --bit-clr-sec-hover: #5d6c80;
+    --bit-clr-sec-active: #546176;
+    --bit-clr-sec-dark: #475569;
+    --bit-clr-sec-dark-hover: #404d5f;
+    --bit-clr-sec-dark-active: #394654;
+    --bit-clr-sec-light: #cbd5e1;
+    --bit-clr-sec-light-hover: #b7c5d5;
+    --bit-clr-sec-light-active: #a3b1c1;
+    --bit-clr-sec-text: #ffffff;
+
+    /* 页面自写样式继续用 --sf-* 别名，取值全部来自 Bit 主题 */
+    --sf-indigo: var(--bit-clr-pri);       /* 主色 */
+    --sf-accent: var(--bit-clr-pri);
+    --sf-accent-dark: var(--bit-clr-pri-dark);
+    --sf-sidebar-bg: #1e2536;              /* 侧栏深 slate（品牌色，不走 Bit 语义色） */
+    --sf-content-bg: var(--bit-clr-bg-sec);
+    --sf-card-bg: var(--bit-clr-bg-pri);
+    --sf-border: var(--bit-clr-brd-ter);
+    --sf-text: var(--bit-clr-fg-pri);
+    --sf-text-muted: var(--bit-clr-fg-sec);
+    --sf-danger: var(--bit-clr-err);
+    --sf-ok: var(--bit-clr-suc);
+    --sf-warn: var(--bit-clr-wrn);
+    --sf-radius: 8px;
+    --sf-radius-sm: 0.375rem;
+
+    /* 侧栏尺寸令牌（_layout.scss body 规则：窄栏默认 60px，展开 180px） */
+    --sf-sidebar-icon-size: 20px;
+    --sf-sidebar-padding-x: 6px;
+    --sf-sidebar-item-padding-y: 9px;
+    --sf-sidebar-item-padding-x: 12px;
+    --sf-sidebar-item-margin-x: 2px;
+    --sf-sidebar-width: calc(var(--sf-sidebar-icon-size) + 2 * (var(--sf-sidebar-item-padding-x) + var(--sf-sidebar-item-margin-x) + var(--sf-sidebar-padding-x)));
+    --sf-sidebar-label-gap: 0px;
+    --sf-sidebar-label-width: 0px;
+    --sf-sidebar-label-opacity: 0;
+    --sf-sidebar-label-shift: -8px;
+    --sf-sidebar-wordmark-width: 0px;
+    --sf-sidebar-motion: 200ms;
+}
+
+/* 展开态（body.sidebar-expanded 由 admin.js 切换，localStorage 记忆） */
+body.sidebar-expanded {
+    --sf-sidebar-width: 180px;
+    --sf-sidebar-label-gap: 10px;
+    --sf-sidebar-label-width: 120px;
+    --sf-sidebar-label-opacity: 1;
+    --sf-sidebar-label-shift: 0px;
+    --sf-sidebar-wordmark-width: 120px;
+}
+
+* { box-sizing: border-box; }
+
+html { height: 100%; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--sf-text);
+    font-size: 14px;
+}
+
+body {
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--sf-content-bg);
+}
+
+code {
+    background: color-mix(in srgb, var(--bit-clr-pri) 8%, transparent);
+    color: var(--sf-accent-dark);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+}
+
+.muted { color: var(--sf-text-muted); }
+
+/* ---------- 字体图标（Bootstrap Icons）----------
+   .sf-icon 现在直接挂在 <i class="sf-icon bi bi-*"> 上（Icon.razor），
+   尺寸由容器 font-size 驱动、颜色跟随 currentColor。 */
+
+.nav-item .sf-icon,
+.navbar-sidebar-toggle .sf-icon,
+.nav-account .sf-icon { font-size: 17px; }
+
+/* 侧栏折叠开关双图标切换（Icon 子组件无作用域标记 → 全局规则） */
+/* 折叠开关双图标切换：!important 强制互斥，任何状态下只会出现一个箭头 */
+.navbar-toggle-collapse { display: none !important; }
+body.sidebar-expanded .navbar-toggle-expand { display: none !important; }
+body.sidebar-expanded .navbar-toggle-collapse { display: inline-flex !important; }
+
+/* 侧栏窄栏（折叠态）：
+   分组标题整体隐藏（避免 opacity:0 占位空隙）、菜单图标水平居中 */
+body:not(.sidebar-expanded) .nav-section { display: none; }
+body:not(.sidebar-expanded) .nav-item { justify-content: center; padding-inline: 0; }
+
+.card-icon { font-size: 20px; }
+.empty-icon { font-size: 36px; }
+.sf-alert .sf-icon { font-size: 18px; }
+
+/* Blazor 导航后自动聚焦 h1（无障碍特性），程序聚焦不显示焦点环；
+   键盘用户不受影响（h1 tabIndex=-1，不会进入 Tab 序）。 */
+h1:focus { outline: none; }
+
+/* ---------- 内容区通用 ---------- */
+.cph { max-width: none; }
+
+.page-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 16px;
+}
+
+/* ---------- 卡片（设计系统） ---------- */
+.sf-card {
+    background: var(--sf-card-bg);
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(30, 40, 60, .04);
+}
+
+.sf-cards { display: grid; gap: 16px; margin-bottom: 16px; }
+.sf-cards.cols-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.sf-cards .sf-card { margin-bottom: 0; }
+
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.card-head h3 { margin: 0; font-size: 15px; }
+
+/* 卡片头图标徽章（全局版：插槽注入的模块卡片同样可用，与 Dashboard scoped 版一致） */
+.card-chip {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+.card-chip .sf-icon, .card-chip .bi { color: #fff; font-size: 17px; }
+.chip-indigo { background: var(--sf-indigo); }
+.chip-accent { background: #7c3aed; }
+.chip-teal { background: #0d9488; }
+
+/* 插槽注入卡：来源徽标推到行尾 */
+.slot-from { margin-left: auto; }
+
+/* ---------- 内容区撑满（Smartstore adminContent 同款：白底面板占满剩余高度） ---------- */
+#content .cph { display: flex; flex-direction: column; min-height: 100%; }
+#content .cph > .sf-card {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+.card-icon { width: 22px; height: 22px; color: var(--sf-accent); }
+
+/* ---------- 列表 / 步骤 / 表格 ---------- */
+.sf-list { list-style: none; padding: 0; margin: 0; }
+.sf-list li { padding: 6px 0; display: flex; align-items: center; gap: 8px; }
+
+.sf-steps { padding-left: 18px; margin: 0; color: var(--sf-text-muted); line-height: 1.9; }
+
+.sf-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.sf-table th {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--sf-border);
+    color: var(--sf-text-muted);
+    font-weight: 600;
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+.sf-table td { padding: 10px 12px; border-bottom: 1px solid var(--sf-border); vertical-align: middle; }
+.sf-table tbody tr:hover { background: var(--bit-clr-bg-sec-light); }
+.error-text { color: var(--sf-danger); font-size: 12px; margin-left: 6px; }
+
+/* ---------- 徽标 ---------- */
+.sf-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.sf-badge.ok { background: color-mix(in srgb, var(--bit-clr-suc) 12%, transparent); color: var(--bit-clr-suc-dark); }
+.sf-badge.fail { background: color-mix(in srgb, var(--bit-clr-err) 12%, transparent); color: var(--bit-clr-err-dark); }
+.sf-badge.pending { background: color-mix(in srgb, var(--bit-clr-wrn) 15%, transparent); color: var(--bit-clr-wrn-dark); }
+.sf-badge.default { background: var(--bit-clr-bg-ter); color: var(--sf-text-muted); }
+.sf-badge.essential { background: color-mix(in srgb, var(--bit-clr-pri) 12%, transparent); color: var(--sf-accent-dark); margin-left: 6px; }
+
+/* ---------- 按钮（设计系统） ---------- */
+.sf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 13.5px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s;
+    font-family: inherit;
+}
+.sf-btn.sm { padding: 5px 12px; font-size: 12.5px; }
+.sf-btn-primary { background: var(--sf-accent); color: var(--bit-clr-pri-text); }
+.sf-btn-primary:hover { background: var(--sf-accent-dark); color: var(--bit-clr-pri-text); }
+.sf-btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.sf-btn-secondary { background: #fff; border-color: var(--sf-border); color: var(--sf-text); }
+.sf-btn-secondary:hover { border-color: var(--sf-accent); color: var(--sf-accent); }
+.sf-btn-danger { background: color-mix(in srgb, var(--bit-clr-err) 10%, transparent); color: var(--sf-danger); border-color: color-mix(in srgb, var(--bit-clr-err) 30%, transparent); }
+.sf-btn-danger:hover { background: var(--sf-danger); color: var(--bit-clr-err-text); }
+.sf-btn-danger:disabled { opacity: .4; cursor: not-allowed; }
+
+.sf-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+/* ---------- 提醒 ---------- */
+.sf-alert {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--sf-radius);
+    margin-bottom: 16px;
+    font-size: 13.5px;
+}
+.sf-alert .sf-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.sf-alert.warn { background: color-mix(in srgb, var(--bit-clr-wrn) 10%, transparent); border: 1px solid color-mix(in srgb, var(--bit-clr-wrn) 35%, transparent); color: var(--bit-clr-wrn-dark); }
+.sf-alert.info { background: color-mix(in srgb, var(--bit-clr-pri) 8%, transparent); border: 1px solid color-mix(in srgb, var(--bit-clr-pri) 25%, transparent); color: var(--sf-accent-dark); }
+.sf-alert.fail { background: color-mix(in srgb, var(--bit-clr-err) 8%, transparent); border: 1px solid color-mix(in srgb, var(--bit-clr-err) 30%, transparent); color: var(--sf-danger); }
+
+/* ---------- 表单（设计系统；Bit 组件自身样式由 bit.blazorui.css 提供） ---------- */
+/* 仅作用于页面自写的直接子级 label，避免覆盖 Bit 组件内部的 label（如 BitCheckbox 的 flex 布局） */
+.sf-form > label {
+    display: block;
+    margin: 14px 0 6px;
+    font-weight: 600;
+    font-size: 13px;
+}
+/* Bit 组件渲染的 input/select（class 含 bit-）由 bit.blazorui.css 自己管边框，全局盒子样式不再叠加，
+   否则会出现 wrapper + input + 焦点环三重框（Setup 页实测）。 */
+.sf-form input:not([class*="bit-"]), .sf-form select:not([class*="bit-"]) {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--sf-border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--sf-text);
+    background: #fff;
+}
+.sf-form input:not([class*="bit-"]):focus, .sf-form select:not([class*="bit-"]):focus {
+    outline: none;
+    border-color: var(--sf-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bit-clr-pri) 14%, transparent);
+}
+.sf-form input:not([class*="bit-"]):disabled { background: var(--sf-content-bg); color: var(--sf-text-muted); }
+.sf-form button { margin-top: 14px; }
+.hint { color: var(--sf-text-muted); font-size: 12.5px; margin: 8px 0 0; }
+.hint.ok { color: var(--bit-clr-suc-dark); }
+.hint.fail { color: var(--sf-danger); }
+
+/* ---------- Bit SnackBar（右下角 Toast）：保证可读的最小宽度 ---------- */
+.bit-snb-itm { min-width: 320px; }
+
+/* ---------- Bit 输入框聚焦环（fluent 默认 4px 实色描边过重）----------
+   聚焦只保留边框变色，不画任何外环/光晕（用户要求）。 */
+.bit-tfl-fcs .bit-tfl-fgp::after,
+.bit-tfl.bit-inv.bit-tfl-fcs .bit-tfl-fgp::after {
+    border: none;
+}
+
+/* ---------- 空态 ---------- */
+.sf-empty { text-align: center; padding: 48px 20px; }
+.sf-empty h1 { font-size: 40px; color: var(--bit-clr-brd-sec); margin: 0; }
+.sf-empty h3 { margin: 8px 0 6px; }
+.empty-icon { width: 40px; height: 40px; color: var(--bit-clr-brd-sec); margin-bottom: 8px; }
+
+/* ---------- 页面范式（对齐 Smartstore admin：section-header + 内容卡片） ----------
+   所有模块管理页共用本范式：图标+标题居左，操作按钮（btn）居右。 */
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 14px;
+}
+
+.section-header .title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16.5px;
+    font-weight: 600;
+    color: var(--sf-text);
+}
+
+.section-header .title .sf-icon,
+.section-header .title .bi { font-size: 18px; color: var(--sf-indigo); }
+
+.section-header .options {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* ---------- 表格工具栏（搜索 + 统计，对齐 Smartstore datagrid toolbar） ---------- */
+.sf-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 14px;
+}
+
+.sf-toolbar .sf-count {
+    color: var(--sf-text-muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+}
+
+/* ---------- 表格内联控件 ---------- */
+.sf-search {
+    padding: 7px 12px;
+    border: 1px solid var(--sf-border);
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    width: 220px;
+}
+.sf-search:focus { outline: none; border-color: var(--sf-indigo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bit-clr-pri) 14%, transparent); }
+
+.sf-inline-input {
+    width: 100%;
+    min-width: 260px;
+    padding: 6px 10px;
+    border: 1px solid var(--sf-border);
+    border-radius: 5px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--sf-text);
+}
+.sf-inline-input:focus { outline: none; border-color: var(--sf-indigo); box-shadow: 0 0 0 2px color-mix(in srgb, var(--bit-clr-pri) 14%, transparent); }
+
+/* ---------- 弹层（模块页共用：用户 / 角色编辑、权限矩阵） ---------- */
+.sf-modal-mask {
+    position: fixed;
+    inset: 0;
+    background: var(--bit-clr-bg-overlay);
+    backdrop-filter: blur(2px);
+    display: flex;
+    padding: 24px 16px;
+    z-index: 1000;
+    overflow-y: auto;
+}
+.sf-modal {
+    background: #fff;
+    border-radius: var(--sf-radius);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .25);
+    width: min(520px, 100%);
+    margin: auto; /* flex 容器内双向居中；内容超高时仍可随 mask 滚动 */
+    display: flex;
+    flex-direction: column;
+    animation: sf-modal-in .16s ease-out;
+}
+.sf-modal-lg { width: min(760px, 100%); }
+.sf-modal-sm { width: min(420px, 100%); }
+@keyframes sf-modal-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.sf-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--sf-border);
+}
+.sf-modal-head h3 { margin: 0; font-size: 16px; }
+.sf-modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--sf-text-muted);
+    font-size: 15px;
+    padding: 4px 8px;
+    border-radius: 6px;
+}
+.sf-modal-close:hover { background: var(--bit-clr-bg-sec); color: var(--sf-text); }
+.sf-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 20px 18px;
+    border-top: 1px solid var(--sf-border);
+}
+.sf-form .req { color: var(--sf-danger); }
+
+/* ---------- 表单扩展 ---------- */
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+.check-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    padding: 4px 0;
+}
+.check-row input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--sf-accent); cursor: pointer; }
+.role-checks {
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius-sm);
+    padding: 10px 14px;
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---------- 权限矩阵（角色编辑） ---------- */
+.perm-matrix {
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius-sm);
+    max-height: 360px;
+    overflow-y: auto;
+}
+.perm-group { padding: 12px 16px; border-bottom: 1px solid var(--sf-border); }
+.perm-group:last-child { border-bottom: none; }
+.perm-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--sf-text);
+}
+.perm-items { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+.perm-items .check-row code { font-size: 11px; color: var(--sf-text-muted); margin-left: 4px; }
+
+/* ---------- 用户列表 ---------- */
+.user-cell { display: flex; align-items: center; gap: 10px; }
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--sf-indigo);
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.user-name { font-weight: 500; font-size: 13.5px; }
+.user-mail { font-size: 12px; color: var(--sf-text-muted); }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.sf-btn.xs { padding: 3px 10px; font-size: 12px; }
+.role-name { font-weight: 600; font-size: 13.5px; margin-right: 6px; }

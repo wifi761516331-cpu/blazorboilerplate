@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Sample.Hello</RootNamespace>
+    <Description>示例模块：演示模块内 MVC 控制器随 ALC 热装卸。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Sample.Hello.Application\Sample.Hello.Application.csproj" />
+    <ProjectReference Include="..\Sample.Hello.Infrastructure\Sample.Hello.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

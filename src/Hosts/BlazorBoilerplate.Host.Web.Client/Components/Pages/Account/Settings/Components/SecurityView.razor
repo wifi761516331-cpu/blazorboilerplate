@@ -1,0 +1,83 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Pages.Account.Settings
+@implements IDisposable
+@using System.Net.Http.Json
+@using System.Text.Json
+@using BlazorBoilerplate.Abstractions
+@inject IHttpClientFactory HttpClientFactory
+@inject IMessageService Message
+@inject ILocalizationService L
+
+<Spin Spinning="@_loading">
+    <AntList TItem="SecurityItem"
+             ItemLayout="ListItemLayout.Horizontal"
+             DataSource="@Items">
+        <ListItem Actions="@ActionsFor(context)">
+            <ListItemMeta Title="@context.Title" Description="@context.Description" />
+        </ListItem>
+    </AntList>
+</Spin>
+
+@* 修改密码弹窗 *@
+<Modal Title="@L.T("account.settings.sec.changePwd", "修改账户密码")" Visible="@(_activeModal == "password")" ConfirmLoading="@_saving"
+       OnOk="SavePasswordAsync" OnCancel="CloseModal">
+    <Form Model="@_pwdForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("account.settings.sec.currentPwd", "当前密码")" Required>
+            <InputPassword @bind-Value="_pwdForm.CurrentPassword" />
+        </FormItem>
+        <FormItem Label="@L.T("account.settings.sec.newPwd", "新密码（至少 6 位）")" Required>
+            <InputPassword @bind-Value="_pwdForm.NewPassword" />
+        </FormItem>
+        <FormItem Label="@L.T("account.settings.sec.confirmPwd", "确认新密码")" Required>
+            <InputPassword @bind-Value="_pwdForm.ConfirmPassword" />
+        </FormItem>
+    </Form>
+</Modal>
+
+@* 密保手机弹窗 *@
+<Modal Title="设置密保手机" Visible="@(_activeModal == "phone")" ConfirmLoading="@_saving"
+       OnOk="SavePhoneAsync" OnCancel="CloseModal">
+    <Form Model="@_secForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="密保手机号">
+            <Input @bind-Value="_secForm.Phone" Placeholder="请输入手机号（留空可解除绑定）" />
+        </FormItem>
+    </Form>
+</Modal>
+
+@* 密保问题弹窗 *@
+<Modal Title="设置密保问题" Visible="@(_activeModal == "question")" ConfirmLoading="@_saving"
+       OnOk="SaveQuestionAsync" OnCancel="CloseModal">
+    <Form Model="@_secForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="密保问题" Required>
+            <Input @bind-Value="_secForm.SecurityQuestion" Placeholder="例如：你的第一所小学名称？" />
+        </FormItem>
+        <FormItem Label="密保答案" Required>
+            <InputPassword @bind-Value="_secForm.SecurityAnswer" Placeholder="输入新的密保答案（服务端哈希存储）" />
+        </FormItem>
+    </Form>
+</Modal>
+
+@* 备用邮箱弹窗 *@
+<Modal Title="设置备用邮箱" Visible="@(_activeModal == "backupEmail")" ConfirmLoading="@_saving"
+       OnOk="SaveBackupEmailAsync" OnCancel="CloseModal">
+    <Form Model="@_secForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="备用邮箱">
+            <Input @bind-Value="_secForm.BackupEmail" Placeholder="例如：backup@example.com（留空可解除绑定）" />
+        </FormItem>
+    </Form>
+</Modal>
+
+@* MFA 设备弹窗 *@
+<Modal Title="MFA 双因素认证" Visible="@(_activeModal == "mfa")" ConfirmLoading="@_saving"
+       OnOk="SaveMfaAsync" OnCancel="CloseModal">
+    <div style="margin-bottom: 12px;">
+        <Switch @bind-Checked="_secForm.MfaEnabled" />
+        <span style="margin-left: 8px;">@(_secForm.MfaEnabled ? "已开启 MFA 二次验证" : "未开启 MFA 二次验证")</span>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(_state.MfaSecret))
+    {
+        <Alert Type="@AlertType.Info" ShowIcon="true"
+               Message="@($"TOTP 密钥：{_state.MfaSecret}")"
+               Description="可在 Authenticator（如 Microsoft / Google Authenticator）中手动录入此 Base32 密钥。" />
+    }
+</Modal>
+

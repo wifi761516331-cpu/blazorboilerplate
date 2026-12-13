@@ -1,0 +1,155 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Layout
+@implements IDisposable
+@using Microsoft.JSInterop
+@using BlazorBoilerplate.Abstractions
+@using BlazorBoilerplate.Host.Web.Client.Services
+@inject UserThemePreferenceService ThemeService
+@inject ILocalizationService L
+@inject IMessageService Message
+@inject IJSRuntime JS
+
+@* 右侧悬浮主题设置触发把手（替代开发态临时 SettingDrawer，全环境可用且按用户 ID 持久化） *@
+<div class="sf-theme-drawer-handle" @onclick="@(() => _visible = true)" title="@L.T("theme.title", "界面外观设置")">
+    <Icon Type="setting" Theme="@IconThemeType.Outline" />
+</div>
+
+<Drawer Closable="true"
+        @bind-Visible="_visible"
+        Placement="DrawerPlacement.Right"
+        Title="@L.T("theme.title", "界面外观设置")"
+        Width="320">
+    @{
+        var t = ThemeService.Current;
+    }
+
+    <div class="sf-theme-section">
+        <div class="sf-theme-section-title">@L.T("theme.navStyle", "整体风格")</div>
+        <Space Size="SpaceSize.Middle">
+            <SpaceItem>
+                <Tooltip Title="@L.T("theme.light", "亮色菜单风格")">
+                    <div class="sf-theme-block @(t.NavTheme == "light" ? "active" : "")"
+                         @onclick="@(() => SaveAsync(p => p.NavTheme = "light"))">
+                        <div class="sf-theme-block-sider light"></div>
+                        <div class="sf-theme-block-body">
+                            @if (t.NavTheme == "light")
+                            {
+                                <Icon Type="check" Style="color: #1677ff;" />
+                            }
+                        </div>
+                    </div>
+                </Tooltip>
+            </SpaceItem>
+            <SpaceItem>
+                <Tooltip Title="@L.T("theme.dark", "暗色菜单风格")">
+                    <div class="sf-theme-block @(t.NavTheme != "light" ? "active" : "")"
+                         @onclick="@(() => SaveAsync(p => p.NavTheme = "dark"))">
+                        <div class="sf-theme-block-sider dark"></div>
+                        <div class="sf-theme-block-body">
+                            @if (t.NavTheme != "light")
+                            {
+                                <Icon Type="check" Style="color: #1677ff;" />
+                            }
+                        </div>
+                    </div>
+                </Tooltip>
+            </SpaceItem>
+        </Space>
+    </div>
+
+    <div class="sf-theme-section">
+        <div class="sf-theme-section-title">@L.T("theme.primaryColor", "主题色")</div>
+        <div class="sf-theme-colors">
+            @foreach (var item in Palette)
+            {
+                var hex = item.Hex;
+                var selected = string.Equals(t.PrimaryColor, hex, StringComparison.OrdinalIgnoreCase);
+                <Tooltip Title="@item.Name">
+                    <div class="sf-theme-color-dot" style="@($"background-color: {hex};")"
+                         @onclick="@(() => SaveAsync(p => p.PrimaryColor = hex))">
+                        @if (selected)
+                        {
+                            <Icon Type="check" Style="color: #fff; font-size: 12px;" />
+                        }
+                    </div>
+                </Tooltip>
+            }
+        </div>
+    </div>
+
+    <Divider Style="margin: 14px 0;" />
+
+    <div class="sf-theme-section">
+        <div class="sf-theme-section-title">@L.T("theme.navMode", "导航模式")</div>
+        <RadioGroup Value="@t.Layout" ButtonStyle="RadioButtonStyle.Solid" Size="@InputSize.Small"
+                    TValue="string" ValueChanged="@((string v) => SaveAsync(p => p.Layout = v))">
+            <Radio RadioButton Value="@("side")">@L.T("theme.layout.side", "侧边")</Radio>
+            <Radio RadioButton Value="@("top")">@L.T("theme.layout.top", "顶部")</Radio>
+            <Radio RadioButton Value="@("mix")">@L.T("theme.layout.mix", "混合")</Radio>
+        </RadioGroup>
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.contentWidth", "内容区域宽度")</span>
+        <Select TItem="string" TItemValue="string" Size="@InputSize.Small" Style="width: 100px;"
+                Value="@t.ContentWidth" OnSelectedItemChanged="@((string v) => SaveAsync(p => p.ContentWidth = v))">
+            <SelectOptions>
+                <SelectOption TItem="string" TItemValue="string" Value="@("Fluid")" Label="@L.T("theme.fluid", "流式")" />
+                <SelectOption TItem="string" TItemValue="string" Value="@("Fixed")" Label="@L.T("theme.fixed", "定宽")" />
+            </SelectOptions>
+        </Select>
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.fixedHeader", "固定顶栏")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.FixedHeader" OnChange="@((bool v) => SaveAsync(p => p.FixedHeader = v))" />
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.fixSiderbar", "固定侧边菜单")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.FixSiderbar" Disabled="@(t.Layout == "top")" OnChange="@((bool v) => SaveAsync(p => p.FixSiderbar = v))" />
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.splitMenus", "自动分割菜单")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.SplitMenus" Disabled="@(t.Layout != "mix")" OnChange="@((bool v) => SaveAsync(p => p.SplitMenus = v))" />
+    </div>
+
+    <Divider Style="margin: 14px 0;" />
+
+    <div class="sf-theme-section-title">@L.T("theme.region", "内容区域显示")</div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.header", "顶栏")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.HeaderRender" OnChange="@((bool v) => SaveAsync(p => p.HeaderRender = v))" />
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.footer", "页脚")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.FooterRender" OnChange="@((bool v) => SaveAsync(p => p.FooterRender = v))" />
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.menu", "菜单")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.MenuRender" OnChange="@((bool v) => SaveAsync(p => p.MenuRender = v))" />
+    </div>
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.menuHeader", "菜单头")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.MenuHeaderRender" OnChange="@((bool v) => SaveAsync(p => p.MenuHeaderRender = v))" />
+    </div>
+
+    <Divider Style="margin: 14px 0;" />
+
+    <div class="sf-theme-row">
+        <span>@L.T("theme.colorWeak", "色弱模式")</span>
+        <Switch Size="@InputSize.Small" Checked="@t.ColorWeak" OnChange="@((bool v) => SaveAsync(p => p.ColorWeak = v))" />
+    </div>
+
+    <Divider Style="margin: 14px 0;" />
+
+    <Button Block OnClick="ResetAsync">@L.T("theme.reset", "恢复默认配置")</Button>
+    <div style="margin-top: 10px; font-size: 12px; color: rgba(0,0,0,.45); text-align: center;">
+        @L.T("theme.savedPerUser", "所有外观设置已自动按当前账号保存")
+    </div>
+</Drawer>
+

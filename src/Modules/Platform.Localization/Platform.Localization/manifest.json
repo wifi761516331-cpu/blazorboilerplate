@@ -1,0 +1,50 @@
+{
+  "id": "localization",
+  "name": "Platform.Localization",
+  "displayName": "多语言管理",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "description": "多语言与本地化词条管理：支持语言配置、RTL、默认与回退链、模块级词条翻译、缺失词条筛选及 JSON/XML 批量导入导出。",
+  "entryAssembly": "Platform.Localization.dll",
+  "entryType": "Platform.Localization.PlatformLocalizationModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 70,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Localization.Read",
+      "name": "查看语言与词条"
+    },
+    {
+      "key": "Localization.Manage",
+      "name": "管理语言与词条（新增 / 编辑 / 删除 / 重置 / 同步）"
+    },
+    {
+      "key": "Localization.ImportExport",
+      "name": "导入与导出多语言资源包（JSON / XML）"
+    }
+  ],
+  "frontendAssembly": "Platform.Localization.Web",
+  "menu": [
+    {
+      "systemName": "localization",
+      "title": "语言管理",
+      "path": "/localization",
+      "icon": "global",
+      "permission": "Localization.Read",
+      "group": "系统管理",
+      "displayOrder": 5
+    }
+  ],
+  "settings": [
+    {
+      "key": "localization.fallbackToKey",
+      "label": "缺失词条回退显示键名",
+      "description": "开启后未翻译词条在词典拉取时直接回退为词条 Key，便于排查遗漏（热生效）。",
+      "type": "bool",
+      "defaultValue": "false"
+    }
+  ]
+}
+

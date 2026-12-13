@@ -1,0 +1,106 @@
+@page "/setup"
+@layout UserLayout
+@implements IDisposable
+@using BlazorBoilerplate.Abstractions
+@inject SetupApiClient SetupApi
+@inject NavigationManager Nav
+@inject ILocalizationService L
+
+<PageTitle>@L.T("setup.title", "系统初始化安装向导") - @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<div style="max-width: 640px; margin: 0 auto; padding: 0 16px;">
+    <Card Title="@L.T("setup.title", "系统初始化安装向导")">
+        @switch (_phase)
+        {
+            case "form":
+                <Alert Type="@AlertType.Info"
+                       Message="@L.T("setup.subtitle", "首次启动请配置数据库连接与初始管理员账号")"
+                       ShowIcon="true"
+                       Style="margin-bottom: 24px;" />
+
+                <Divider Orientation="DividerOrientation.Left">@L.T("common.admin", "管理员")</Divider>
+                <Space Direction="SpaceDirection.Vertical" Style="width: 100%;" Size="SpaceSize.Middle">
+                    <SpaceItem>
+                        <div style="margin-bottom: 4px;">@L.T("setup.adminEmail", "管理员邮箱")</div>
+                        <Input @bind-Value="_adminEmail" Placeholder="@L.T("auth.login.emailPlaceholder", "管理员邮箱，例如 admin@smart.local")" />
+                    </SpaceItem>
+                    <SpaceItem>
+                        <div style="margin-bottom: 4px;">@L.T("setup.adminPassword", "管理员密码")</div>
+                        <InputPassword @bind-Value="_password" Placeholder="@L.T("auth.login.passwordPlaceholder", "请输入登录密码")" />
+                    </SpaceItem>
+                    <SpaceItem>
+                        <div style="margin-bottom: 4px;">@L.T("common.confirm", "确认") @L.T("setup.adminPassword", "管理员密码")</div>
+                        <InputPassword @bind-Value="_confirmPassword" Placeholder="@L.T("auth.login.passwordPlaceholder", "请输入登录密码")" />
+                    </SpaceItem>
+                </Space>
+
+                <Divider Orientation="DividerOrientation.Left" Style="margin-top: 24px;">@L.T("setup.dbProvider", "数据库类型")</Divider>
+                <AntDesign.Text Type="TextElementType.Secondary" Style="display: block; margin-bottom: 12px;">
+                    SQLite (data/blazorboilerplate.db)
+                </AntDesign.Text>
+                <Space Direction="SpaceDirection.Vertical" Style="width: 100%;" Size="SpaceSize.Middle">
+                    <SpaceItem>
+                        <div style="margin-bottom: 4px;">@L.T("setup.dbProvider", "数据库类型")</div>
+                        <Select TItem="ProviderOption"
+                                TItemValue="string"
+                                DataSource="@_providerItems"
+                                @bind-Value="@_provider"
+                                LabelName="@nameof(ProviderOption.Text)"
+                                ValueName="@nameof(ProviderOption.Value)"
+                                Style="width: 100%;" />
+                    </SpaceItem>
+                    <SpaceItem>
+                        <div style="margin-bottom: 4px;">@L.T("setup.connString", "连接字符串")</div>
+                        <TextArea @bind-Value="_connectionString"
+                                  Rows="3"
+                                  Placeholder="Host=localhost;Port=5432;Database=blazorboilerplate;Username=…;Password=…"
+                                  Disabled="@(_provider == "sqlite")" />
+                    </SpaceItem>
+                    @if (_testResult is not null)
+                    {
+                        <SpaceItem>
+                            <Tag Color="@(_testOk ? TagColor.Green : TagColor.Red)">@_testResult</Tag>
+                        </SpaceItem>
+                    }
+                </Space>
+
+                <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+                    <Button Disabled="@_testing" Loading="@_testing" OnClick="TestConnectionAsync">
+                        测试连接
+                    </Button>
+                    <Button Type="@ButtonType.Primary" Disabled="@_installing" OnClick="InstallAsync">
+                        @L.T("setup.submit", "完成安装并进入系统")
+                    </Button>
+                </div>
+                break;
+
+            case "installing":
+                <div style="padding: 32px 16px; text-align: center;">
+                    <h3>正在安装…</h3>
+                    <p style="color: rgba(0, 0, 0, 0.45);">@_stage</p>
+                    <Progress Percent="@_percent" Status="@ProgressStatus.Active" />
+                </div>
+                break;
+
+            case "done":
+                <Result Status="ResultStatus.Success"
+                        Title="安装完成"
+                        SubTitle="数据库已创建并完成种子，管理员账号已就绪。配置保存在 data/setup.json。">
+                    <Extra>
+                        <Button Type="@ButtonType.Primary" OnClick="GoDashboard">@L.T("common.notFound.backHome", "返回仪表盘")</Button>
+                    </Extra>
+                </Result>
+                break;
+        }
+
+        @if (_error is not null && _phase != "done")
+        {
+            <Alert Type="@AlertType.Error"
+                   Message="@_error"
+                   Closable="true"
+                   OnClose="@(() => _error = null)"
+                   ShowIcon="true"
+                   Style="margin-top: 16px;" />
+        }
+    </Card>
+</div>

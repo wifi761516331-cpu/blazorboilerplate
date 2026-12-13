@@ -1,0 +1,46 @@
+@implements IDisposable
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject ILocalizationService L
+
+<Card Class="sf-demo-widget-card" Size="@CardSize.Small">
+    <TitleTemplate>
+        <Space Align="SpaceAlign.Center">
+            <SpaceItem><Icon Type="experiment" Style="color: #1677ff;" /></SpaceItem>
+            <SpaceItem><span>@L.T("demo.widget.title", "开发示例 · 工作台插槽部件")</span></SpaceItem>
+            @if (SlotContext is not null)
+            {
+                <SpaceItem><Tag Color="@TagColor.Blue">@SlotContext.SlotName</Tag></SpaceItem>
+            }
+        </Space>
+    </TitleTemplate>
+    <Extra>
+        <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" OnClick="@(() => Nav.NavigateTo("/demo"))">
+            @L.T("demo.widget.open", "进入示例页")
+        </Button>
+    </Extra>
+    <Body>
+        <Row Gutter="(16, 16)">
+            <AntDesign.Col Xs="12" Sm="6">
+                <Statistic Title="@L.T("demo.kpi.total", "示例总数")" Value="@(_stats?.Total ?? 0)" />
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="6">
+                <Statistic Title="@L.T("demo.kpi.enabled", "已启用")" Value="@(_stats?.Enabled ?? 0)" ValueStyle="color: #52c41a;" />
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="6">
+                <Statistic Title="@L.T("demo.kpi.categories", "分类数")" Value="@(_stats?.Categories ?? 0)" />
+            </AntDesign.Col>
+            <AntDesign.Col Xs="12" Sm="6">
+                <Statistic Title="@L.T("demo.kpi.events", "总线事件")" Value="@(_stats?.EventCount ?? 0)" ValueStyle="color: #722ed1;" />
+            </AntDesign.Col>
+        </Row>
+        @if (!string.IsNullOrWhiteSpace(_stats?.LastEvent))
+        {
+            <div class="sf-demo-widget-event">
+                <Tag Color="@TagColor.Purple">ChannelBus</Tag>
+                <span>@_stats.LastEvent</span>
+            </div>
+        }
+    </Body>
+</Card>
+

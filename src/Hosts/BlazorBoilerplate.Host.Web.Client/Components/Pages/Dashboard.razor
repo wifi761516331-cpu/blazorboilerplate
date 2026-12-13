@@ -1,0 +1,156 @@
+@page "/"
+@attribute [ReuseTabsPage(Title = "工作台", Pin = true, Closable = false)]
+@implements IDisposable
+@using BlazorBoilerplate.Abstractions
+@inject SetupApiClient SetupApi
+@inject ModulesApiClient ModulesApi
+@inject NavigationManager Nav
+@inject ILocalizationService L
+@inject IModuleFrontendControl FrontendControl
+@inject ISlotWidgetStateService SlotState
+@inject IMessageService Message
+
+<PageTitle>@L.T("dashboard.title", "工作台") - @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("dashboard.title", "工作台")">
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.AppstoreAdd" OnClick="@(() => _showCustomize = true)">
+                    @L.T("dashboard.customize", "自定义工作台")
+                </Button>
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <Content>
+        <div class="sf-workplace-header">
+            <div class="sf-workplace-user">
+                <Avatar Size="AvatarSize.Large" Src="@_avatarUrl" />
+                <div>
+                    <div class="sf-workplace-greeting">@Greeting，@(_displayName ?? L.T("common.admin", "管理员"))</div>
+                    <div class="sf-workplace-sub">@L.T("dashboard.welcome", "轻搭平台 · 轻量级模块化热插拔中后台底座")</div>
+                </div>
+            </div>
+            <div class="sf-workplace-stats">
+                <Statistic Title="@L.T("modules.kpi.total", "已安装模块")" Value="@_moduleCount" />
+                <Statistic Title="@L.T("modules.kpi.running", "运行中模块")" Value="@_loadedCount" ValueStyle="color: #52c41a;" />
+            </div>
+        </div>
+    </Content>
+    <ChildContent>
+        <Slot Name="@KnownSlots.DashboardTop" />
+
+        @* Smartstore 风格 12 列响应式部件网格：所有卡片均为可插拔部件，零硬编码 *@
+        @if (SlotState.PreviewZones)
+        {
+            <div style="margin-bottom: 8px;">
+                <span class="sf-slot-preview-badge">
+                    <span class="sf-slot-preview-dot"></span>@KnownSlots.DashboardGrid (@ActiveGridWidgets.Count)
+                </span>
+            </div>
+        }
+
+        @if (ActiveGridWidgets.Count == 0)
+        {
+            <Card>
+                <Empty Description="@L.T("dashboard.emptyWidgets", "当前没有启用的工作台部件，可点击右上角「自定义工作台」开启。")" />
+            </Card>
+        }
+        else
+        {
+            <div class="sf-dashboard-grid">
+                @foreach (var item in BalancedGridWidgets)
+                {
+                    var entry = item.Entry;
+                    var ctx = new SlotContext(KnownSlots.DashboardGrid, entry.EffectiveKey, null);
+                    <div @key="entry.EffectiveKey" class="sf-dashboard-grid-item" style="@($"--sf-col-span: {item.Span};")">
+                        <ErrorBoundary>
+                            <ChildContent>
+                                <CascadingValue Value="ctx" IsFixed="false">
+                                    <DynamicComponent Type="entry.ComponentType" />
+                                </CascadingValue>
+                            </ChildContent>
+                            <ErrorContent Context="ex">
+                                <Card Size="@CardSize.Small">
+                                    <Alert Type="@AlertType.Error"
+                                           Message="@($"部件「{entry.DisplayName ?? entry.ComponentType.Name}」渲染异常")"
+                                           Description="@ex.Message"
+                                           ShowIcon="true" />
+                                </Card>
+                            </ErrorContent>
+                        </ErrorBoundary>
+                    </div>
+                }
+            </div>
+        }
+
+        <div style="margin-top: 16px;">
+            <Slot Name="@KnownSlots.DashboardMiddle" />
+        </div>
+
+        <div style="margin-top: 16px;">
+            <Slot Name="@KnownSlots.DashboardBottom" />
+        </div>
+    </ChildContent>
+</PageContainer>
+
+@* 自定义工作台抽屉（参考 Smartstore DashboardEditor：支持显隐、12 列宽度、排序与一键恢复默认） *@
+<Drawer Closable="true"
+        @bind-Visible="_showCustomize"
+        Placement="DrawerPlacement.Right"
+        Title="@L.T("dashboard.customize", "自定义工作台")"
+        Width="640">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 10px 14px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 6px;">
+        <Space Align="SpaceAlign.Center">
+            <SpaceItem>
+                <Switch Checked="@SlotState.PreviewZones" OnChange="@((bool v) => SlotState.TogglePreviewZones(v))" />
+            </SpaceItem>
+            <SpaceItem>
+                <AntDesign.Text Strong>@L.T("modules.widgets.previewZones", "插槽位置可视化预览")</AntDesign.Text>
+            </SpaceItem>
+        </Space>
+        <Button Size="@ButtonSize.Small" OnClick="ResetLayoutAsync">
+            @L.T("dashboard.resetLayout", "恢复默认布局")
+        </Button>
+    </div>
+
+    <Table TItem="UiSlotEntry" DataSource="@AllGridWidgets" Size="TableSize.Small" HidePagination="true">
+        <Column TData="string" Title="@L.T("modules.widgets.colWidget", "部件")">
+            <div style="font-weight: 500;">@(context.DisplayName ?? context.ComponentType.Name)</div>
+            <div style="font-size: 12px; color: rgba(0,0,0,.45);">
+                <Tag>@context.ModuleId</Tag>
+                @if (!string.IsNullOrWhiteSpace(context.Description))
+                {
+                    <span>@context.Description</span>
+                }
+            </div>
+        </Column>
+        <Column TData="int" Title="@L.T("dashboard.colSpan", "列宽 (12列)")" Width="130">
+            <Select TItem="int" TItemValue="int"
+                    Size="@InputSize.Small"
+                    Style="width: 112px;"
+                    Value="@SlotState.GetEffectiveColSpan(context.EffectiveKey, context.ColSpan)"
+                    OnSelectedItemChanged="@((int span) => SetColSpanAsync(context, span))">
+                <SelectOptions>
+                    <SelectOption TItem="int" TItemValue="int" Value="3" Label="1/4 (3列)" />
+                    <SelectOption TItem="int" TItemValue="int" Value="4" Label="1/3 (4列)" />
+                    <SelectOption TItem="int" TItemValue="int" Value="6" Label="1/2 (6列)" />
+                    <SelectOption TItem="int" TItemValue="int" Value="8" Label="2/3 (8列)" />
+                    <SelectOption TItem="int" TItemValue="int" Value="12" Label="整行 (12列)" />
+                </SelectOptions>
+            </Select>
+        </Column>
+        <Column TData="int" Title="@L.T("common.order", "排序")" Width="92">
+            <AntDesign.InputNumber TValue="int"
+                                   Size="@InputSize.Small"
+                                   Style="width: 72px;"
+                                   Value="@SlotState.GetEffectiveOrder(context.EffectiveKey, context.Order)"
+                                   OnChange="@((int val) => SetOrderAsync(context, val))" />
+        </Column>
+        <Column TData="bool" Title="@L.T("common.status", "显示")" Width="72">
+            <Switch Size="@InputSize.Small"
+                    Checked="@SlotState.IsEnabled(context.EffectiveKey)"
+                    OnChange="@((bool v) => ToggleWidgetAsync(context, v))" />
+        </Column>
+    </Table>
+</Drawer>

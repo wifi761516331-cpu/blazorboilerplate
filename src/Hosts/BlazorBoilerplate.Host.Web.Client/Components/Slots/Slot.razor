@@ -1,0 +1,49 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Slots
+@implements IDisposable
+@using System.Collections.Concurrent
+@using System.Reflection
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using BlazorBoilerplate.Abstractions
+@using BlazorBoilerplate.Host.Web.Client.Auth
+@inject IModuleFrontendControl Frontend
+@inject ISlotWidgetStateService SlotState
+@inject AuthenticationStateProvider AuthState
+
+@{
+    var active = ResolveActiveEntries();
+    var prepend = active.Where(e => e.Placement == UiSlotPlacement.Prepend).ToList();
+    var replace = active.Where(e => e.Placement == UiSlotPlacement.Replace).ToList();
+    var append = active.Where(e => e.Placement == UiSlotPlacement.Append).ToList();
+    var showPreview = SlotState.PreviewZones && !IsPreviewDisabled;
+}
+
+@if (showPreview)
+{
+    <span class="sf-slot-preview-badge" title="@($"插槽：{Name}（已启用 {active.Count} 个部件）")">
+        <span class="sf-slot-preview-dot"></span>@Name@(active.Count > 0 ? $" ({active.Count})" : "")
+    </span>
+}
+
+@foreach (var entry in prepend)
+{
+    @RenderWidget(entry)
+}
+
+@if (replace.Count > 0)
+{
+    @foreach (var entry in replace)
+    {
+        @RenderWidget(entry)
+    }
+}
+else if (ChildContent is not null)
+{
+    @ChildContent
+}
+
+@foreach (var entry in append)
+{
+    @RenderWidget(entry)
+}
+

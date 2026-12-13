@@ -1,0 +1,43 @@
+{
+  "id": "settings",
+  "name": "Platform.Settings",
+  "displayName": "系统设置",
+  "version": "1.0.0",
+  "entryAssembly": "Platform.Settings.dll",
+  "entryType": "Platform.Settings.PlatformSettingsModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 10,
+  "isEssential": true,
+  "permissions": [
+    {
+      "key": "Platform.Settings.Read",
+      "name": "查看系统设置"
+    },
+    {
+      "key": "Platform.Settings.Write",
+      "name": "修改系统设置"
+    }
+  ],
+  "frontendAssembly": "Platform.Settings.Web",
+  "menu": [
+    {
+      "systemName": "settings",
+      "title": "系统设置",
+      "path": "/settings",
+      "icon": "gear",
+      "permission": "Platform.Settings.Read",
+      "group": "系统管理",
+      "displayOrder": 0
+    }
+  ],
+  "settings": [
+    {
+      "key": "settings.cacheEnabled",
+      "label": "启用设置内存缓存",
+      "description": "开启后系统设置读写走内存缓存，写操作自动失效。",
+      "type": "bool",
+      "defaultValue": "true"
+    }
+  ]
+}

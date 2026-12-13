@@ -1,0 +1,48 @@
+{
+  "id": "notifications",
+  "name": "Platform.Notifications",
+  "displayName": "通知消息",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Notifications.dll",
+  "entryType": "Platform.Notifications.PlatformNotificationsModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 50,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Notifications.Read",
+      "name": "查看通知"
+    },
+    {
+      "key": "Notifications.Create",
+      "name": "发送通知"
+    },
+    {
+      "key": "Notifications.Manage",
+      "name": "管理通知（标记已读 / 删除 / 渠道配置）"
+    }
+  ],
+  "frontendAssembly": "Platform.Notifications.Web",
+  "menu": [
+    {
+      "systemName": "notifications",
+      "title": "通知消息",
+      "path": "/notifications",
+      "icon": "bell",
+      "permission": "Notifications.Read",
+      "group": "系统管理",
+      "displayOrder": 4
+    }
+  ],
+  "settings": [
+    {
+      "key": "notifications.enabled",
+      "label": "启用站内通知发送",
+      "description": "关闭后立即拦截新的站内通知写入（热生效）。",
+      "type": "bool",
+      "defaultValue": "true"
+    }
+  ]
+}

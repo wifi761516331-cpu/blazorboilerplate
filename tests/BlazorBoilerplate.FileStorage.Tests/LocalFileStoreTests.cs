@@ -1,0 +1,82 @@
+using BlazorBoilerplate.Abstractions.FileStorage;
+using BlazorBoilerplate.FileStorage;
+using Xunit;
+
+namespace BlazorBoilerplate.FileStorage.Tests;
+
+public class LocalFileProviderTests
+{
+    private static string NewTempDir() =>
+        Path.Combine(Path.GetTempPath(), "sf-fs-test-" + Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task SaveOpenDelete_RoundTrips()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var store = new LocalFileProvider(dir, "files");
+            var bytes = new byte[] { 1, 2, 3, 4, 5 };
+            await using var input = new MemoryStream(bytes);
+
+            var file = await store.SaveAsync("photo.png", "image/png", input);
+
+            Assert.Equal("local", file.Provider);
+            Assert.EndsWith(".png", file.Key);
+            Assert.True(await store.ExistsAsync(file));
+
+            await using (var opened = await store.OpenAsync(file))
+            {
+                Assert.NotNull(opened);
+                using var buffer = new MemoryStream();
+                await opened!.CopyToAsync(buffer);
+                Assert.Equal(bytes, buffer.ToArray());
+            }
+
+            await store.DeleteAsync(file);
+            Assert.False(await store.ExistsAsync(file));
+            Assert.Null(await store.OpenAsync(file));
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public async Task Save_WithExplicitKey_UsesThatKey()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var store = new LocalFileProvider(dir, "files");
+            await using var input = new MemoryStream(new byte[] { 9 });
+            var file = await store.SaveAsync("a.txt", "text/plain", input, key: "fixed.txt");
+            Assert.Equal("fixed.txt", file.Key);
+            Assert.True(File.Exists(Path.Combine(dir, "files", "fixed.txt")));
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("../escape.txt")]
+    [InlineData("a/b.txt")]
+    [InlineData("..\\x")]
+    public void ResolveSafePath_RejectsTraversal(string key)
+    {
+        var store = new LocalFileProvider(NewTempDir(), "files");
+        Assert.Throws<InvalidOperationException>(() => store.OpenAsync(new FileRef(key, "local", "x", "text/plain", 1)).GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    public void GetPublicUrl_ContainsKey()
+    {
+        var store = new LocalFileProvider(NewTempDir(), "files");
+        var url = store.GetPublicUrl(new FileRef("abc.txt", "local", "a", "text/plain", 1));
+        Assert.Contains("abc.txt", url!);
+        Assert.StartsWith("/api/files/blob/", url!);
+    }
+}

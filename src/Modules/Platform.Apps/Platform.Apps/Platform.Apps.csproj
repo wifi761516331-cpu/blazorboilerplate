@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Platform.Apps</RootNamespace>
+    <Description>平台模块：按当前用户权限展示可操作的已加载模块卡片。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Microsoft.AspNetCore.OData" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Apps.Domain\Platform.Apps.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Apps.Application\Platform.Apps.Application.csproj" />
+    <ProjectReference Include="..\Platform.Apps.Infrastructure\Platform.Apps.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

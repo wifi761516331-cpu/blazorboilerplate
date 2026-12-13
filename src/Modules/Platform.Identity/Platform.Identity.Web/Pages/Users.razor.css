@@ -1,0 +1,59 @@
+/* Users.razor —— 页面私有样式（工具栏 / 用户单元格 / 表单字段 / 角色复选组）。 */
+
+.users-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+}
+
+.user-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 13.5px;
+    line-height: 1.3;
+}
+
+.user-mail {
+    color: rgba(0, 0, 0, 0.45);
+    font-size: 12.5px;
+    line-height: 1.3;
+}
+
+.role-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.role-checks-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.sf-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sf-label {
+    font-weight: 500;
+    font-size: 13px;
+}

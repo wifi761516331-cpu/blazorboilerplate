@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none">
+  <title>Smart.Framework</title>
+  <defs>
+    <linearGradient id="sf-top" x1="30" y1="14" x2="170" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7BEBFF"/>
+      <stop offset="1" stop-color="#2EC7FF"/>
+    </linearGradient>
+    <linearGradient id="sf-left" x1="30" y1="60" x2="100" y2="182" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4C9BFF"/>
+      <stop offset="1" stop-color="#0A60FF"/>
+    </linearGradient>
+    <linearGradient id="sf-right" x1="100" y1="100" x2="170" y2="182" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1677FF"/>
+      <stop offset="1" stop-color="#0B3FC9"/>
+    </linearGradient>
+    <linearGradient id="sf-dot" x1="88" y1="40" x2="112" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFA08E"/>
+      <stop offset="1" stop-color="#F51D2C"/>
+    </linearGradient>
+  </defs>
+  <!-- 三个相互分离的模块面：象征模块化与热插拔 -->
+  <g stroke-linejoin="round" stroke-width="10">
+    <!-- 左模块 -->
+    <polygon transform="translate(-4 3)" points="34,66 96,101 96,170 34,135" fill="url(#sf-left)" stroke="url(#sf-left)"/>
+    <!-- 右模块 -->
+    <polygon transform="translate(4 3)" points="104,101 166,66 166,135 104,170" fill="url(#sf-right)" stroke="url(#sf-right)"/>
+    <!-- 顶部模块（被拔起） -->
+    <polygon transform="translate(0 -8)" points="100,26 162,61 100,96 38,61" fill="url(#sf-top)" stroke="url(#sf-top)"/>
+  </g>
+  <!-- 连接点：模块接口 -->
+  <circle cx="100" cy="53" r="11" fill="url(#sf-dot)"/>
+  <circle cx="100" cy="53" r="4.5" fill="#fff" fill-opacity=".85"/>
+</svg>

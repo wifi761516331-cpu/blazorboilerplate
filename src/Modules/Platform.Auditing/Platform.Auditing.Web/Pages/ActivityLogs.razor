@@ -1,0 +1,172 @@
+@page "/audit"
+@attribute [ReuseTabsPage(Title = "审计日志")]
+@implements IDisposable
+
+<PageTitle>@L.T("auditing.title", "审计日志") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+@* 审计日志页 —— Platform.Auditing 模块（前端 RCL）。
+   BB 双端范式：页面代码渲染模式无关（InteractiveServer / InteractiveWebAssembly 均可），
+   数据访问只经 HttpClient 注入，交互组件全部 AntDesign Blazor。 *@
+
+<PageContainer Title="@L.T("auditing.title", "审计日志")">
+    <Content>
+        <span style="color: rgba(0,0,0,0.55);">
+            @L.T("auditing.subtitle", "追溯系统操作记录、登录审计与关键变更历史。")
+        </span>
+    </Content>
+    <Extra>
+        <Space>
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="_loading" OnClick="RefreshAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+            @if (Can("Auditing.Logs.Delete"))
+            {
+                <SpaceItem>
+                    <Button Danger Icon="@IconType.Outline.Delete" OnClick="() => _showClear = true">
+                        @L.T("auditing.purge", "清理旧日志")
+                    </Button>
+                </SpaceItem>
+            }
+        </Space>
+    </Extra>
+    <ChildContent>
+        @if (_fatalError is not null)
+        {
+            <Alert Type="@AlertType.Error" Message="@_fatalError" ShowIcon="true" Style="margin-bottom: 16px;" />
+        }
+
+        <Card>
+            <Table TItem="AuditLogDto"
+                   DataSource="@_logs"
+                   Total="@_total"
+                   Loading="_loading"
+                   RemoteDataSource="true"
+                   @bind-PageIndex="_pageIndex"
+                   @bind-PageSize="_pageSize"
+                   OnChange="OnTableChangeAsync"
+                   Bordered="true"
+                   Size="TableSize.Small">
+                <ChildContent>
+                <PropertyColumn Title="@L.T("auditing.col.action", "操作类型")" Property="l => l.Action" Width="130" Sortable="true" Filterable="true">
+                    <Tag Color="@ActionTagColor(context.Action)">@context.Action</Tag>
+                </PropertyColumn>
+                <PropertyColumn Title="@L.T("auditing.col.target", "对象")" Property="l => l.Entity" Width="220" Sortable="true" Filterable="true">
+                    <Tooltip Title="@(string.IsNullOrEmpty(context.EntityId) ? context.Entity : $"{context.Entity} ({context.EntityId})")">
+                        <span class="entity-type">@context.Entity</span>
+                    </Tooltip>
+                </PropertyColumn>
+                <PropertyColumn Title="@L.T("auditing.col.actor", "操作者")" Property="l => l.Actor" Width="160" Sortable="true" Filterable="true" />
+                <PropertyColumn Title="@L.T("common.description", "描述")" Property="l => l.Detail" Filterable="true">
+                    <Tooltip Title="@context.Detail">
+                        <span class="detail-cell">@context.Detail</span>
+                    </Tooltip>
+                </PropertyColumn>
+                <PropertyColumn Title="@L.T("auditing.col.ip", "来源 IP")" Property="l => l.Ip" Width="130" Sortable="true" Filterable="true" />
+                <PropertyColumn Title="@L.T("auditing.col.time", "时间")" Property="l => l.CreatedAtUtc" Width="170" Sortable="true" Filterable="true">
+                    @L.FormatTime(context.CreatedAtUtc, "yyyy-MM-dd HH:mm:ss")
+                </PropertyColumn>
+                <ActionColumn Title="" Width="70">
+                    <a @onclick="@(async _ => ShowDetail(context))" style="cursor: pointer;">详情</a>
+                </ActionColumn>
+                </ChildContent>
+                <PaginationTemplate Context="p">
+                    <Pagination Class="@p.PaginationClass"
+                                Total="@p.Total"
+                                Current="@p.PageIndex"
+                                PageSize="@p.PageSize"
+                                PageSizeOptions="@(new[] { 10, 20, 50, 100 })"
+                                ShowSizeChanger="true"
+                                ShowQuickJumper="true"
+                                ShowTotal="@((Func<PaginationTotalContext, string>)(t => L.Format("common.pagination.total", "共 {0} 条，第 {1}-{2} 条", t.Total, t.Range.from, t.Range.to)))"
+                                OnChange="@p.HandlePageChange" />
+                </PaginationTemplate>
+            </Table>
+        </Card>
+    </ChildContent>
+</PageContainer>
+
+<Modal Title="@L.T("auditing.purge", "清理旧日志")"
+       @bind-Visible="_showClear"
+       ConfirmLoading="_clearing"
+       OkText="@L.T("common.confirm", "确认")"
+       CancelText="@L.T("common.cancel", "取消")"
+       OkType="@ButtonType.Primary"
+       OkButtonProps="@(new ButtonProps { Danger = true })"
+       OnOk="ConfirmClearAsync"
+       OnCancel="() => _showClear = false"
+       Width="480">
+    <Space Direction="SpaceDirection.Vertical" Style="width: 100%;">
+        <SpaceItem>
+            <AntDesign.Text>@L.T("auditing.purge.retainDays", "保留最近天数（1-3650）")</AntDesign.Text>
+        </SpaceItem>
+        <SpaceItem>
+            <AntDesign.InputNumber @bind-Value="_retainDays" Min="1" Max="3650" Step="1" Style="width: 100%;" />
+        </SpaceItem>
+        <SpaceItem>
+            <Alert Type="@AlertType.Warning" Message="@L.T("auditing.purge.warning", "将删除保留期之前的全部日志，此操作不可恢复。")" ShowIcon="true" />
+        </SpaceItem>
+    </Space>
+</Modal>
+
+<Drawer Title="@L.T("auditing.detail.title", "审计详情")"
+        @bind-Visible="_showDetail"
+        Width="520"
+        Placement="@DrawerPlacement.Right"
+        Closable="true">
+    @if (_detailLog is { } log)
+    {
+        <Space Direction="SpaceDirection.Vertical" Style="width: 100%;">
+            <SpaceItem Style="width: 100%;">
+                <Descriptions Bordered Column="1">
+                    <DescriptionsItem Title="操作类型">
+                        <Tag Color="@ActionTagColor(log.Action)">@log.Action</Tag>
+                    </DescriptionsItem>
+                    <DescriptionsItem Title="目标">@log.Entity@(string.IsNullOrEmpty(log.EntityId) ? "" : $" ({log.EntityId})")</DescriptionsItem>
+                    <DescriptionsItem Title="操作人">@log.Actor</DescriptionsItem>
+                    <DescriptionsItem Title="来源 IP">@log.Ip</DescriptionsItem>
+                    <DescriptionsItem Title="时间">@L.FormatTime(log.CreatedAtUtc, "yyyy-MM-dd HH:mm:ss")</DescriptionsItem>
+                    @if (log.StatusCode is not null)
+                    {
+                        <DescriptionsItem Title="响应">
+                            <Tag Color="@(log.StatusCode is >= 200 and < 300 ? TagColor.Green : TagColor.Red)">@log.StatusCode</Tag>
+                            @if (log.ElapsedMs is not null)
+                            {
+                                <span style="margin-left: 8px; color: rgba(0,0,0,0.45);">耗时 @log.ElapsedMs ms</span>
+                            }
+                        </DescriptionsItem>
+                    }
+                </Descriptions>
+            </SpaceItem>
+            @if (!string.IsNullOrEmpty(log.QueryString))
+            {
+                <SpaceItem Style="width: 100%;">
+                    <Divider Text="@L.T("auditing.detail.query", "查询字符串")" />
+                    <div class="audit-code-block">@log.QueryString</div>
+                </SpaceItem>
+            }
+            @if (!string.IsNullOrEmpty(log.RequestBody))
+            {
+                <SpaceItem Style="width: 100%;">
+                    <Divider Text="@L.T("auditing.detail.body", "请求体（敏感键已脱敏）")" />
+                    <div class="audit-code-block">@log.RequestBody</div>
+                </SpaceItem>
+            }
+            @if (!string.IsNullOrEmpty(log.UserAgent))
+            {
+                <SpaceItem Style="width: 100%;">
+                    <Divider Text="@L.T("auditing.detail.ua", "User-Agent")" />
+                    <div class="audit-code-block">@log.UserAgent</div>
+                </SpaceItem>
+            }
+            @if (!string.IsNullOrEmpty(log.Detail) && log.StatusCode is null)
+            {
+                <SpaceItem Style="width: 100%;">
+                    <Divider Text="@L.T("common.description", "描述")" />
+                    <div>@log.Detail</div>
+                </SpaceItem>
+            }
+        </Space>
+    }
+</Drawer>

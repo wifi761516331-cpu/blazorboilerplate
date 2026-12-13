@@ -1,0 +1,60 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using BlazorBoilerplate.Abstractions.Caching;
+using BlazorBoilerplate.Cqrs;
+
+namespace BlazorBoilerplate.Persistence;
+
+/// <summary>持久化层接入扩展（别名 PersistenceServiceCollectionExtensions，便于模块内消歧）。</summary>
+public static class PersistenceServiceCollectionExtensions
+{
+    /// <summary>
+    /// 注册首装服务与设置服务。
+    /// PlatformDbContext 按首装配置动态构建（多库），故以工厂委托注册而非直接 AddDbContext。
+    /// </summary>
+    public static IServiceCollection AddSmartPersistence(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton(sp => new SetupService(
+            configuration, sp.GetRequiredService<ILogger<SetupService>>()));
+
+        services.AddSingleton<ISettingsService>(sp => new SettingsService(
+            () => CreateDbContext(configuration, sp),
+            sp.GetRequiredService<ILogger<SettingsService>>(),
+            sp.GetService<ISmartCache>()));
+
+        return services;
+    }
+
+    /// <summary>为设置服务创建当前配置下的 PlatformDbContext。</summary>
+    public static PlatformDbContext CreateDbContext(IConfiguration configuration, IServiceProvider sp)
+    {
+        var setup = sp.GetRequiredService<SetupService>();
+        var state = setup.GetState();
+        if (!state.Installed)
+            throw new InvalidOperationException("系统尚未安装，数据库不可用");
+        return new PlatformDbContext(DbOptionsFactory.Create(state.Provider, state.ConnectionString, setup.DataDirectory));
+    }
+
+    /// <summary>
+    /// 启用 EF Core 命令事务：登记当前 Scope 内解析的模块 DbContext，
+    /// 由 <see cref="EfCoreTransactionManager"/> 统一 Begin/Commit/Rollback。
+    /// 模块在 ConfigureServices 中调用一次即可（幂等）。
+    /// </summary>
+    public static IServiceCollection AddSmartCqrsEntityFramework(this IServiceCollection services)
+    {
+        services.TryAddScoped<DbContextTransactionRegistry>();
+        services.TryAddScoped<ITransactionManager, EfCoreTransactionManager>();
+        return services.AddSmartCqrsTransaction();
+    }
+
+    /// <summary>使用首装门槛中间件（未安装 → 423）。须在 MapControllers 之前调用。</summary>
+    public static IApplicationBuilder UseSmartSetupGate(this IApplicationBuilder app) =>
+        app.UseMiddleware<SetupGateMiddleware>();
+
+    /// <summary>使用业务规则异常转换（DomainRuleException → 409 JSON）。须在 MapControllers 之前调用。</summary>
+    public static IApplicationBuilder UseSmartDomainRules(this IApplicationBuilder app) =>
+        app.UseMiddleware<DomainRuleExceptionMiddleware>();
+}

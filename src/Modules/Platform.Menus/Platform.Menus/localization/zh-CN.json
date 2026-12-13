@@ -1,0 +1,12 @@
+{
+    "menus.title":  "菜单管理",
+    "menus.subtitle":  "管理导航菜单集合、侧边栏层级结构与按钮级 RBAC 权限节点。",
+    "menus.create":  "新建菜单",
+    "menus.sidebar":  "管理侧栏",
+    "menus.col.systemName":  "系统名",
+    "menus.col.template":  "模板",
+    "menus.col.published":  "发布状态",
+    "menus.edit.title":  "编辑菜单项",
+    "menus.edit.addItem":  "新增菜单项",
+    "menus.edit.back":  "返回菜单列表"
+}

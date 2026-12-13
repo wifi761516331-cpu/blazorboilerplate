@@ -1,0 +1,113 @@
+/* ===== 菜单树编辑器 ===== */
+.item-tree {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 560px;
+  overflow-y: auto;
+  background: #fff;
+}
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  position: relative;
+  transition: background-color 0.15s ease;
+}
+.tree-row:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+.tree-row.selected {
+  background: #e6f4ff;
+}
+.tree-row.selected::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: #1677ff;
+}
+.tree-children {
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1px solid #f0f0f0;
+}
+.tree-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+}
+.tree-toggle:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.88);
+}
+.tree-toggle.spacer {
+  cursor: default;
+}
+.tree-toggle.spacer:hover {
+  background: none;
+}
+.tree-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 14px;
+  min-width: 0;
+  flex: 1;
+}
+.tree-label:hover {
+  color: #1677ff;
+}
+.tree-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-row.header .tree-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: rgba(0, 0, 0, 0.45);
+}
+.tree-actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.tree-row:hover .tree-actions,
+.tree-row.selected .tree-actions {
+  display: inline-flex;
+}
+.item-editor {
+  min-width: 0;
+}
+.editor-head {
+  font-size: 15px;
+}
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+

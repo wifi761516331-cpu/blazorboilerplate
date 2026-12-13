@@ -1,0 +1,26 @@
+@using BlazorBoilerplate.Abstractions
+@implements IDisposable
+@inject ILocalizationService L
+@inject IMessageService MessageService
+
+<Dropdown Placement="@Placement.BottomRight" Trigger="@(new Trigger[] { Trigger.Click })">
+    <Overlay>
+        <Menu SelectedKeys="@(new[] { L.CurrentCulture })" OnMenuItemClicked="HandleSelectLang">
+            @foreach (var lang in L.Languages)
+            {
+                <MenuItem Key="@lang.Culture">
+                    <span style="display: inline-flex; align-items: center; gap: 8px; min-width: 120px;">
+                        <FlagIcon Code="@lang.FlagCode" />
+                        <span>@lang.DisplayName</span>
+                    </span>
+                </MenuItem>
+            }
+        </Menu>
+    </Overlay>
+    <ChildContent>
+        <span class="action" title="@L.T("header.switchLanguage", "切换语言")">
+            <Icon Type="global" Theme="@IconThemeType.Outline" />
+        </span>
+    </ChildContent>
+</Dropdown>
+

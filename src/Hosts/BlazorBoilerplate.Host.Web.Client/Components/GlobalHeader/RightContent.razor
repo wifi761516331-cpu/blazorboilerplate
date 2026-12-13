@@ -1,0 +1,45 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.GlobalHeader
+@inherits AntDomComponentBase
+@implements IDisposable
+@using BlazorBoilerplate.Abstractions
+@using BlazorBoilerplate.Host.Web.Client.Components.Slots
+
+<Space Class="@ClassMapper.Class" Size="@("24")">
+    <SpaceItem>
+        <Tag Color="@(OperatingSystem.IsBrowser() ? TagColor.Green : TagColor.Blue)" Style="margin-inline-end: 0;">
+            @(OperatingSystem.IsBrowser() ? "WASM" : "Server")
+        </Tag>
+    </SpaceItem>
+    <SpaceItem>
+        <HeaderSearch Class="action search"
+                      Placeholder="@L.T("header.searchPlaceholder", "站内搜索")"
+                      Options="DefaultOptions" />
+    </SpaceItem>
+    <SpaceItem>
+        <AntDesign.Tooltip Title="@L.T("header.docs", "使用文档")" Placement="@Placement.Bottom">
+            <Unbound>
+                <span @ref="@context.Current" class="action" @onclick="OpenHelp">
+                    <Icon Type="question-circle" Theme="IconThemeType.Outline" />
+                </span>
+            </Unbound>
+        </AntDesign.Tooltip>
+    </SpaceItem>
+    @if (HasSlot(KnownSlots.LayoutTopbarBeforeAvatar))
+    {
+        <SpaceItem>
+            <Slot Name="@KnownSlots.LayoutTopbarBeforeAvatar" />
+        </SpaceItem>
+    }
+    <SpaceItem>
+        <AvatarDropdown Name="@_displayName"
+                        Avatar="@_avatarUrl"
+                        MenuItems="@AvatarMenuItems"
+                        OnItemSelected="HandleSelectUser" />
+    </SpaceItem>
+    @if (HasSlot(KnownSlots.LayoutTopbarEnd))
+    {
+        <SpaceItem>
+            <Slot Name="@KnownSlots.LayoutTopbarEnd" />
+        </SpaceItem>
+    }
+</Space>

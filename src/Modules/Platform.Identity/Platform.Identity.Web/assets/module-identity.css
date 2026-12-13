@@ -1,0 +1,164 @@
+/* ===== 用户与角色模块 ===== */
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.user-name {
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: rgba(0, 0, 0, 0.88);
+}
+.user-mail {
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.role-name {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.role-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fafafa;
+}
+.role-checks-title,
+.perm-matrix-title {
+  font-weight: 600;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.88);
+}
+.perm-matrix {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  overflow: hidden;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.perm-group + .perm-group {
+  border-top: 1px solid #f0f0f0;
+}
+.perm-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #fafafa;
+  font-weight: 600;
+  font-size: 13px;
+}
+.perm-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 12px 14px;
+}
+.perm-label {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.perm-key {
+  font-size: 11.5px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 768px) {
+  .perm-items { grid-template-columns: 1fr; }
+}
+
+
+/* ===== 权限授权树（与菜单管理的树形展示一致） ===== */
+.perm-tree-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.perm-tree {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+  background: #fff;
+}
+.perm-tree-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+.perm-tree-row:hover { background: rgba(0, 0, 0, 0.04); }
+.perm-tree-children {
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1px solid #f0f0f0;
+}
+.perm-tree-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+}
+.perm-tree-toggle:hover { background: rgba(0, 0, 0, 0.06); color: rgba(0, 0, 0, 0.88); }
+.perm-tree-toggle.spacer { cursor: default; }
+.perm-tree-toggle.spacer:hover { background: none; }
+.perm-tree-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+}
+.perm-tree-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perm-tree-row.header .perm-tree-title {
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+/* ===== 组织机构页：双栏等高铺满视口 ===== */
+.org-layout-row {
+  align-items: stretch;
+}
+.org-layout-col {
+  display: flex;
+  flex-direction: column;
+}
+.org-full-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 210px);
+}
+.org-full-card > .ant-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.org-perm-tree-fill {
+  max-height: calc(100vh - 380px);
+  min-height: 380px;
+}

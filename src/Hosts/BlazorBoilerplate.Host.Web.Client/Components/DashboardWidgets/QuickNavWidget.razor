@@ -1,0 +1,40 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.DashboardWidgets
+@implements IDisposable
+@using System.Net.Http.Json
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using BlazorBoilerplate.Abstractions
+@using BlazorBoilerplate.Host.Web.Client.Auth
+@using BlazorBoilerplate.Host.Web.Client.Services
+@inject IHttpClientFactory HttpClientFactory
+@inject AuthenticationStateProvider AuthState
+@inject NavigationManager Nav
+@inject IModuleFrontendControl Frontend
+@inject ILocalizationService L
+
+<Card Title="@L.T("dashboard.quickNav", "快捷入口")" Loading="@_loading" Style="height: 100%;">
+    <Extra>
+        <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" OnClick="@(() => Nav.NavigateTo("/modules"))">
+            @L.T("nav.modules", "模块管理")
+        </Button>
+    </Extra>
+    <Body>
+        @if (_entries.Count == 0)
+        {
+            <Empty Description="@L.T("common.noData", "暂无快捷入口")" />
+        }
+        else
+        {
+            <Row Gutter="(12, 12)">
+                @foreach (var e in _entries)
+                {
+                    var path = e.Path;
+                    <AntDesign.Col Xs="12" Sm="8" Md="6">
+                        <Button Block Icon="@e.Icon" OnClick="@(() => Nav.NavigateTo(path))">@e.Title</Button>
+                    </AntDesign.Col>
+                }
+            </Row>
+        }
+    </Body>
+</Card>
+

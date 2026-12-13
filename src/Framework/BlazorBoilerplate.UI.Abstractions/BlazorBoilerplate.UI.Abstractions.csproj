@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>BlazorBoilerplate.Abstractions</RootNamespace>
+    <Description>BlazorBoilerplate 跨端 UI 契约层（Server 与 WASM 共用，零 ASP.NET Core 服务端依赖）：多语言服务接口等。</Description>
+  </PropertyGroup>
+
+</Project>
+

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Module.Demo</RootNamespace>
+    <Description>开发者参考示例模块：覆盖独立数据库、DDD/CQRS、声明式 RBAC、ChannelBus、多语言、自治样式与插槽部件全套能力。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Module.Demo.Domain\Module.Demo.Domain.csproj" />
+    <ProjectReference Include="..\Module.Demo.Application\Module.Demo.Application.csproj" />
+    <ProjectReference Include="..\Module.Demo.Infrastructure\Module.Demo.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

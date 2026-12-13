@@ -1,0 +1,55 @@
+{
+  "id": "auditing",
+  "name": "Platform.Auditing",
+  "displayName": "审计日志",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Auditing.dll",
+  "entryType": "Platform.Auditing.PlatformAuditingModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 40,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Auditing.Logs.Read",
+      "name": "查看审计日志"
+    },
+    {
+      "key": "Auditing.Logs.Create",
+      "name": "记录审计事件"
+    },
+    {
+      "key": "Auditing.Logs.Delete",
+      "name": "清理审计日志"
+    }
+  ],
+  "frontendAssembly": "Platform.Auditing.Web",
+  "menu": [
+    {
+      "systemName": "audit",
+      "title": "审计日志",
+      "path": "/audit",
+      "icon": "audit",
+      "permission": "Auditing.Logs.Read",
+      "group": "系统管理",
+      "displayOrder": 1
+    }
+  ],
+  "settings": [
+    {
+      "key": "auditing.enabled",
+      "label": "启用审计日志",
+      "description": "关闭后立即停止写入新的系统操作审计记录（热生效）。",
+      "type": "bool",
+      "defaultValue": "true"
+    },
+    {
+      "key": "auditing.retentionDays",
+      "label": "审计日志默认保留天数",
+      "description": "清理历史审计日志时未指定天数则使用此配置（热生效）。",
+      "type": "int",
+      "defaultValue": "90"
+    }
+  ]
+}

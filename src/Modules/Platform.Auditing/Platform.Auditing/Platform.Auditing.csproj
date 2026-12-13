@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Platform.Auditing</RootNamespace>
+    <Description>平台模块：审计日志。append-only 事件流 + OData 查询 + 保留期清理。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Mapster" />
+    <PackageReference Include="Microsoft.AspNetCore.OData" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Auditing.Domain\Platform.Auditing.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Auditing.Application\Platform.Auditing.Application.csproj" />
+    <ProjectReference Include="..\Platform.Auditing.Infrastructure\Platform.Auditing.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

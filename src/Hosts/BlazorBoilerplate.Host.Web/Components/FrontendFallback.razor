@@ -1,0 +1,23 @@
+@page "/{**slug:nonfile}"
+@namespace BlazorBoilerplate.Host.Web.Components
+@using BlazorBoilerplate.Host.Web.Client
+@using BlazorBoilerplate.Host.Web.Client.Services
+@inject IModuleFrontendControl Frontend
+
+@if (Marker is null)
+{
+    <CascadingValue Value="_marker" IsFixed="true">
+        <ClientRoutes @key="Frontend.Version" />
+    </CascadingValue>
+}
+else
+{
+    <Result Status="ResultStatus.Http404"
+            Title="404"
+            SubTitle="抱歉，您访问的页面不存在。">
+        <Extra>
+            <Button Type="@ButtonType.Primary" Href="/">返回仪表盘</Button>
+        </Extra>
+    </Result>
+}
+

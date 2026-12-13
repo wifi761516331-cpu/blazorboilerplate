@@ -1,0 +1,10 @@
+{
+    "auditing.title":  "Audit Logs",
+    "auditing.subtitle":  "Track system activity logs, sign-in audits, and critical change history.",
+    "auditing.purge":  "Purge Old Logs",
+    "auditing.col.time":  "Time",
+    "auditing.col.actor":  "Actor",
+    "auditing.col.action":  "Action",
+    "auditing.col.target":  "Target",
+    "auditing.col.result":  "Result"
+}

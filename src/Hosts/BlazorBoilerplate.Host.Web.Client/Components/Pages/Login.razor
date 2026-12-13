@@ -1,0 +1,53 @@
+@page "/login"
+@layout UserLayout
+@implements IDisposable
+@using BlazorBoilerplate.Abstractions
+@inject ILocalizationService L
+
+<PageTitle>@L.T("auth.login.submit", "登录") - @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<div style="width: 368px; margin: 0 auto;">
+    <Slot Name="@KnownSlots.LoginBefore" />
+    <Tabs DefaultActiveKey="account">
+        <TabPane Key="account">
+            <TabTemplate>@L.T("auth.login.tabAccount", "账号密码登录")</TabTemplate>
+            <ChildContent>
+                <Form Model="@_input" OnFinish="@(async _ => await SignInAsync())">
+                    <FormItem>
+                        <Input Placeholder="@L.T("auth.login.emailPlaceholder", "管理员邮箱，例如 admin@smart.local")"
+                               Size="@InputSize.Large"
+                               @bind-Value="@context.Email">
+                            <Prefix><Icon Type="user" /></Prefix>
+                        </Input>
+                    </FormItem>
+                    <FormItem>
+                        <InputPassword Placeholder="@L.T("auth.login.passwordPlaceholder", "请输入登录密码")"
+                                       Size="@InputSize.Large"
+                                       @bind-Value="@context.Password">
+                            <Prefix><Icon Type="lock" /></Prefix>
+                        </InputPassword>
+                    </FormItem>
+                    <FormItem>
+                        <Checkbox @bind-Value="@context.RememberMe">@L.T("auth.login.rememberMe", "自动登录")</Checkbox>
+                    </FormItem>
+                    @if (_error is not null)
+                    {
+                        <FormItem>
+                            <Alert Type="@AlertType.Error" Message="@_error" ShowIcon="true" />
+                        </FormItem>
+                    }
+                    <FormItem>
+                        <Button Type="@ButtonType.Primary"
+                                HtmlType="submit"
+                                Size="@ButtonSize.Large"
+                                Loading="@_busy"
+                                Block>
+                            @L.T("auth.login.submit", "登录")
+                        </Button>
+                    </FormItem>
+                </Form>
+            </ChildContent>
+        </TabPane>
+    </Tabs>
+    <Slot Name="@KnownSlots.LoginAfter" />
+</div>

@@ -1,0 +1,9 @@
+{
+    "settings.title":  "系统设置",
+    "settings.subtitle":  "配置站点基础信息、安全策略与全局键值参数。",
+    "settings.create":  "新增设置项",
+    "settings.col.key":  "键名",
+    "settings.col.value":  "值",
+    "settings.col.group":  "分组",
+    "settings.saved":  "设置已保存"
+}

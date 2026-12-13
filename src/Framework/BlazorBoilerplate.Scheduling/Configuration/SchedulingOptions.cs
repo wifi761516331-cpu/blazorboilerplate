@@ -1,0 +1,16 @@
+namespace BlazorBoilerplate.Scheduling;
+
+/// <summary>平台调度配置（IConfiguration 节 BlazorBoilerplate:Scheduling，支持热读）。</summary>
+public sealed class SchedulingOptions
+{
+    public const string SectionName = "BlazorBoilerplate:Scheduling";
+
+    /// <summary>引擎扫描间隔秒数（下限 1，默认 30）。</summary>
+    public int ScanIntervalSeconds { get; set; } = 30;
+
+    /// <summary>引擎触发作业的默认超时秒数（默认 600）。</summary>
+    public int TimeoutSeconds { get; set; } = 600;
+
+    /// <summary>引擎触发作业的默认重试次数（默认 0）。</summary>
+    public int MaxRetries { get; set; } = 0;
+}

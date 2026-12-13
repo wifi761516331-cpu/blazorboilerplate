@@ -1,0 +1,10 @@
+{
+    "auditing.title":  "审计日志",
+    "auditing.subtitle":  "追溯系统操作记录、登录审计与关键变更历史。",
+    "auditing.purge":  "清理旧日志",
+    "auditing.col.time":  "时间",
+    "auditing.col.actor":  "操作人",
+    "auditing.col.action":  "动作",
+    "auditing.col.target":  "目标",
+    "auditing.col.result":  "结果"
+}

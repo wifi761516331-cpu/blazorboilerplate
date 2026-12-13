@@ -1,0 +1,82 @@
+/* Dashboard 独占样式（CSS 隔离）：
+   品牌横幅改为 Smartstore 靛蓝渐变（主视觉色与侧栏一致，橙色只做点缀），
+   卡片头增加彩色图标徽章（chip），统计卡数字用主题蓝。 */
+
+.sf-welcome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    background: linear-gradient(120deg, #4338ca 0%, #4f46e5 55%, #6d28d9 100%);
+    color: #fff;
+    border-radius: var(--sf-radius);
+    padding: 26px 30px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(24, 80, 159, .22);
+}
+
+.sf-welcome h1 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    letter-spacing: .2px;
+}
+
+.sf-welcome p { margin: 0; opacity: .85; font-size: 13.5px; }
+
+.welcome-art {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-6deg);
+}
+
+.welcome-art ::deep .welcome-icon { font-size: 34px; color: rgba(255, 255, 255, .92); }
+
+/* 卡片头图标徽章 */
+.card-chip {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+}
+
+.card-chip ::deep .card-icon { color: #fff; }
+
+.chip-indigo { background: var(--sf-indigo); }
+.chip-accent { background: var(--sf-accent); }
+.chip-teal { background: #0d9488; }
+
+.sf-card.stat { text-align: center; padding: 24px; }
+.stat-num { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--sf-indigo); }
+.stat-label { color: var(--sf-text-muted); font-size: 12.5px; margin-top: 4px; }
+
+/* 模块概览数字行 */
+.overview-stats {
+    display: flex;
+    gap: 28px;
+    margin: 4px 0 14px;
+}
+
+.overview-stats > div {
+    display: flex;
+    flex-direction: column;
+}
+
+.overview-stats .stat-num.ok { color: #0d9488; }
+
+/* 快速入口按钮组 */
+.quick-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 14px 0 4px;
+}

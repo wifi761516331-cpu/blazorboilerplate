@@ -1,0 +1,28 @@
+{
+  "id": "hello",
+  "name": "hello",
+  "displayName": "示例模块 Hello",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Sample.Hello.dll",
+  "entryType": "Sample.Hello.HelloModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 100,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "hello.greet",
+      "name": "示例问候"
+    }
+  ],
+  "settings": [
+    {
+      "key": "hello.greetingPrefix",
+      "label": "问候语前缀",
+      "description": "示例接口返回问候语时使用的前缀文本。",
+      "type": "string",
+      "defaultValue": "你好"
+    }
+  ]
+}

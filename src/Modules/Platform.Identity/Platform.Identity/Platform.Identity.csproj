@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Platform.Identity</RootNamespace>
+    <Description>平台模块：用户与权限。DDD 分层 + 自研 CQRS，User/Role 聚合与静态权限目录。</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OData" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Mapster" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Cqrs\BlazorBoilerplate.Cqrs.csproj" />
+    <ProjectReference Include="..\..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />
+    <ProjectReference Include="..\Platform.Identity.Domain\Platform.Identity.Domain.csproj" />
+    <ProjectReference Include="..\Platform.Identity.Application\Platform.Identity.Application.csproj" />
+    <ProjectReference Include="..\Platform.Identity.Infrastructure\Platform.Identity.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

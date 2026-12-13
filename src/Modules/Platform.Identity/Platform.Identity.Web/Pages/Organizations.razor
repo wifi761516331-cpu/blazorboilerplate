@@ -1,0 +1,314 @@
+@page "/organizations"
+@attribute [ReuseTabsPage(Title = "组织机构")]
+@inherits OrganizationsBase
+
+<PageTitle>@L.T("identity.organizations.title", "组织机构") — @L.T("brand.name", "轻搭平台")</PageTitle>
+
+<PageContainer Title="@L.T("identity.organizations.title", "组织机构")">
+    <Content>@L.T("identity.organizations.subtitle", "维护企业组织层级树，管理组织成员、岗位职务与主组织归属。")</Content>
+    <Extra>
+        <Space>
+            @if (Can("Identity.Organizations.Create"))
+            {
+                <SpaceItem>
+                    <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.Plus" OnClick="@(() => OpenCreateOrg(null))">
+                        @L.T("identity.organizations.addRoot", "新增根组织")
+                    </Button>
+                </SpaceItem>
+            }
+            <SpaceItem>
+                <Button Icon="@IconType.Outline.Reload" Loading="@_loading" OnClick="LoadOrgsAsync">
+                    @L.T("common.refresh", "刷新")
+                </Button>
+            </SpaceItem>
+        </Space>
+    </Extra>
+    <ChildContent>
+        <Row Gutter="(16, 16)" Class="org-layout-row">
+            @* 左侧：组织树 *@
+            <AntDesign.Col Xs="24" Lg="9" Class="org-layout-col">
+                <Card Title="@L.T("identity.organizations.treeTitle", "组织架构")" Loading="@_loading" Size="@CardSize.Small" Class="org-full-card">
+                    @if (_flatTree.Count == 0)
+                    {
+                        <Empty Description="@L.T("identity.organizations.emptyOrgs", "暂无组织机构")" />
+                    }
+                    else
+                    {
+                        <div style="display: flex; flex-direction: column; gap: 4px;">
+                            @foreach (var node in _flatTree)
+                            {
+                                var selected = _selectedOrg?.Id == node.Org.Id;
+                                <div @onclick="@(() => SelectOrgAsync(node.Org))"
+                                     style="@($"display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px {10 + node.Depth * 20}px;border-radius:6px;cursor:pointer;background:{(selected ? "#e6f4ff" : "transparent")};border:1px solid {(selected ? "#91caff" : "transparent")};")">
+                                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                                        <Icon Type="@(node.Depth == 0 ? "apartment" : "cluster")" Style="color:#1677ff;" />
+                                        <span style="font-weight:@(selected ? "600" : "400");overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                            @node.Org.Name
+                                        </span>
+                                        <Tag Color="@TagColor.Default" Style="margin:0;">@node.Org.MemberCount</Tag>
+                                    </div>
+                                    <Space Size="SpaceSize.Small">
+                                        @if (Can("Identity.Organizations.Create"))
+                                        {
+                                            <SpaceItem>
+                                                <Tooltip Title="@L.T("identity.organizations.addChild", "新增子组织")">
+                                                    <Button Type="@ButtonType.Text" Size="@ButtonSize.Small" Icon="@IconType.Outline.Plus"
+                                                            OnClick="@(() => OpenCreateOrg(node.Org.Id))" OnClickStopPropagation="true" />
+                                                </Tooltip>
+                                            </SpaceItem>
+                                        }
+                                        @if (Can("Identity.Organizations.Update"))
+                                        {
+                                            <SpaceItem>
+                                                <Tooltip Title="编辑组织">
+                                                    <Button Type="@ButtonType.Text" Size="@ButtonSize.Small" Icon="@IconType.Outline.Edit"
+                                                            OnClick="@(() => OpenEditOrg(node.Org))" OnClickStopPropagation="true" />
+                                                </Tooltip>
+                                            </SpaceItem>
+                                        }
+                                        @if (Can("Identity.Organizations.Delete"))
+                                        {
+                                            <SpaceItem>
+                                                <Popconfirm Title="@($"确定删除「{node.Org.Name}」吗？")"
+                                                            OkText="确定" CancelText="取消"
+                                                            OnConfirm="@(() => DeleteOrgAsync(node.Org))">
+                                                    <Button Type="@ButtonType.Text" Danger Size="@ButtonSize.Small" Icon="@IconType.Outline.Delete"
+                                                            OnClickStopPropagation="true" />
+                                                </Popconfirm>
+                                            </SpaceItem>
+                                        }
+                                    </Space>
+                                </div>
+                            }
+                        </div>
+                    }
+                </Card>
+            </AntDesign.Col>
+
+            @* 右侧：组织成员与组织权限 *@
+            <AntDesign.Col Xs="24" Lg="15" Class="org-layout-col">
+                <Card Size="@CardSize.Small" Class="org-full-card">
+                    <TitleTemplate>
+                        @if (_selectedOrg is not null)
+                        {
+                            <Space Align="SpaceAlign.Center">
+                                <SpaceItem><span>@_selectedOrg.Name</span></SpaceItem>
+                                <SpaceItem><Tag Color="@TagColor.GeekBlue">@_selectedOrg.Code</Tag></SpaceItem>
+                                @if (!string.IsNullOrWhiteSpace(_selectedOrg.Description))
+                                {
+                                    <SpaceItem><span style="font-size:12px;font-weight:400;color:rgba(0,0,0,.45);">@_selectedOrg.Description</span></SpaceItem>
+                                }
+                            </Space>
+                        }
+                        else
+                        {
+                            <span>@L.T("identity.organizations.membersTitle", "组织成员")</span>
+                        }
+                    </TitleTemplate>
+                    <Extra>
+                        @if (_selectedOrg is not null)
+                        {
+                            @if (_activeTab == "members" && Can("Identity.Organizations.AssignMembers"))
+                            {
+                                <Button Type="@ButtonType.Primary" Size="@ButtonSize.Small" Icon="@IconType.Outline.UserAdd" OnClick="OpenAddMemberAsync">
+                                    @L.T("identity.organizations.addMember", "添加成员")
+                                </Button>
+                            }
+                            else if (_activeTab == "permissions" && Can("Identity.Organizations.AssignPermissions"))
+                            {
+                                <Button Type="@ButtonType.Primary" Size="@ButtonSize.Small" Icon="@IconType.Outline.Save" Loading="@_savingPermissions" OnClick="SavePermissionsAsync">
+                                    @L.T("identity.organizations.savePermissions", "保存权限")
+                                </Button>
+                            }
+                        }
+                    </Extra>
+                    <Body>
+                        @if (_selectedOrg is null)
+                        {
+                            <Empty Description="@L.T("identity.organizations.selectHint", "请在左侧选择一个组织")" />
+                        }
+                        else
+                        {
+                            <Tabs @bind-ActiveKey="_activeTab" Size="@TabSize.Small">
+                                <TabPane Key="members" Tab="@($"{L.T("identity.organizations.membersTitle", "组织成员")} ({_members.Count})")">
+                                    <Table TItem="OrgMemberVm" DataSource="@_members" Loading="@_loadingMembers" Size="TableSize.Small" HidePagination="true">
+                                        <PropertyColumn Property="c => c.DisplayName" Title="@L.T("identity.organizations.col.member", "成员")" Width="120" />
+                                        <PropertyColumn Property="c => c.Email" Title="@L.T("identity.users.col.email", "邮箱")" />
+                                        <Column TData="string" Title="@L.T("identity.organizations.col.position", "岗位 / 职务")" Width="130">
+                                            @(string.IsNullOrWhiteSpace(context.Position) ? "—" : context.Position)
+                                        </Column>
+                                        <Column TData="bool" Title="@L.T("identity.organizations.col.primary", "主组织")" Width="85">
+                                            @if (context.IsPrimary)
+                                            {
+                                                <Tag Color="@TagColor.Blue">@L.T("identity.organizations.primaryBadge", "主组织")</Tag>
+                                            }
+                                            else
+                                            {
+                                                <Tag>@L.T("identity.organizations.secondaryBadge", "兼任")</Tag>
+                                            }
+                                        </Column>
+                                        <Column TData="DateTime" Title="@L.T("identity.organizations.col.joinedAt", "加入时间")" Width="150">
+                                            @L.FormatTime(context.JoinedAtUtc, "yyyy-MM-dd HH:mm")
+                                        </Column>
+                                        <ActionColumn Title="@L.T("common.actions", "操作")" Width="130">
+                                            @if (Can("Identity.Organizations.AssignMembers"))
+                                            {
+                                                <Space Size="SpaceSize.Small">
+                                                    <SpaceItem>
+                                                        <Button Type="@ButtonType.Link" Size="@ButtonSize.Small" OnClick="@(() => OpenEditMember(context))">
+                                                            @L.T("identity.organizations.action.position", "岗位")
+                                                        </Button>
+                                                    </SpaceItem>
+                                                    <SpaceItem>
+                                                        <Popconfirm Title="@($"{L.T("identity.organizations.action.remove", "移除")} {context.DisplayName}?")"
+                                                                    OkText="@L.T("common.confirm", "确定")" CancelText="@L.T("common.cancel", "取消")"
+                                                                    OnConfirm="@(() => RemoveMemberAsync(context))">
+                                                            <Button Type="@ButtonType.Link" Danger Size="@ButtonSize.Small">@L.T("identity.organizations.action.remove", "移除")</Button>
+                                                        </Popconfirm>
+                                                    </SpaceItem>
+                                                </Space>
+                                            }
+                                        </ActionColumn>
+                                    </Table>
+                                </TabPane>
+                                <TabPane Key="permissions" Tab="@($"{L.T("identity.organizations.permissionsTitle", "组织权限")} ({_orgPermissions.Count})")">
+                                    <Alert Type="@AlertType.Info" ShowIcon="true" Style="margin-bottom: 12px;"
+                                           Message="@L.T("identity.organizations.permissionsHint", "授予组织的权限将自动叠加到该组织所有成员的生效权限中（成员重新登录或令牌刷新后即时生效）。")" />
+                                    @if (_loadingPermissions)
+                                    {
+                                        <div style="padding: 24px; text-align: center;"><Spin /></div>
+                                    }
+                                    else if (_permTree.Count > 0)
+                                    {
+                                        <div class="perm-tree-toolbar">
+                                            <Space Size="SpaceSize.Small">
+                                                <SpaceItem>
+                                                    <Button Size="@ButtonSize.Small" OnClick="@(() => ExpandAllPerms(true))">展开全部</Button>
+                                                </SpaceItem>
+                                                <SpaceItem>
+                                                    <Button Size="@ButtonSize.Small" OnClick="@(() => ExpandAllPerms(false))">折叠全部</Button>
+                                                </SpaceItem>
+                                            </Space>
+                                            @if (Can("Identity.Organizations.AssignPermissions"))
+                                            {
+                                                <Space Size="SpaceSize.Small">
+                                                    <SpaceItem>
+                                                        <Button Size="@ButtonSize.Small" OnClick="@(() => SelectAllPerms(true))">全选</Button>
+                                                    </SpaceItem>
+                                                    <SpaceItem>
+                                                        <Button Size="@ButtonSize.Small" OnClick="@(() => SelectAllPerms(false))">清空</Button>
+                                                    </SpaceItem>
+                                                </Space>
+                                            }
+                                        </div>
+                                        <div class="perm-tree org-perm-tree-fill">
+                                            @foreach (var node in _permTree)
+                                            {
+                                                @RenderPermNode(node)
+                                            }
+                                        </div>
+                                    }
+                                    else if (_permGroups.Length > 0)
+                                    {
+                                        <div class="perm-matrix">
+                                            @foreach (var group in _permGroups)
+                                            {
+                                                <div class="perm-group">
+                                                    <div class="perm-group-head">
+                                                        <span>@group</span>
+                                                        @if (Can("Identity.Organizations.AssignPermissions"))
+                                                        {
+                                                            <Button Size="@ButtonSize.Small" OnClick="() => TogglePermGroup(group)">@L.T("identity.roles.toggleGroup", "全选 / 清空")</Button>
+                                                        }
+                                                    </div>
+                                                    <div class="perm-items">
+                                                        @foreach (var p in GroupPermissions(group))
+                                                        {
+                                                            var key = p.Key;
+                                                            <Checkbox Checked="@_orgPermissions.Contains(key)"
+                                                                      Disabled="@(!Can("Identity.Organizations.AssignPermissions"))"
+                                                                      CheckedChanged="@((bool v) => ToggleOrgPermission(key, v))">
+                                                                <span class="perm-label">
+                                                                    <span>@p.Name</span>
+                                                                    <span class="perm-key">@p.Key</span>
+                                                                </span>
+                                                            </Checkbox>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <Empty Description="@L.T("identity.organizations.emptyPermissions", "暂无可分配的权限点")" />
+                                    }
+                                </TabPane>
+                            </Tabs>
+                        }
+                    </Body>
+                </Card>
+            </AntDesign.Col>
+        </Row>
+    </ChildContent>
+</PageContainer>
+
+@* 新增 / 编辑组织弹窗 *@
+<Modal Title="@(_editingOrgId is null ? L.T("identity.organizations.createOrg", "新增组织") : L.T("identity.organizations.editOrg", "编辑组织"))"
+       Visible="@_orgModalOpen"
+       ConfirmLoading="@_saving"
+       OnOk="SaveOrgAsync"
+       OnCancel="@(() => _orgModalOpen = false)">
+    <Form Model="@_orgForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("identity.organizations.parent", "上级组织")">
+            <Select TItem="Guid?" TItemValue="Guid?" AllowClear Placeholder="@L.T("identity.organizations.parentPlaceholder", "无（作为根组织）")" @bind-Value="_orgForm.ParentId">
+                <SelectOptions>
+                    @foreach (var o in _orgs.Where(x => x.Id != _editingOrgId))
+                    {
+                        <SelectOption TItem="Guid?" TItemValue="Guid?" Value="@((Guid?)o.Id)" Label="@($"{o.Name} ({o.Code})")" />
+                    }
+                </SelectOptions>
+            </Select>
+        </FormItem>
+        <FormItem Label="@L.T("identity.organizations.code", "组织编码")" Required>
+            <Input @bind-Value="_orgForm.Code" Disabled="@(_editingOrgId is not null)" Placeholder="RD-FE" />
+        </FormItem>
+        <FormItem Label="@L.T("identity.organizations.name", "组织名称")" Required>
+            <Input @bind-Value="_orgForm.Name" />
+        </FormItem>
+        <FormItem Label="@L.T("common.description", "简介")">
+            <TextArea @bind-Value="_orgForm.Description" Rows="2" />
+        </FormItem>
+        <FormItem Label="@L.T("common.order", "排序")">
+            <AntDesign.InputNumber @bind-Value="_orgForm.SortOrder" Style="width: 100%;" />
+        </FormItem>
+    </Form>
+</Modal>
+
+@* 添加 / 编辑成员岗位与主组织弹窗 *@
+<Modal Title="@(_editingMember ? L.T("identity.organizations.editMember", "编辑成员岗位与主组织") : L.T("identity.organizations.addMember", "添加成员"))"
+       Visible="@_memberModalOpen"
+       ConfirmLoading="@_saving"
+       OnOk="SaveMemberAsync"
+       OnCancel="@(() => _memberModalOpen = false)">
+    <Form Model="@_memberForm" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("identity.organizations.selectUser", "选择用户")" Required>
+            <Select TItem="Guid?" TItemValue="Guid?" Disabled="@_editingMember" Placeholder="@L.T("identity.organizations.selectUser", "选择用户")" @bind-Value="_memberForm.UserId">
+                <SelectOptions>
+                    @foreach (var u in _userLookup)
+                    {
+                        <SelectOption TItem="Guid?" TItemValue="Guid?" Value="@((Guid?)u.Id)" Label="@($"{u.DisplayName} ({u.Email})")" />
+                    }
+                </SelectOptions>
+            </Select>
+        </FormItem>
+        <FormItem Label="@L.T("identity.organizations.col.position", "岗位 / 职务")">
+            <Input @bind-Value="_memberForm.Position" />
+        </FormItem>
+        <FormItem Label="@L.T("identity.organizations.setPrimary", "设为主组织")">
+            <Switch @bind-Checked="_memberForm.IsPrimary" />
+            <span style="margin-left: 8px; font-size: 12px; color: rgba(0,0,0,.45);">@L.T("identity.organizations.setPrimaryHint", "开启后将自动取消该用户在其他组织的主组织标记")</span>
+        </FormItem>
+    </Form>
+</Modal>
+

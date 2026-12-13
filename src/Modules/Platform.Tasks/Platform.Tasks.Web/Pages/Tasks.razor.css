@@ -1,0 +1,130 @@
+/* Tasks.razor —— 定时任务页局部样式 */
+
+.task-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.task-name {
+    font-weight: 600;
+}
+
+.task-job {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.cron-code {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    background: #f5f5f5;
+    border: 1px solid #d9d9d9;
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: #1677ff;
+}
+
+.run-message {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: inline-block;
+    max-width: 360px;
+    vertical-align: bottom;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-label {
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.task-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.task-desc-icon {
+    color: rgba(0, 0, 0, 0.35);
+    font-size: 12px;
+    cursor: help;
+}
+
+.task-policy-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.cron-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.cron-preview-box {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    background: #f6ffed;
+    border: 1px solid #b7eb8f;
+    color: rgba(0, 0, 0, 0.75);
+}
+
+.cron-preview-box.is-error {
+    background: #fff2f0;
+    border-color: #ffccc7;
+    color: #cf1322;
+}
+
+.cron-preview-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.cron-preview-time {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    background: #ffffff;
+    border: 1px solid #d9f7be;
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: #389e0d;
+}
+
+.task-job-hint {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.55);
+    background: #fafafa;
+    border: 1px solid #f0f0f0;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+.task-policy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    align-items: end;
+}
+
+.webhook-url-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}

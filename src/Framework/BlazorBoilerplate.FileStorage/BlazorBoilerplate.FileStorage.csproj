@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>BlazorBoilerplate 平台文件存储层：IFileStore 的本地磁盘与 S3 实现、按 FileRef.Provider 路由。宿主静态引用，经桥接单例供各模块使用。</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+</Project>

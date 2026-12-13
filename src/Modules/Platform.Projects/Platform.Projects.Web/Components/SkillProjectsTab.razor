@@ -1,0 +1,125 @@
+@namespace Platform.Projects.Web.Components
+@inject IHttpClientFactory HttpClientFactory
+
+<div class="tab-toolbar">
+    <div class="tab-toolbar-main">
+        <span class="tab-toolbar-title">SkillHub 技能</span>
+        <span class="tab-toolbar-badge">@FormatCount(_total)</span>
+        <span class="tab-toolbar-sub">第 @_page 页 · 按评分排序</span>
+    </div>
+    <div class="tab-toolbar-actions">
+        <a class="skill-refresh-link" @onclick="@(() => LoadAsync(true))">刷新</a>
+        @if (_downloaded.Count > 0)
+        {
+            <span class="tab-toolbar-sub">已下载 @_downloaded.Count 个</span>
+        }
+    </div>
+</div>
+
+@if (_loading)
+{
+    <Row Gutter="(16, 16)" Class="account-card-grid">
+        @for (var i = 0; i < 6; i++)
+        {
+            <AntDesign.Col Xs="24" Sm="12" Lg="8">
+                <div class="skeleton-card">
+                    <div class="skeleton-row">
+                        <div class="sk sk-circle"></div>
+                        <div class="sk sk-line" style="width: 60%;"></div>
+                    </div>
+                    <div class="sk sk-line"></div>
+                    <div class="sk sk-line" style="width: 85%;"></div>
+                    <div class="sk sk-line" style="width: 40%;"></div>
+                </div>
+            </AntDesign.Col>
+        }
+    </Row>
+}
+else if (_skills.Count == 0)
+{
+    <div class="empty-state">
+        <div class="empty-icon"><Icon Type="thunderbolt" Theme="@IconThemeType.Outline" /></div>
+        <div class="empty-title">暂时没有获取到技能</div>
+        <div class="empty-sub">SkillHub 服务暂不可用，请稍后点击「刷新」重试。</div>
+    </div>
+}
+else
+{
+    <Row Gutter="(16, 16)" Class="account-card-grid">
+        @foreach (var skill in _skills)
+        {
+            <AntDesign.Col Xs="24" Sm="12" Lg="8">
+                @* 卡片分两层：内容区超链接跳主页；操作区（下载）独立在链接外，避免点击劫持导航 *@
+                <Card Hoverable Size="@CardSize.Small" Class="media-card">
+                    <a class="media-card-link" href="@skill.Url" target="_blank" rel="noopener">
+                        <div class="media-card-head">
+                            <div class="media-card-icon">
+                                @if (!string.IsNullOrWhiteSpace(skill.IconUrl))
+                                {
+                                    <img src="@skill.IconUrl" alt="@skill.Name" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <Icon Type="thunderbolt" Theme="@IconThemeType.Outline" />
+                                }
+                            </div>
+                            <div class="media-card-title">@skill.Name</div>
+                        </div>
+                        <div class="media-card-desc">@(string.IsNullOrWhiteSpace(skill.Description) ? "查看详情请打开技能主页。" : skill.Description)</div>
+                    </a>
+                    <div class="media-card-foot">
+                        <span class="media-card-tags">
+                            @if (!string.IsNullOrWhiteSpace(skill.Category))
+                            {
+                                <span class="meta-item">@skill.Category</span>
+                                <span class="meta-dot">·</span>
+                            }
+                            <span class="meta-item">★ @skill.Stars</span>
+                            <span class="meta-dot">·</span>
+                            <span class="meta-item">下载 @FormatCount(skill.Downloads)</span>
+                        </span>
+                        @if (_downloaded.Contains(skill.Slug))
+                        {
+                            <Tag Color="@TagColor.Green" Style="flex-shrink:0;">已下载</Tag>
+                            @* 已下载过的技能：服务端项目库留有 zip，可随时再次取包 *@
+                            <span class="skill-download-btn @(_saving.Contains(skill.Slug) ? "is-saving" : "")"
+                                  @onclick="@(async () => await SaveAgainAsync(skill))">
+                                @(_saving.Contains(skill.Slug) ? "取包中…" : "再次保存")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="skill-download-btn @(_saving.Contains(skill.Slug) ? "is-saving" : "")"
+                                  @onclick="@(async () => await DownloadAsync(skill))">
+                                @(_saving.Contains(skill.Slug) ? "保存中…" : "下载")
+                            </span>
+                        }
+                    </div>
+                </Card>
+            </AntDesign.Col>
+        }
+    </Row>
+
+    <div class="tab-pagination">
+        @if (TotalPages > 1)
+        {
+            <span class="pager-btn @(_page <= 1 || _loading ? "is-disabled" : "")"
+                  @onclick="@(async () => await GoToAsync(_page - 1))">‹</span>
+            @foreach (var p in VisiblePages)
+            {
+                if (p == 0)
+                {
+                    <span class="pager-ellipsis">…</span>
+                }
+                else
+                {
+                    <span class="pager-btn @(p == _page ? "is-active" : "")"
+                          @onclick="@(async () => await GoToAsync(p))">@p</span>
+                }
+            }
+            <span class="pager-btn @(_page >= TotalPages || _loading ? "is-disabled" : "")"
+                  @onclick="@(async () => await GoToAsync(_page + 1))">›</span>
+            <span class="pager-info">@_page / @TotalPages</span>
+        }
+    </div>
+}

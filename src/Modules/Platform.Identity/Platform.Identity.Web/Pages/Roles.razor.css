@@ -1,0 +1,78 @@
+/* Roles.razor —— 页面私有样式（工具栏 / 角色名 / 权限矩阵）。 */
+
+.roles-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 12px;
+}
+
+.sf-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sf-label {
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.role-name {
+    font-weight: 600;
+    font-size: 13.5px;
+}
+
+.perm-matrix-title {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.perm-matrix {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #f0f0f0;
+    border-radius: 8px;
+    overflow: hidden;
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.perm-group + .perm-group {
+    border-top: 1px solid #f0f0f0;
+}
+
+.perm-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #fafafa;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.perm-items {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+    padding: 12px 14px;
+}
+
+.perm-label {
+    display: inline-flex;
+    flex-direction: column;
+    line-height: 1.3;
+}
+
+.perm-key {
+    font-size: 11.5px;
+    color: rgba(0, 0, 0, 0.45);
+}

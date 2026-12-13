@@ -1,0 +1,30 @@
+@inject IConfiguration Config
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <title>轻搭平台</title>
+    <link href="_content/AntDesign/css/ant-design-blazor.css" rel="stylesheet" />
+    <link href="_content/AntDesign.ProLayout/css/ant-design-pro-layout-blazor.css" rel="stylesheet" />
+    <link rel="stylesheet" href="BlazorBoilerplate.Host.Web.styles.css" />
+    <link rel="stylesheet" href="BlazorBoilerplate.Host.Web.Client.styles.css" />
+    <link href="css/site.css" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+    <ImportMap />
+    <HeadOutlet />
+</head>
+
+<body>
+    <BlazorBoilerplate.Host.Web.Client.ClientRoutes @rendermode="EffectiveRenderMode" />
+    <script src="_content/AntDesign/js/ant-design-blazor.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/signalr.min.js"></script>
+    <script src="js/notificationHub.js"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+

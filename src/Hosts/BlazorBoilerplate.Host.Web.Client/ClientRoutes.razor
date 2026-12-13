@@ -1,0 +1,31 @@
+@namespace BlazorBoilerplate.Host.Web.Client
+@implements IDisposable
+@using BlazorBoilerplate.Abstractions
+@inject IModuleFrontendControl Frontend
+@inject NavigationManager Nav
+@inject ILocalizationService L
+
+<Router AppAssembly="typeof(ClientRoutes).Assembly"
+        AdditionalAssemblies="Frontend.Assemblies">
+    <Found Context="routeData">
+        <CascadingValue Value="routeData">
+            <RouteView RouteData="routeData" DefaultLayout="typeof(AdminLayout)" />
+        </CascadingValue>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>@L.T("common.notFound.title", "页面未找到")</PageTitle>
+        <LayoutView Layout="typeof(AdminLayout)">
+            <Result Status="ResultStatus.Http404"
+                    Title="404"
+                    SubTitle="@L.T("common.notFound.subtitle", "抱歉，您访问的页面不存在。")">
+                <Extra>
+                    <Button Type="@ButtonType.Primary" OnClick="@(() => Nav.NavigateTo("/"))">@L.T("common.notFound.backHome", "返回仪表盘")</Button>
+                </Extra>
+            </Result>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+<AntContainer />
+

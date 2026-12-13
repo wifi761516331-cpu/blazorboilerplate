@@ -1,0 +1,29 @@
+@using BlazorBoilerplate.Abstractions
+@implements IDisposable
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+@inject IMessageService MessageService
+@inject ILocalizationService L
+
+<NoticeIcon ClearText="@L.T("notifications.clear", "清空")"
+            ViewMoreText="@L.T("notifications.viewMore", "查看更多")"
+            Count="_count"
+            OnClear="HandleClear"
+            OnViewMore="HandleViewMore">
+    <NoticeList TabKey="notification"
+                Title="@L.T("notifications.tab.notice", "通知")"
+                EmptyText="@L.T("notifications.empty.notice", "你已查看所有通知")"
+                ShowViewMore
+                Data="_notifications" />
+    <NoticeList TabKey="message"
+                Title="@L.T("notifications.tab.message", "消息")"
+                EmptyText="@L.T("notifications.empty.message", "您已读完所有消息")"
+                ShowViewMore
+                Data="_messages" />
+    <NoticeList TabKey="event"
+                Title="@L.T("notifications.tab.todo", "待办")"
+                EmptyText="@L.T("notifications.empty.todo", "你已完成所有待办")"
+                ShowViewMore
+                Data="_events" />
+</NoticeIcon>
+

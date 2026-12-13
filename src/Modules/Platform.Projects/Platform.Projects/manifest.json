@@ -1,0 +1,19 @@
+{
+  "id": "projects",
+  "name": "Platform.Projects",
+  "displayName": "技能项目",
+  "description": "从 skillhub.cn 按评分获取 AI 技能，作为个人中心项目卡片插件。",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Projects.dll",
+  "entryType": "Platform.Projects.PlatformProjectsModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 72,
+  "isEssential": false,
+  "permissions": [
+    { "key": "projects.Read", "name": "查看技能项目" },
+    { "key": "projects.Download", "name": "下载技能到项目库" }
+  ],
+  "frontendAssembly": "Platform.Projects.Web"
+}

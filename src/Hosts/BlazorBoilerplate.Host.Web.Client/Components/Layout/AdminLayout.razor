@@ -1,0 +1,55 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Layout
+@inherits LayoutComponentBase
+@using BlazorBoilerplate.Abstractions
+@using BlazorBoilerplate.Host.Web.Client.Components.GlobalHeader
+@using BlazorBoilerplate.Host.Web.Client.Components.Slots
+
+@* 各模块自治样式：模块经 layout.styles 插槽贡献 <link>，随模块装卸自动加载/移除 *@
+<Slot Name="@KnownSlots.LayoutStyles" PreviewDisabled="true" />
+
+<AntDesign.ProLayout.BasicLayout
+    Logo="@("assets/logo.svg")"
+    Title="@ResolvedSiteTitle"
+    NavTheme="@ResolvedNavTheme"
+    Layout="@ResolvedLayout"
+    ContentWidth="@ThemeService.Current.ContentWidth"
+    FixedHeader="@ThemeService.Current.FixedHeader"
+    FixSiderbar="@ThemeService.Current.FixSiderbar"
+    SplitMenus="@ThemeService.Current.SplitMenus"
+    MenuData="_menuData"
+    MenuAccordion
+    @bind-Collapsed="_collapsed">
+    <HeaderContentRender>
+        <Space Size="@("24")">
+            <SpaceItem>
+                <Icon Class="action" Type="@(_collapsed ? "menu-unfold" : "menu-fold")" OnClick="Toggle" />
+            </SpaceItem>
+            <SpaceItem>
+                <Icon Class="action" Type="reload" Theme="@IconThemeType.Outline" OnClick="Reload" />
+            </SpaceItem>
+            @if (HasSlot(KnownSlots.LayoutTopbarStart))
+            {
+                <SpaceItem>
+                    <Slot Name="@KnownSlots.LayoutTopbarStart" />
+                </SpaceItem>
+            }
+        </Space>
+    </HeaderContentRender>
+    <RightContentRender>
+        <RightContent />
+    </RightContentRender>
+    <ChildContent>
+        <ReuseTabs></ReuseTabs>
+    </ChildContent>
+    <FooterRender>
+        <div style="text-align: center;">
+            <Slot Name="@KnownSlots.LayoutFooterBefore" />
+        </div>
+        <FooterView Copyright="@ResolvedCopyright" Links="@ResolvedLinks"></FooterView>
+        <div style="text-align: center;">
+            <Slot Name="@KnownSlots.LayoutFooterAfter" />
+        </div>
+    </FooterRender>
+</AntDesign.ProLayout.BasicLayout>
+
+<ThemeSettingDrawer />

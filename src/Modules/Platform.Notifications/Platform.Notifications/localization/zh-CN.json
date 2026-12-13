@@ -1,0 +1,16 @@
+{
+    "notifications.title":  "通知消息",
+    "notifications.subtitle":  "查看站内通知、系统公告与消息已读状态，支持发送广播通知。",
+    "notifications.send":  "发送通知",
+    "notifications.markAllRead":  "全部已读",
+    "notifications.markRead":  "标为已读",
+    "notifications.clear":  "清空",
+    "notifications.cleared":  "已清空通知",
+    "notifications.viewMore":  "查看更多",
+    "notifications.tab.notice":  "通知",
+    "notifications.tab.message":  "消息",
+    "notifications.tab.todo":  "待办",
+    "notifications.empty.notice":  "你已查看所有通知",
+    "notifications.empty.message":  "您已读完所有消息",
+    "notifications.empty.todo":  "你已完成所有待办"
+}

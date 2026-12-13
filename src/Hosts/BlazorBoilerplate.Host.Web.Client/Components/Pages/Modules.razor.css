@@ -1,0 +1,181 @@
+/* 模块管理 —— Smartstore 插件卡片复刻（scoped）
+   注意：BitIcon 等子组件不带父页 scope 标记，需用 ::deep。 */
+
+/* ---------- 分组与网格 ---------- */
+.module-list {
+    display: block;
+}
+
+::deep .module-group-header {
+    color: var(--sf-text-muted);
+    font-size: 1.125rem;
+    font-weight: 500;
+    margin: 1.75rem 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+::deep .module-group-header:first-child {
+    margin-top: 0;
+}
+
+.group-count {
+    font-size: 0.75rem;
+    background: #edf0f5;
+    color: var(--sf-text-muted);
+    border-radius: 999px;
+    padding: 1px 9px;
+}
+
+::deep .module-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 20px;
+}
+
+/* ---------- 卡片 ---------- */
+::deep .module-item {
+    background: var(--sf-card-bg);
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius);
+    box-shadow: 0 1px 2px rgba(43, 52, 68, .05);
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 150ms ease, border-color 150ms ease;
+}
+
+::deep .module-item:hover {
+    border-color: #c9d3e0;
+    box-shadow: 0 4px 12px rgba(24, 80, 159, .10);
+}
+
+::deep .module-item.inactive {
+    background: #f8f9fa;
+}
+
+::deep .module-item > .card-body,
+::deep .module-item > .card-footer {
+    display: flex;
+    gap: 1rem;
+}
+
+/* ---------- 主体 ---------- */
+::deep .card-body {
+    padding: 1rem 1.25rem;
+    flex: 1;
+}
+
+/* 图标列：64px 宽，48px 图标（Smartstore .module-icon） */
+::deep .module-icon {
+    display: flex;
+    flex: 0 0 64px;
+    width: 64px;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+::deep .module-icon .sf-icon {
+    font-size: 48px;
+    line-height: 1;
+    color: var(--sf-indigo);
+}
+
+::deep .module-item.inactive .module-icon .sf-icon {
+    opacity: .5;
+}
+
+::deep .module-data {
+    display: flex;
+    flex-flow: column;
+    flex-grow: 1;
+    gap: .5rem;
+    overflow: hidden;
+    min-width: 0;
+}
+
+::deep .module-name {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--sf-text);
+}
+
+::deep .module-error {
+    font-size: .8125rem;
+    color: var(--sf-danger);
+    word-break: break-all;
+}
+
+::deep .module-info {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 2px 20px;
+    margin-top: .25rem;
+}
+
+::deep .module-info > .attr-name {
+    font-weight: 600;
+    color: var(--sf-text);
+    font-size: .8125rem;
+    white-space: nowrap;
+}
+
+::deep .module-info > .attr-value {
+    color: var(--sf-text-muted);
+    font-size: .8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+::deep .module-info .attr-value code {
+    font-size: .75rem;
+    background: transparent;
+    padding: 0;
+}
+
+/* ---------- 页脚 ---------- */
+::deep .card-footer {
+    padding: .65rem 1.25rem;
+    border-top: 1px solid var(--sf-border);
+    align-items: center;
+}
+
+.module-signal {
+    border-radius: 50%;
+    width: 12px;
+    height: 12px;
+    background: #d5dbe4;
+    flex: 0 0 auto;
+}
+
+.module-signal.on {
+    background: #f0ad4e; /* Smartstore：已安装为黄色信号灯 */
+}
+
+::deep .module-commands {
+    display: flex;
+    gap: 6px;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* 搜索框图标 */
+::deep .sf-search-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+::deep .sf-search-icon {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--sf-text-muted);
+    pointer-events: none;
+    font-size: 16px;
+}
+
+::deep .sf-search {
+    padding-right: 32px;
+}

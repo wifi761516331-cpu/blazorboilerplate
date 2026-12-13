@@ -1,0 +1,27 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.DashboardWidgets
+@implements IDisposable
+@using Microsoft.AspNetCore.Components.Authorization
+@using BlazorBoilerplate.Abstractions
+@using BlazorBoilerplate.Host.Web.Client.Services
+@inject ModulesApiClient ModulesApi
+@inject AuthenticationStateProvider AuthState
+@inject IModuleFrontendControl Frontend
+@inject ILocalizationService L
+
+<Card Title="@L.T("dashboard.runtimeStatus", "运行状态")" Loading="@_loading" Style="height: 100%;">
+    <Descriptions Size="@DescriptionsSize.Small" Column="1">
+        <DescriptionsItem Title="@L.T("dashboard.frameworkVersion", "框架版本")">.NET 10 / Ant Design Pro</DescriptionsItem>
+        <DescriptionsItem Title="@L.T("demo.meta.runtime", "运行模式")">
+            <Tag Color="@(OperatingSystem.IsBrowser() ? TagColor.Green : TagColor.Blue)">
+                @(OperatingSystem.IsBrowser() ? "WASM" : "Server")
+            </Tag>
+        </DescriptionsItem>
+        <DescriptionsItem Title="@L.T("modules.kpi.total", "模块总数")">@_moduleCount</DescriptionsItem>
+        <DescriptionsItem Title="@L.T("dashboard.activeModules", "活跃模块")">
+            <Badge Status="BadgeStatus.Success" Text="@($"{_loadedCount} {L.T("modules.kpi.running", "运行中")}")" />
+        </DescriptionsItem>
+        <DescriptionsItem Title="@L.T("dashboard.currentAccount", "当前账号")">@(_displayName ?? L.T("common.admin", "管理员"))</DescriptionsItem>
+        <DescriptionsItem Title="@L.T("demo.meta.timezone", "当前时区")">@L.TimeZone.Id</DescriptionsItem>
+    </Descriptions>
+</Card>
+

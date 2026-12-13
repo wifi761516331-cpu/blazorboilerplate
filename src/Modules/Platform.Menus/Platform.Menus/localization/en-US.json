@@ -1,0 +1,12 @@
+{
+    "menus.title":  "Menus",
+    "menus.subtitle":  "Manage navigation menus, sidebar hierarchy, and button-level RBAC permission nodes.",
+    "menus.create":  "New Menu",
+    "menus.sidebar":  "Admin Sidebar",
+    "menus.col.systemName":  "System Name",
+    "menus.col.template":  "Template",
+    "menus.col.published":  "Published",
+    "menus.edit.title":  "Edit Menu Items",
+    "menus.edit.addItem":  "Add Menu Item",
+    "menus.edit.back":  "Back to Menus"
+}

@@ -1,0 +1,194 @@
+/* ===== 文件管理模块：卡片网格 + 内嵌上传卡片 ===== */
+.file-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-auto-rows: 224px;
+  gap: 16px;
+}
+
+.file-card-grid > .ant-spin-nested-loading,
+.file-card-grid > .ant-spin-nested-loading > .ant-spin-container {
+  height: 100%;
+}
+
+.file-upload-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 224px;
+  box-sizing: border-box;
+  padding: 20px 16px;
+  border: 1.5px dashed #d9d9d9;
+  border-radius: 8px;
+  background: #fafafa;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.file-upload-card:hover {
+  border-color: #1677ff;
+  background: #f0f5ff;
+}
+
+.file-upload-icon {
+  font-size: 36px;
+  color: #1677ff;
+}
+
+.file-upload-title {
+  font-weight: 500;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.88);
+}
+
+.file-upload-hint {
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.file-card {
+  display: flex;
+  flex-direction: column;
+  height: 224px;
+  box-sizing: border-box;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.file-card:hover {
+  border-color: #d6e4ff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.file-card-cover {
+  position: relative;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fa;
+  border-bottom: 1px solid #f0f0f0;
+  overflow: hidden;
+}
+
+.file-card-cover.previewable {
+  cursor: pointer;
+}
+
+.file-card-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.file-card:hover .file-card-thumb {
+  transform: scale(1.04);
+}
+
+.file-preview-image-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fafafa;
+  border-radius: 6px;
+  padding: 12px;
+  max-height: 70vh;
+  overflow: auto;
+}
+
+.file-preview-image {
+  max-width: 100%;
+  max-height: 66vh;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.file-preview-iframe {
+  width: 100%;
+  height: 70vh;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+}
+
+.file-preview-video {
+  width: 100%;
+  max-height: 70vh;
+  border-radius: 6px;
+  background: #000;
+}
+
+.file-preview-text {
+  max-height: 70vh;
+  overflow: auto;
+  padding: 14px 16px;
+  margin: 0;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.file-card-ext {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.55);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #e8e8e8;
+}
+
+.file-card-body {
+  padding: 10px 12px 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.file-card-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.88);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.file-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.file-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 4px 8px;
+  border-top: 1px solid #f0f0f0;
+  background: #fafafa;
+}
+
+.file-card-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 20px;
+}

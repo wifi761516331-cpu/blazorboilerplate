@@ -1,0 +1,110 @@
+{
+  "id": "identity",
+  "name": "Platform.Identity",
+  "displayName": "用户与权限",
+  "version": "1.0.0",
+  "publisher": "BlazorBoilerplate",
+  "entryAssembly": "Platform.Identity.dll",
+  "entryType": "Platform.Identity.PlatformIdentityModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 20,
+  "isEssential": true,
+  "permissions": [
+    {
+      "key": "Identity.Users.Read",
+      "name": "查看用户"
+    },
+    {
+      "key": "Identity.Users.Create",
+      "name": "创建用户"
+    },
+    {
+      "key": "Identity.Users.Update",
+      "name": "编辑用户"
+    },
+    {
+      "key": "Identity.Users.Delete",
+      "name": "删除用户"
+    },
+    {
+      "key": "Identity.Roles.Read",
+      "name": "查看角色"
+    },
+    {
+      "key": "Identity.Roles.Create",
+      "name": "创建角色"
+    },
+    {
+      "key": "Identity.Roles.Update",
+      "name": "编辑角色"
+    },
+    {
+      "key": "Identity.Roles.Delete",
+      "name": "删除角色"
+    },
+    {
+      "key": "Identity.Organizations.Read",
+      "name": "查看组织"
+    },
+    {
+      "key": "Identity.Organizations.Create",
+      "name": "创建组织"
+    },
+    {
+      "key": "Identity.Organizations.Update",
+      "name": "编辑组织"
+    },
+    {
+      "key": "Identity.Organizations.Delete",
+      "name": "删除组织"
+    },
+    {
+      "key": "Identity.Organizations.AssignMembers",
+      "name": "管理成员"
+    },
+    {
+      "key": "Identity.Organizations.AssignPermissions",
+      "name": "分配组织权限"
+    }
+  ],
+  "frontendAssembly": "Platform.Identity.Web",
+  "menu": [
+    {
+      "systemName": "users",
+      "title": "用户管理",
+      "path": "/users",
+      "icon": "users",
+      "permission": "Identity.Users.Read",
+      "group": "权限管理",
+      "displayOrder": 0
+    },
+    {
+      "systemName": "roles",
+      "title": "角色管理",
+      "path": "/roles",
+      "icon": "shield",
+      "permission": "Identity.Roles.Read",
+      "group": "权限管理",
+      "displayOrder": 1
+    },
+    {
+      "systemName": "organizations",
+      "title": "组织机构",
+      "path": "/organizations",
+      "icon": "cluster",
+      "permission": "Identity.Organizations.Read",
+      "group": "权限管理",
+      "displayOrder": 2
+    }
+  ],
+  "settings": [
+    {
+      "key": "identity.passwordMinLength",
+      "label": "密码最小长度",
+      "description": "创建用户、重置密码与修改个人密码时要求的最少字符数（4-64，热生效）。",
+      "type": "int",
+      "defaultValue": "6"
+    }
+  ]
+}

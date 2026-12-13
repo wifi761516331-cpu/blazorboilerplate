@@ -1,0 +1,32 @@
+/* ActivityLogs.razor —— 审计日志页（复用全局 sf-card / sf-toolbar / sf-badge 范式类） */
+
+.entity-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.entity-type {
+    font-weight: 600;
+    color: var(--sf-text, #0f172a);
+}
+
+.entity-id {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    color: var(--sf-text-muted, #64748b);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 90px;
+}
+
+.detail-cell {
+    display: inline-block;
+    max-width: 420px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}

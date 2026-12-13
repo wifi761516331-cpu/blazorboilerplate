@@ -1,0 +1,35 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Pages.Account.Settings
+@implements IDisposable
+@using System.Net.Http.Json
+@using System.Text.Json
+@using BlazorBoilerplate.Abstractions
+@inject IHttpClientFactory HttpClientFactory
+@inject IMessageService Message
+@inject ILocalizationService L
+
+<Spin Spinning="@_loading">
+    <AntList TItem="BindingProviderVm"
+             ItemLayout="ListItemLayout.Horizontal"
+             DataSource="@Providers">
+        <ListItem Actions="@ActionsFor(context)">
+            <ListItemMeta Title="@context.Title" Description="@GetDescription(context)">
+                <AvatarTemplate>
+                    <Icon Type="@context.Icon" Theme="@IconThemeType.Outline" Style="@($"font-size: 32px; color: {context.Color};")" />
+                </AvatarTemplate>
+            </ListItemMeta>
+        </ListItem>
+    </AntList>
+</Spin>
+
+<Modal Title="@($"{L.T("account.settings.bind.action", "绑定")} {_bindingTarget?.Title}")"
+       Visible="@(_bindingTarget is not null)"
+       ConfirmLoading="@_saving"
+       OnOk="ConfirmBindAsync"
+       OnCancel="@(() => _bindingTarget = null)">
+    <Form Model="@_bindModel" Layout="@FormLayout.Vertical">
+        <FormItem Label="@L.T("account.settings.bind.accountLabel", "外部账号标识 / 用户名")" Required>
+            <Input @bind-Value="_bindModel.AccountName" />
+        </FormItem>
+    </Form>
+</Modal>
+

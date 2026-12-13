@@ -1,0 +1,9 @@
+{
+    "files.title":  "文件管理",
+    "files.subtitle":  "统一管理上传文件、附件元数据、预览下载与存储空间。",
+    "files.upload":  "上传文件",
+    "files.col.fileName":  "文件名",
+    "files.col.size":  "大小",
+    "files.col.contentType":  "类型",
+    "files.download":  "下载"
+}

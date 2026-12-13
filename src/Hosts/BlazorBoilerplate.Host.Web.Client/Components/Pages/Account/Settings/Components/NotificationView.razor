@@ -1,0 +1,19 @@
+@namespace BlazorBoilerplate.Host.Web.Client.Components.Pages.Account.Settings
+@implements IDisposable
+@using System.Net.Http.Json
+@using System.Text.Json
+@using BlazorBoilerplate.Abstractions
+@inject IHttpClientFactory HttpClientFactory
+@inject IMessageService Message
+@inject ILocalizationService L
+
+<Spin Spinning="@_loading">
+    <AntList TItem="NotifyItem"
+             ItemLayout="ListItemLayout.Horizontal"
+             DataSource="@Items">
+        <ListItem Actions="@ActionsFor(context)">
+            <ListItemMeta Title="@context.Title" Description="@context.Description" />
+        </ListItem>
+    </AntList>
+</Spin>
+
