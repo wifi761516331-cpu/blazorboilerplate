@@ -1,22 +1,121 @@
 <Solution>
-  <Project Path="src/Framework/BlazorBoilerplate.Abstractions/BlazorBoilerplate.Abstractions.csproj" />
-  <Project Path="src/Framework/BlazorBoilerplate.ModuleRuntime/BlazorBoilerplate.ModuleRuntime.csproj" />
-  <Project Path="src/Hosts/BlazorBoilerplate.Host.Api/BlazorBoilerplate.Host.Api.csproj" />
-  <Project Path="src/Hosts/BlazorBoilerplate.Host.Web/BlazorBoilerplate.Host.Web.csproj" />
-  <Project Path="src/Modules/Sample.Hello/Sample.Hello.csproj" />
-  <Project Path="src/Modules/Platform.Articles/Platform.Articles/Platform.Articles.csproj" />
-  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Domain/Platform.Articles.Domain.csproj" />
-  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Application/Platform.Articles.Application.csproj" />
-  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Infrastructure/Platform.Articles.Infrastructure.csproj" />
-  <Project Path="src/Modules/Platform.Articles/Platform.Articles.Web/Platform.Articles.Web.csproj" />
-  <Project Path="src/Modules/Platform.Apps/Platform.Apps/Platform.Apps.csproj" />
-  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Domain/Platform.Apps.Domain.csproj" />
-  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Application/Platform.Apps.Application.csproj" />
-  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Infrastructure/Platform.Apps.Infrastructure.csproj" />
-  <Project Path="src/Modules/Platform.Apps/Platform.Apps.Web/Platform.Apps.Web.csproj" />
-  <Project Path="src/Modules/Platform.Projects/Platform.Projects/Platform.Projects.csproj" />
-  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Domain/Platform.Projects.Domain.csproj" />
-  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Application/Platform.Projects.Application.csproj" />
-  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Infrastructure/Platform.Projects.Infrastructure.csproj" />
-  <Project Path="src/Modules/Platform.Projects/Platform.Projects.Web/Platform.Projects.Web.csproj" />
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Framework/">
+    <Project Path="src/Framework/BlazorBoilerplate.Abstractions/BlazorBoilerplate.Abstractions.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.Cqrs/BlazorBoilerplate.Cqrs.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.FileStorage/BlazorBoilerplate.FileStorage.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.ModuleRuntime/BlazorBoilerplate.ModuleRuntime.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.Persistence/BlazorBoilerplate.Persistence.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.Realtime/BlazorBoilerplate.Realtime.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.Scheduling/BlazorBoilerplate.Scheduling.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.UI.Abstractions/BlazorBoilerplate.UI.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/src/Host/">
+    <Project Path="src/Hosts/BlazorBoilerplate.Host.Api/BlazorBoilerplate.Host.Api.csproj" />
+    <Project Path="src/Hosts/BlazorBoilerplate.Host.Web.Client/BlazorBoilerplate.Host.Web.Client.csproj" />
+    <Project Path="src/Hosts/BlazorBoilerplate.Host.Web/BlazorBoilerplate.Host.Web.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Module.Demo/">
+    <Project Path="src/Modules/Module.Demo/Module.Demo.Application/Module.Demo.Application.csproj" />
+    <Project Path="src/Modules/Module.Demo/Module.Demo.Domain/Module.Demo.Domain.csproj" />
+    <Project Path="src/Modules/Module.Demo/Module.Demo.Infrastructure/Module.Demo.Infrastructure.csproj" />
+    <Project Path="src/Modules/Module.Demo/Module.Demo.Web/Module.Demo.Web.csproj" />
+    <Project Path="src/Modules/Module.Demo/Module.Demo/Module.Demo.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/" />
+  <Folder Name="/src/Modules/Platform/Apps/">
+    <Project Path="src/Modules/Platform.Apps/Platform.Apps.Application/Platform.Apps.Application.csproj" />
+    <Project Path="src/Modules/Platform.Apps/Platform.Apps.Domain/Platform.Apps.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Apps/Platform.Apps.Infrastructure/Platform.Apps.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Apps/Platform.Apps.Web/Platform.Apps.Web.csproj" />
+    <Project Path="src/Modules/Platform.Apps/Platform.Apps/Platform.Apps.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Articles/">
+    <Project Path="src/Modules/Platform.Articles/Platform.Articles.Application/Platform.Articles.Application.csproj" />
+    <Project Path="src/Modules/Platform.Articles/Platform.Articles.Domain/Platform.Articles.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Articles/Platform.Articles.Infrastructure/Platform.Articles.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Articles/Platform.Articles.Web/Platform.Articles.Web.csproj" />
+    <Project Path="src/Modules/Platform.Articles/Platform.Articles/Platform.Articles.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Auditing/">
+    <Project Path="src/Modules/Platform.Auditing/Platform.Auditing.Application/Platform.Auditing.Application.csproj" />
+    <Project Path="src/Modules/Platform.Auditing/Platform.Auditing.Domain/Platform.Auditing.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Auditing/Platform.Auditing.Infrastructure/Platform.Auditing.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Auditing/Platform.Auditing.Web/Platform.Auditing.Web.csproj" />
+    <Project Path="src/Modules/Platform.Auditing/Platform.Auditing/Platform.Auditing.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Files/">
+    <Project Path="src/Modules/Platform.Files/Platform.Files.Application/Platform.Files.Application.csproj" />
+    <Project Path="src/Modules/Platform.Files/Platform.Files.Domain/Platform.Files.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Files/Platform.Files.Infrastructure/Platform.Files.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Files/Platform.Files.Web/Platform.Files.Web.csproj" />
+    <Project Path="src/Modules/Platform.Files/Platform.Files/Platform.Files.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Identity/">
+    <Project Path="src/Modules/Platform.Identity/Platform.Identity.Application/Platform.Identity.Application.csproj" />
+    <Project Path="src/Modules/Platform.Identity/Platform.Identity.Domain/Platform.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Identity/Platform.Identity.Infrastructure/Platform.Identity.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Identity/Platform.Identity.Web/Platform.Identity.Web.csproj" />
+    <Project Path="src/Modules/Platform.Identity/Platform.Identity/Platform.Identity.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Localization/">
+    <Project Path="src/Modules/Platform.Localization/Platform.Localization.Application/Platform.Localization.Application.csproj" />
+    <Project Path="src/Modules/Platform.Localization/Platform.Localization.Domain/Platform.Localization.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Localization/Platform.Localization.Infrastructure/Platform.Localization.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Localization/Platform.Localization.Web/Platform.Localization.Web.csproj" />
+    <Project Path="src/Modules/Platform.Localization/Platform.Localization/Platform.Localization.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Menus/">
+    <Project Path="src/Modules/Platform.Menus/Platform.Menus.Application/Platform.Menus.Application.csproj" />
+    <Project Path="src/Modules/Platform.Menus/Platform.Menus.Domain/Platform.Menus.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Menus/Platform.Menus.Infrastructure/Platform.Menus.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Menus/Platform.Menus.Web/Platform.Menus.Web.csproj" />
+    <Project Path="src/Modules/Platform.Menus/Platform.Menus/Platform.Menus.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Notifications/">
+    <Project Path="src/Modules/Platform.Notifications/Platform.Notifications.Application/Platform.Notifications.Application.csproj" />
+    <Project Path="src/Modules/Platform.Notifications/Platform.Notifications.Domain/Platform.Notifications.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Notifications/Platform.Notifications.Infrastructure/Platform.Notifications.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Notifications/Platform.Notifications.Web/Platform.Notifications.Web.csproj" />
+    <Project Path="src/Modules/Platform.Notifications/Platform.Notifications/Platform.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Projects/">
+    <Project Path="src/Modules/Platform.Projects/Platform.Projects.Application/Platform.Projects.Application.csproj" />
+    <Project Path="src/Modules/Platform.Projects/Platform.Projects.Domain/Platform.Projects.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Projects/Platform.Projects.Infrastructure/Platform.Projects.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Projects/Platform.Projects.Web/Platform.Projects.Web.csproj" />
+    <Project Path="src/Modules/Platform.Projects/Platform.Projects/Platform.Projects.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Sample/">
+    <Project Path="src/Modules/Sample.Hello/Sample.Hello.Application/Sample.Hello.Application.csproj" />
+    <Project Path="src/Modules/Sample.Hello/Sample.Hello.Infrastructure/Sample.Hello.Infrastructure.csproj" />
+    <Project Path="src/Modules/Sample.Hello/Sample.Hello/Sample.Hello.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Settings/">
+    <Project Path="src/Modules/Platform.Settings/Platform.Settings.Application/Platform.Settings.Application.csproj" />
+    <Project Path="src/Modules/Platform.Settings/Platform.Settings.Domain/Platform.Settings.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Settings/Platform.Settings.Web/Platform.Settings.Web.csproj" />
+    <Project Path="src/Modules/Platform.Settings/Platform.Settings/Platform.Settings.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Platform/Tasks/">
+    <Project Path="src/Modules/Platform.Tasks/Platform.Tasks.Application/Platform.Tasks.Application.csproj" />
+    <Project Path="src/Modules/Platform.Tasks/Platform.Tasks.Domain/Platform.Tasks.Domain.csproj" />
+    <Project Path="src/Modules/Platform.Tasks/Platform.Tasks.Infrastructure/Platform.Tasks.Infrastructure.csproj" />
+    <Project Path="src/Modules/Platform.Tasks/Platform.Tasks.Web/Platform.Tasks.Web.csproj" />
+    <Project Path="src/Modules/Platform.Tasks/Platform.Tasks/Platform.Tasks.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlazorBoilerplate.Cqrs.Benchmarks/BlazorBoilerplate.Cqrs.Benchmarks.csproj" />
+    <Project Path="tests/BlazorBoilerplate.Cqrs.Tests/BlazorBoilerplate.Cqrs.Tests.csproj" />
+    <Project Path="tests/BlazorBoilerplate.FileStorage.Tests/BlazorBoilerplate.FileStorage.Tests.csproj" />
+    <Project Path="tests/BlazorBoilerplate.Rbac.Tests/BlazorBoilerplate.Rbac.Tests.csproj" />
+    <Project Path="tests/BlazorBoilerplate.Realtime.Tests/BlazorBoilerplate.Realtime.Tests.csproj" />
+    <Project Path="tests/BlazorBoilerplate.Scheduling.Tests/BlazorBoilerplate.Scheduling.Tests.csproj" />
+  </Folder>
 </Solution>
