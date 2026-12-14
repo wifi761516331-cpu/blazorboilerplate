@@ -36,7 +36,7 @@ public static class FileStorageServiceCollectionExtensions
                 [LocalFileProvider.ProviderName] = () => sp.GetRequiredService<LocalFileProvider>(),
                 [S3FileProvider.ProviderName] = () => sp.GetRequiredService<S3FileProvider>(),
             };
-            return new FileStoreRouter(factories, opts);
+            return new FileStoreRouter(factories, opts, sp.GetService<BlazorBoilerplate.Abstractions.IChannelBus>());
         });
 
         return services;

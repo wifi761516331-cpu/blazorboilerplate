@@ -67,7 +67,7 @@ public sealed class PlatformIdentityModule : IModule
         services.AddScoped<IIdentityDbContext>(sp => sp.GetRequiredService<Infrastructure.IdentityDbContext>());
         services.AddScoped(sp => sp.GetRequiredService<Func<PlatformDbContext>>()());
         services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
-        services.AddSingleton<IAvatarStorage, Infrastructure.LocalAvatarStorage>();
+        // 头像字节走宿主桥接的平台 IFileStore（local/s3），模块内不再自带本地磁盘实现。
 
         // 自签 JWT（与宿主共用 Abstractions 实现 + 同一 data/auth.key；模块签发、宿主校验）
         services.AddSingleton(sp =>

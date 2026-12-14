@@ -10,18 +10,22 @@ public interface IFileStore
     string DefaultProvider { get; }
 
     /// <summary>
-    /// 写字节并返回引用（不写任何业务元数据，由调用方决定如何记账）。
+    /// 上传字节并返回引用；保存成功后发布登记事件，由文件模块写入元数据（未安装该模块则无订阅者）。
+    /// 不传 <paramref name="externalFile"/> 时按默认规则登记；传入可指定 Id / 来源 / 归属等身份。
     /// </summary>
     /// <param name="fileName">原始文件名（取扩展名用）。</param>
     /// <param name="contentType">MIME 类型。</param>
     /// <param name="content">字节流。</param>
     /// <param name="key">可选存储键；传入时必须与返回值 Key 一致（供元数据提前生成 Id 的场景）。</param>
     /// <param name="provider">可选 provider；空则用 DefaultProvider。</param>
-    Task<FileRef> SaveAsync(string fileName, string contentType, Stream content,
-        string? key = null, string? provider = null, CancellationToken ct = default);
+    /// <param name="externalFile">可选的外部文件描述；不传则按默认规则登记。</param>
+    /// <param name="ct">取消令牌。</param>
+    Task<FileRef> UploadAsync(string fileName, string contentType, Stream content,
+        string? key = null, string? provider = null,
+        ExternalFileDescriptor? externalFile = null, CancellationToken ct = default);
 
-    /// <summary>打开字节流（调用方负责释放）；不存在返回 null。</summary>
-    Task<Stream?> OpenAsync(FileRef file, CancellationToken ct = default);
+    /// <summary>下载字节流（调用方负责释放）；不存在返回 null。</summary>
+    Task<Stream?> DownloadAsync(FileRef file, CancellationToken ct = default);
 
     /// <summary>删除物理字节；不存在不抛异常。</summary>
     Task DeleteAsync(FileRef file, CancellationToken ct = default);

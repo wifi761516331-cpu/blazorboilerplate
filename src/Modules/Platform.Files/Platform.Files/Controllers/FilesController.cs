@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OData.Query;
+using Microsoft.Net.Http.Headers;
 using Platform.Files.Application;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Core;
@@ -69,6 +71,37 @@ public sealed class FilesController(IDispatcher dispatcher) : SmartControllerBas
             return Fail("文件不存在或已被删除。", StatusCodes.Status404NotFound).Result!;
 
         return File(result.Stream, result.ContentType, result.FileName);
+    }
+
+    /// <summary>
+    /// 场景文件统一读取（/api/file/{scene}/{**key}，覆盖级路由截获宿主兜底端点）：
+    /// 访问时先按本模块元数据过滤——文件管理删除记录后即使物理字节残留也不再可见。
+    /// 缓存用 no-cache + ETag 条件请求：浏览器每次回源验证，未变更 304，删除立即失效。
+    /// 匿名可读（头像等公开场景文件）；scene 段预留未来场景级读取权限，不参与寻址。
+    /// </summary>
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Access(string scene, string key, CancellationToken ct)
+    {
+        _ = scene;
+        var result = await dispatcher.QueryAsync<DownloadBlobQuery, DownloadFileResult?>(
+            new DownloadBlobQuery(key), ct);
+        if (result is null)
+            return Fail("文件不存在或已被删除。", StatusCodes.Status404NotFound).Result!;
+
+        Response.Headers.CacheControl = "no-cache";
+        var etag = $"\"{key}:{result.SizeBytes}\"";
+        Response.Headers.ETag = etag;
+        if (Request.Headers.IfNoneMatch.Any(t => t == etag))
+        {
+            await result.Stream.DisposeAsync();
+            return StatusCode(StatusCodes.Status304NotModified);
+        }
+
+        // 内联展示而非触发下载：传 fileName 给 File() 会生成 attachment，浏览器访问 URL 会直接下载。
+        Response.Headers.ContentDisposition =
+            new ContentDispositionHeaderValue("inline") { FileNameStar = result.FileName }.ToString();
+        return File(result.Stream, result.ContentType, enableRangeProcessing: true);
     }
 
     /// <summary>删除文件（元数据 + 物理内容）。</summary>

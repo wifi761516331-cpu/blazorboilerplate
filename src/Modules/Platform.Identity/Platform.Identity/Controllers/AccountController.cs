@@ -11,7 +11,7 @@ namespace Platform.Identity.Controllers;
 /// <summary>
 /// 当前登录用户的个人中心与个人设置 API（纯薄 HTTP 适配器，仅注入 IDispatcher，严格限定操作当前登录账号）：
 /// - GET/PUT /api/account/profile          基本资料 + 安全状态 + 外部绑定 + 所属组织机构
-/// - POST/GET /api/account/avatar          头像上传与读取（经 IAvatarStorage 自治存储于 data/avatars）
+/// - POST /api/account/avatar              头像上传（经平台 IFileStore 存储，local/s3 可切换；读取走 /api/file/avatar/{key}）
 /// - POST /api/account/change-password     校验旧密码并修改密码
 /// - PUT /api/account/security             密保手机 / 密保问题 / 备用邮箱 / MFA 开关
 /// - PUT/DELETE /api/account/bindings/{p}  钉钉 / 企业微信 / GitHub 绑定与解绑
@@ -90,22 +90,6 @@ public sealed class AccountController(IDispatcher dispatcher) : SmartControllerB
         {
             return Fail<object>(ex.Message);
         }
-    }
-
-    [HttpGet("avatar/{fileName}")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetAvatar(string fileName, CancellationToken ct)
-    {
-        if (string.IsNullOrWhiteSpace(fileName) || fileName.Contains("..") || fileName.Contains('/') || fileName.Contains('\\'))
-            return BadRequest();
-
-        var file = await dispatcher.QueryAsync<GetAvatarFileQuery, AvatarFileResult?>(
-            new GetAvatarFileQuery(fileName), ct);
-        if (file is null)
-            return NotFound();
-
-        Response.Headers.CacheControl = "public, max-age=3600";
-        return File(file.Stream, file.ContentType);
     }
 
     public sealed record ChangePasswordInput(string CurrentPassword, string NewPassword);

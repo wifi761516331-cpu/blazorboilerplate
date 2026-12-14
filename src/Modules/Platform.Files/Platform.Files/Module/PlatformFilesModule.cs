@@ -27,6 +27,9 @@ public sealed class PlatformFilesModule : IModule
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
         services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
 
+        // 外部文件登记：订阅 sf:files/register/，头像等模块只在已安装本模块时才写入 StoredFile 元数据
+        services.AddHostedService<Infrastructure.FileRecordChannelSubscriber>();
+
         // 模块独立 FileDbContext 工厂（Provider/连接串与首装一致：SetupService data/setup.json）
         services.AddSingleton<Func<Infrastructure.FileDbContext>>(sp =>
         {

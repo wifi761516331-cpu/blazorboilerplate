@@ -54,8 +54,9 @@ public sealed class S3FileProvider : IFileStore, IDisposable
 
     public string DefaultProvider => ProviderName;
 
-    public async Task<FileRef> SaveAsync(string fileName, string contentType, Stream content,
-        string? key = null, string? provider = null, CancellationToken ct = default)
+    public async Task<FileRef> UploadAsync(string fileName, string contentType, Stream content,
+        string? key = null, string? provider = null,
+        ExternalFileDescriptor? externalFile = null, CancellationToken ct = default)
     {
         var storageKey = string.IsNullOrWhiteSpace(key) ? LocalFileProvider.NewKey(fileName) : ValidateKey(key);
         // 与 Local 一致：用计数流统计真实上传字节数，不可 seek 流也能拿到准确 SizeBytes。
@@ -78,7 +79,7 @@ public sealed class S3FileProvider : IFileStore, IDisposable
         return new FileRef(storageKey, ProviderName, fileName, contentType, counting.BytesRead);
     }
 
-    public async Task<Stream?> OpenAsync(FileRef file, CancellationToken ct = default)
+    public async Task<Stream?> DownloadAsync(FileRef file, CancellationToken ct = default)
     {
         try
         {

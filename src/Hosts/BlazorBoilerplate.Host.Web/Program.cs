@@ -84,6 +84,7 @@ builder.Services.AddScoped<ILocalizationService>(sp =>
 builder.Services.AddScoped<ISiteSettingsService, ClientSiteSettingsService>();
 builder.Services.AddScoped<ISlotWidgetStateService, ClientSlotWidgetStateService>();
 builder.Services.AddScoped<UserThemePreferenceService>();
+builder.Services.AddScoped<AccountStateService>();
 
 var app = builder.Build();
 

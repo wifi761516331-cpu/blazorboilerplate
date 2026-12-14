@@ -18,8 +18,8 @@ public sealed class QueryFilesHandler(IFileDbContext db)
             .ToODataPagedResultAsync(query.Options, ct: ct);
 }
 
-/// <summary>文件下载结果（包含只读流、MIME 类型与原始文件名）。</summary>
-public sealed record DownloadFileResult(Stream Stream, string ContentType, string FileName);
+/// <summary>文件下载结果（包含只读流、MIME 类型、原始文件名与字节数）。</summary>
+public sealed record DownloadFileResult(Stream Stream, string ContentType, string FileName, long SizeBytes);
 
 /// <summary>按 Id 下载文件查询（元数据或物理内容缺失时返回 null）。</summary>
 public sealed record DownloadFileQuery(Guid Id) : IQuery<DownloadFileResult?>;
@@ -33,8 +33,8 @@ public sealed class DownloadFileHandler(IFileDbContext db, IFileStore store)
         if (file is null)
             return null;
 
-        var stream = await store.OpenAsync(AsRef(file), ct);
-        return stream is null ? null : new DownloadFileResult(stream, file.ContentType, file.Name);
+        var stream = await store.DownloadAsync(AsRef(file), ct);
+        return stream is null ? null : new DownloadFileResult(stream, file.ContentType, file.Name, file.SizeBytes);
     }
 
     internal static FileRef AsRef(Domain.StoredFile file) =>
@@ -52,8 +52,8 @@ public sealed class DownloadBlobHandler(IFileDbContext db, IFileStore store)
         var file = await db.Files.AsNoTracking().FirstOrDefaultAsync(f => f.StorageKey == query.Key, ct);
         if (file is null)
             return null;
-        var stream = await store.OpenAsync(DownloadFileHandler.AsRef(file), ct);
-        return stream is null ? null : new DownloadFileResult(stream, file.ContentType, file.Name);
+        var stream = await store.DownloadAsync(DownloadFileHandler.AsRef(file), ct);
+        return stream is null ? null : new DownloadFileResult(stream, file.ContentType, file.Name, file.SizeBytes);
     }
 }
 

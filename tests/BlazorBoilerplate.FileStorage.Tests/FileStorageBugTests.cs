@@ -47,7 +47,7 @@ public class FileStorageBugTests
             var bytes = new byte[] { 1, 2, 3, 4, 5, 6, 7 };
             await using var input = new NonSeekableStream(bytes);
 
-            var file = await store.SaveAsync("data.bin", "application/octet-stream", input);
+            var file = await store.UploadAsync("data.bin", "application/octet-stream", input);
 
             Assert.Equal(bytes.Length, file.SizeBytes);
         }
@@ -71,11 +71,11 @@ public class FileStorageBugTests
         var tasks = Enumerable.Range(0, 64).Select(async _ =>
         {
             await using var input = new MemoryStream(new byte[] { 1 });
-            await router.SaveAsync("x.txt", "text/plain", input);
+            await router.UploadAsync("x.txt", "text/plain", input);
         });
         await Task.WhenAll(tasks);
 
-        Assert.Equal(64, local.SaveCount);
-        Assert.Equal(0, s3.SaveCount);
+        Assert.Equal(64, local.UploadCount);
+        Assert.Equal(0, s3.UploadCount);
     }
 }

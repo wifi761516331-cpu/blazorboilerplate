@@ -19,13 +19,13 @@ public class LocalFileProviderTests
             var bytes = new byte[] { 1, 2, 3, 4, 5 };
             await using var input = new MemoryStream(bytes);
 
-            var file = await store.SaveAsync("photo.png", "image/png", input);
+            var file = await store.UploadAsync("photo.png", "image/png", input);
 
             Assert.Equal("local", file.Provider);
             Assert.EndsWith(".png", file.Key);
             Assert.True(await store.ExistsAsync(file));
 
-            await using (var opened = await store.OpenAsync(file))
+            await using (var opened = await store.DownloadAsync(file))
             {
                 Assert.NotNull(opened);
                 using var buffer = new MemoryStream();
@@ -35,7 +35,7 @@ public class LocalFileProviderTests
 
             await store.DeleteAsync(file);
             Assert.False(await store.ExistsAsync(file));
-            Assert.Null(await store.OpenAsync(file));
+            Assert.Null(await store.DownloadAsync(file));
         }
         finally
         {
@@ -51,7 +51,7 @@ public class LocalFileProviderTests
         {
             var store = new LocalFileProvider(dir, "files");
             await using var input = new MemoryStream(new byte[] { 9 });
-            var file = await store.SaveAsync("a.txt", "text/plain", input, key: "fixed.txt");
+            var file = await store.UploadAsync("a.txt", "text/plain", input, key: "fixed.txt");
             Assert.Equal("fixed.txt", file.Key);
             Assert.True(File.Exists(Path.Combine(dir, "files", "fixed.txt")));
         }
@@ -68,7 +68,7 @@ public class LocalFileProviderTests
     public void ResolveSafePath_RejectsTraversal(string key)
     {
         var store = new LocalFileProvider(NewTempDir(), "files");
-        Assert.Throws<InvalidOperationException>(() => store.OpenAsync(new FileRef(key, "local", "x", "text/plain", 1)).GetAwaiter().GetResult());
+        Assert.Throws<InvalidOperationException>(() => store.DownloadAsync(new FileRef(key, "local", "x", "text/plain", 1)).GetAwaiter().GetResult());
     }
 
     [Fact]

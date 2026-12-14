@@ -62,6 +62,7 @@ builder.Services.AddScoped<BlazorBoilerplate.Abstractions.ILocalizationService>(
 builder.Services.AddScoped<BlazorBoilerplate.Abstractions.ISiteSettingsService, ClientSiteSettingsService>();
 builder.Services.AddScoped<BlazorBoilerplate.Abstractions.ISlotWidgetStateService, ClientSlotWidgetStateService>();
 builder.Services.AddScoped<UserThemePreferenceService>();
+builder.Services.AddScoped<AccountStateService>();
 
 await builder.Build().RunAsync();
 

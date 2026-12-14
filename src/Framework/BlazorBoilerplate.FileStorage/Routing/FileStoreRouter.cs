@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
+using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.FileStorage;
 
 namespace BlazorBoilerplate.FileStorage;
 
 /// <summary>
-/// provider 路由：Save 按指定/默认 provider 分发；Open/Delete/Exists/Url 一律按 FileRef.Provider 分发，
+/// provider 路由：Upload 按指定/默认 provider 分发；Download/Delete/Exists/Url 一律按 FileRef.Provider 分发，
 /// 保证切换默认 provider 后历史文件仍按原 provider 读写（平滑迁移）。
 /// provider 实例按需懒加载：默认 local 时绝不构造 S3 客户端（避免 AWS 默认凭据链探测 IMDS）。
 /// </summary>
@@ -14,10 +16,16 @@ public sealed class FileStoreRouter : IFileStore
     // Router 是单例，会被并发请求首次解析 provider：必须用线程安全字典，避免并发写损坏。
     private readonly ConcurrentDictionary<string, IFileStore> _resolved = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _defaultProvider;
+    private readonly IChannelBus? _channelBus;
+    private const string DefaultSourceModule = "files";
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     /// <param name="factories">provider 名 → 实例工厂（懒加载）。</param>
-    public FileStoreRouter(IReadOnlyDictionary<string, Func<IFileStore>> factories, FileStorageOptions options)
+    /// <param name="channelBus">可选频道总线；每次上传都发布登记事件（未安装文件模块时无订阅者）。</param>
+    public FileStoreRouter(IReadOnlyDictionary<string, Func<IFileStore>> factories, FileStorageOptions options,
+        IChannelBus? channelBus = null)
     {
+        _channelBus = channelBus;
         _factories = new Dictionary<string, Func<IFileStore>>(factories, StringComparer.OrdinalIgnoreCase);
         var configured = string.IsNullOrWhiteSpace(options.Default) ? LocalFileProvider.ProviderName : options.Default;
         if (!_factories.ContainsKey(configured))
@@ -27,22 +35,40 @@ public sealed class FileStoreRouter : IFileStore
     }
 
     /// <summary>测试友好的重载：直接传已构造的实例。</summary>
-    public FileStoreRouter(IEnumerable<IFileStore> stores, FileStorageOptions options)
-        : this(stores.ToDictionary(s => s.DefaultProvider, s => (Func<IFileStore>)(() => s)), options)
+    public FileStoreRouter(IEnumerable<IFileStore> stores, FileStorageOptions options, IChannelBus? channelBus = null)
+        : this(stores.ToDictionary(s => s.DefaultProvider, s => (Func<IFileStore>)(() => s)), options, channelBus)
     {
     }
 
     public string DefaultProvider => _defaultProvider;
 
-    public Task<FileRef> SaveAsync(string fileName, string contentType, Stream content,
-        string? key = null, string? provider = null, CancellationToken ct = default)
+    public async Task<FileRef> UploadAsync(string fileName, string contentType, Stream content,
+        string? key = null, string? provider = null,
+        ExternalFileDescriptor? externalFile = null, CancellationToken ct = default)
     {
         var store = Resolve(provider ?? _defaultProvider);
-        return store.SaveAsync(fileName, contentType, content, key, provider: null, ct);
+        var file = await store.UploadAsync(fileName, contentType, content, key, provider: null, ct: ct);
+
+        // 默认登记：未传描述时按默认规则生成，使所有上传都能被文件模块记账；
+        // 未安装文件模块时没有订阅者，事件不落任何数据库。
+        if (_channelBus is not null)
+        {
+            var descriptor = externalFile ?? new ExternalFileDescriptor(
+                Guid.CreateVersion7(), DefaultSourceModule, fileName);
+            var record = new ExternalFileRecord(
+                descriptor.Id, descriptor.Name, file.ContentType, file.SizeBytes,
+                file.Key, file.Provider, descriptor.SourceModule, descriptor.OwnerUserId);
+            await _channelBus.PublishAsync(
+                ExternalFileChannels.Register(descriptor.SourceModule, descriptor.Id),
+                JsonSerializer.Serialize(record, JsonOptions),
+                CancellationToken.None);
+        }
+
+        return file;
     }
 
-    public Task<Stream?> OpenAsync(FileRef file, CancellationToken ct = default) =>
-        Resolve(file.Provider).OpenAsync(file, ct);
+    public Task<Stream?> DownloadAsync(FileRef file, CancellationToken ct = default) =>
+        Resolve(file.Provider).DownloadAsync(file, ct);
 
     public Task DeleteAsync(FileRef file, CancellationToken ct = default) =>
         Resolve(file.Provider).DeleteAsync(file, ct);

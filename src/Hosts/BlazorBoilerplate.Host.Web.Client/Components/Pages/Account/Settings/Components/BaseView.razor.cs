@@ -39,9 +39,11 @@ public partial class BaseView
     private sealed record RegionDto(string Code, string DisplayName, string EnglishName);
     private sealed class AvatarResult { public string? AvatarUrl { get; set; } }
 
+    [Inject] private AccountStateService AccountState { get; set; } = default!;
+
     private ProfileDto _profile = new();
     private List<RegionDto> _regions = [];
-    private string _avatarUrl = "assets/avatar.svg";
+    private string _avatarUrl = AccountStateService.DefaultAvatarUrl;
     private bool _loading = true;
     private bool _saving;
     private bool _uploading;
@@ -77,7 +79,8 @@ public partial class BaseView
                 if (string.Equals(dto.Country, "China", StringComparison.OrdinalIgnoreCase))
                     dto.Country = "CN";
                 _profile = dto;
-                _avatarUrl = string.IsNullOrWhiteSpace(dto.AvatarUrl) ? "assets/avatar.svg" : dto.AvatarUrl;
+                _avatarUrl = string.IsNullOrWhiteSpace(dto.AvatarUrl) ? AccountStateService.DefaultAvatarUrl : dto.AvatarUrl;
+                AccountState.SetAvatarUrl(_avatarUrl);
             }
         }
         catch (Exception ex)
@@ -153,7 +156,11 @@ public partial class BaseView
                 var wrapped = JsonSerializer.Deserialize<ApiResult<AvatarResult>>(body, JsonOptions);
                 var avatarUrl = wrapped?.Data?.AvatarUrl ?? JsonSerializer.Deserialize<AvatarResult>(body, JsonOptions)?.AvatarUrl;
                 if (!string.IsNullOrWhiteSpace(avatarUrl))
+                {
                     _avatarUrl = avatarUrl;
+                    // 写入共享状态，顶栏等订阅组件即时刷新（同一 Scoped 实例）。
+                    AccountState.SetAvatarUrl(avatarUrl);
+                }
                 _ = Message.SuccessAsync("头像已更新");
             }
             else

@@ -46,9 +46,6 @@ public sealed record AccountSecurityInfoDto(
 /// <summary>国家/地区条目 DTO。</summary>
 public sealed record RegionItem(string Code, string DisplayName, string EnglishName);
 
-/// <summary>头像文件流读取结果。</summary>
-public sealed record AvatarFileResult(Stream Stream, string ContentType);
-
 /// <summary>查询：根据 JWT Claims 解析当前登录用户 ID。</summary>
 public sealed record ResolveCurrentUserQuery(string? Email, string? UserIdRaw) : IQuery<Guid?>;
 
@@ -179,20 +176,6 @@ public sealed class ListRegionsHandler : IQueryHandler<ListRegionsQuery, RegionI
             .ToArray();
 
         return Task.FromResult(list);
-    }
-}
-
-/// <summary>查询：读取头像文件只读流与 Content-Type。</summary>
-public sealed record GetAvatarFileQuery(string FileName) : IQuery<AvatarFileResult?>;
-
-/// <summary>头像文件读取查询处理器。</summary>
-public sealed class GetAvatarFileHandler(IAvatarStorage avatarStorage)
-    : IQueryHandler<GetAvatarFileQuery, AvatarFileResult?>
-{
-    public Task<AvatarFileResult?> HandleAsync(GetAvatarFileQuery query, CancellationToken ct = default)
-    {
-        var opened = avatarStorage.OpenRead(query.FileName);
-        return Task.FromResult(opened is null ? null : new AvatarFileResult(opened.Value.stream, opened.Value.contentType));
     }
 }
 

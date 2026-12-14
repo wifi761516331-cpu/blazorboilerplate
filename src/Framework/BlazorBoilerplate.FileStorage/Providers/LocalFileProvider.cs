@@ -4,7 +4,7 @@ namespace BlazorBoilerplate.FileStorage;
 
 /// <summary>
 /// 本地磁盘实现：文件落在 {DataDirectory}/{RootPath}/{key}。
-/// 目录懒创建；key 由上层归一（小写 guid+扩展名），ResolveSafePath 双重校验防路径穿越。
+/// 目录懒创建；key 可含 '/' 子目录分段，ResolveSafePath 双重校验防路径穿越。
 /// </summary>
 public sealed class LocalFileProvider : IFileStore
 {
@@ -23,8 +23,9 @@ public sealed class LocalFileProvider : IFileStore
 
     public string DefaultProvider => ProviderName;
 
-    public async Task<FileRef> SaveAsync(string fileName, string contentType, Stream content,
-        string? key = null, string? provider = null, CancellationToken ct = default)
+    public async Task<FileRef> UploadAsync(string fileName, string contentType, Stream content,
+        string? key = null, string? provider = null,
+        ExternalFileDescriptor? externalFile = null, CancellationToken ct = default)
     {
         var storageKey = string.IsNullOrWhiteSpace(key) ? NewKey(fileName) : key;
         var path = ResolveSafePath(storageKey);
@@ -51,7 +52,7 @@ public sealed class LocalFileProvider : IFileStore
         return new FileRef(storageKey, ProviderName, fileName, contentType, counting.BytesRead);
     }
 
-    public Task<Stream?> OpenAsync(FileRef file, CancellationToken ct = default)
+    public Task<Stream?> DownloadAsync(FileRef file, CancellationToken ct = default)
     {
         var path = ResolveSafePath(file.Key);
         return Task.FromResult<Stream?>(File.Exists(path) ? File.OpenRead(path) : null);
@@ -83,12 +84,15 @@ public sealed class LocalFileProvider : IFileStore
 
     private string ResolveSafePath(string storageKey)
     {
+        // '/' 允许作为子目录分隔；其余穿越与绝对路径特征一律拒绝。
+        // 冒号在 Windows 上可构成 NTFS 备用数据流，同样禁止。
         if (string.IsNullOrWhiteSpace(storageKey) || storageKey.Contains("..") ||
-            storageKey.Contains('/') || storageKey.Contains('\\'))
+            storageKey.StartsWith('/') || storageKey.Contains('\\') || storageKey.Contains(':'))
             throw new InvalidOperationException("非法文件存储键。");
 
         var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_rootDirectory)) + Path.DirectorySeparatorChar;
-        var full = Path.GetFullPath(Path.Combine(_rootDirectory, storageKey));
+        var relative = storageKey.Replace('/', Path.DirectorySeparatorChar);
+        var full = Path.GetFullPath(Path.Combine(_rootDirectory, relative));
         if (!full.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("文件路径越界。");
         return full;

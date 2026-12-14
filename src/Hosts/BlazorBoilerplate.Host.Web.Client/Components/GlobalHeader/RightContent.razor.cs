@@ -14,7 +14,7 @@ namespace BlazorBoilerplate.Host.Web.Client.Components.GlobalHeader;
 public partial class RightContent
 {
     private string _displayName = "管理员";
-    private string _avatarUrl = "assets/avatar.svg";
+    private string _avatarUrl = AccountStateService.DefaultAvatarUrl;
     private ClaimsPrincipal _user = new(new ClaimsIdentity());
 
     private List<AutoCompleteDataItem<string>> DefaultOptions =>
@@ -49,6 +49,7 @@ public partial class RightContent
     [Inject] protected IModuleFrontendControl Frontend { get; set; } = default!;
     [Inject] protected ISlotWidgetStateService SlotState { get; set; } = default!;
     [Inject] protected IHttpClientFactory HttpClientFactory { get; set; } = default!;
+    [Inject] protected AccountStateService AccountState { get; set; } = default!;
 
     private sealed class MiniProfileDto { public string? DisplayName { get; set; } public string? AvatarUrl { get; set; } }
 
@@ -66,6 +67,7 @@ public partial class RightContent
         L.Changed += OnLocalizationChanged;
         Frontend.Changed += OnLocalizationChanged;
         SlotState.Changed += OnLocalizationChanged;
+        AccountState.Changed += OnAvatarChanged;
 
         var state = await AuthState.GetAuthenticationStateAsync();
         _user = state.User;
@@ -79,12 +81,20 @@ public partial class RightContent
             var http = HttpClientFactory.CreateClient("api");
             var profile = await http.GetDataAsync<MiniProfileDto>("api/account/profile");
             if (!string.IsNullOrWhiteSpace(profile?.AvatarUrl))
-                _avatarUrl = profile.AvatarUrl;
+                AccountState.SetAvatarUrl(profile.AvatarUrl);
             if (!string.IsNullOrWhiteSpace(profile?.DisplayName))
                 _displayName = profile.DisplayName;
         }
         catch { /* 保持默认头像与名称 */ }
+
+        _avatarUrl = AccountState.AvatarUrl;
     }
+
+    private void OnAvatarChanged() => _ = InvokeAsync(() =>
+    {
+        _avatarUrl = AccountState.AvatarUrl;
+        StateHasChanged();
+    });
 
     private void OnLocalizationChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -114,6 +124,7 @@ public partial class RightContent
             L.Changed -= OnLocalizationChanged;
             Frontend.Changed -= OnLocalizationChanged;
             SlotState.Changed -= OnLocalizationChanged;
+            AccountState.Changed -= OnAvatarChanged;
         }
         base.Dispose(disposing);
     }

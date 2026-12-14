@@ -6,10 +6,10 @@ using BlazorBoilerplate.Persistence;
 
 namespace Platform.Files.Application;
 
-/// <summary>上传文件命令：先校验热配置大小上限，再写物理内容与元数据（物理失败则不产生孤儿元数据）。</summary>
+/// <summary>上传文件命令：先校验热配置大小上限，再写物理内容；元数据由登记事件写入（物理失败则不产生孤儿元数据）。</summary>
 public sealed record UploadFileCommand(string Name, string ContentType, Stream Content) : ICommand<Guid>;
 
-public sealed class UploadFileHandler(IFileDbContext db, IFileStore store, ISettingsService settings)
+public sealed class UploadFileHandler(IFileStore store, ISettingsService settings)
     : ICommandHandler<UploadFileCommand, Guid>
 {
     public async Task<Guid> HandleAsync(UploadFileCommand command, CancellationToken ct = default)
@@ -20,7 +20,7 @@ public sealed class UploadFileHandler(IFileDbContext db, IFileStore store, ISett
         if (command.Content.CanSeek && command.Content.Length > maxBytes)
             throw new DomainRuleException($"文件大小超过系统限制（最大 {maxMb} MB）。");
 
-        // 先定 id → 派生 key，保证元数据 StorageKey 与物理 key 完全一致（补偿删除不会删错）。
+        // 先定 id → 派生 key，并作为登记 Id 传给事件订阅器，保证返回的 id 与元数据 Id 一致。
         var id = Guid.CreateVersion7();
         var ext = Path.GetExtension(command.Name.Trim());
         var key = $"{id}{ext}".ToLowerInvariant();
@@ -29,16 +29,14 @@ public sealed class UploadFileHandler(IFileDbContext db, IFileStore store, ISett
         try
         {
             await using var limited = new SizeLimitedStream(command.Content, maxBytes, maxMb);
-            fileRef = await store.SaveAsync(command.Name, command.ContentType, limited, key: key, ct: ct);
-
-            var file = StoredFile.Create(command.Name, command.ContentType, fileRef.SizeBytes,
-                storageProvider: fileRef.Provider, id: id);
-            db.Files.Add(file);
-            await db.SaveChangesAsync(ct);
+            fileRef = await store.UploadAsync(command.Name, command.ContentType, limited,
+                key: key,
+                externalFile: new ExternalFileDescriptor(id, "files", command.Name),
+                ct: ct);
         }
         catch
         {
-            // 写入超限 / 物理失败 / 元数据失败都要清理：SaveAsync 未返回时用已知 key 构造引用补偿，
+            // 写入超限 / 物理失败都要清理：UploadAsync 未返回时用已知 key 构造引用补偿，
             // 避免留下部分写入的孤儿字节。
             var cleanupRef = fileRef ?? new FileRef(key, store.DefaultProvider,
                 command.Name, command.ContentType, 0);

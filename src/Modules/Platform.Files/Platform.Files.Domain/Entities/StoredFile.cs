@@ -70,4 +70,51 @@ public sealed class StoredFile : ISoftDeletableEntity, IAuditableEntity
             CreatedAtUtc = DateTimeOffset.UtcNow,
         };
     }
+
+    /// <summary>
+    /// 外部模块委托登记（如用户头像）：存储键由发布方给定，必须与 IFileStore 中的实际键一致；
+    /// Id 由发布方稳定派生，订阅方按 Id upsert。
+    /// </summary>
+    public static StoredFile CreateExternal(Guid id, string name, string contentType, long sizeBytes,
+        string storageKey, string storageProvider)
+    {
+        ValidateExternal(name, sizeBytes, storageKey, storageProvider);
+        return new StoredFile
+        {
+            Id = id,
+            Name = name.Trim(),
+            StorageKey = storageKey.Trim(),
+            ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType.Trim(),
+            SizeBytes = sizeBytes,
+            StorageProvider = storageProvider.Trim(),
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+        };
+    }
+
+    /// <summary>外部登记记录更新：覆盖内容引用并恢复可见性（曾在文件管理里删除后重新上传）。</summary>
+    public void UpdateExternal(string name, string contentType, long sizeBytes, string storageKey, string storageProvider)
+    {
+        ValidateExternal(name, sizeBytes, storageKey, storageProvider);
+        Name = name.Trim();
+        StorageKey = storageKey.Trim();
+        ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType.Trim();
+        SizeBytes = sizeBytes;
+        StorageProvider = storageProvider.Trim();
+        IsDeleted = false;
+        DeletedAtUtc = null;
+        DeletedBy = null;
+        ModifiedAtUtc = DateTimeOffset.UtcNow;
+    }
+
+    private static void ValidateExternal(string name, long sizeBytes, string storageKey, string storageProvider)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new DomainRuleException("文件名不能为空。");
+        if (sizeBytes <= 0)
+            throw new DomainRuleException("文件内容不能为空。");
+        if (string.IsNullOrWhiteSpace(storageKey))
+            throw new DomainRuleException("存储键不能为空。");
+        if (string.IsNullOrWhiteSpace(storageProvider))
+            throw new DomainRuleException("存储提供者不能为空。");
+    }
 }

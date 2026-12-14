@@ -81,10 +81,10 @@ public interface IFileStore
     string DefaultProvider { get; }
 
     /// <summary>生成 key、写字节、返回引用（不写任何元数据，由调用方决定）。</summary>
-    Task<FileRef> SaveAsync(string fileName, string contentType, Stream content,
+    Task<FileRef> UploadAsync(string fileName, string contentType, Stream content,
         string? provider = null, CancellationToken ct = default);
 
-    Task<Stream?> OpenAsync(FileRef file, CancellationToken ct = default);
+    Task<Stream?> DownloadAsync(FileRef file, CancellationToken ct = default);
     Task DeleteAsync(FileRef file, CancellationToken ct = default);
     Task<bool> ExistsAsync(FileRef file, CancellationToken ct = default);
 
@@ -143,9 +143,9 @@ public sealed class FileStorageOptions
 
 | 文件 | 说明 |
 |---|---|
-| `LocalFileStore.cs` | 从 `Platform.Files.Infrastructure/FileStorage.cs` 整体搬迁 `LocalFileStorage` 逻辑（含 `ResolveSafePath` 防穿越、懒建目录），实现 `IFileStore`；`SaveAsync` 内生成 key（`Guid.CreateVersion7()` + 小写扩展名），写成功返回 `FileRef`；`GetPublicUrl` 返回 `/api/files/blob/{key}` |
-| `S3FileStore.cs` | AWSSDK.S3：`AmazonS3Client` 按 options 构造（`ServiceURL`/`ForcePathStyle`/`Region`/凭据）；`SaveAsync` 用 `PutObjectAsync`（带 ContentType）；`OpenAsync` 用 `GetObjectAsync` 返回 `ResponseStream`；`DeleteAsync`=`DeleteObjectAsync`；`ExistsAsync`=`GetObjectMetadataAsync` 捕获 404；`GetPublicUrl` 用 `GetPresignedURLRequest`（默认 1 小时，可传 expiresIn） |
-| `FileStoreRouter.cs` | 组合所有 provider（字典 `provider->IFileStore`），实现 `IFileStore`：`SaveAsync` 取 `provider ?? DefaultProvider` 分发；`Open/Delete/Exists` 一律按 `file.Provider` 分发（**保证老文件按原 provider 读**）；`GetPublicUrl` 同理 |
+| `LocalFileStore.cs` | 从 `Platform.Files.Infrastructure/FileStorage.cs` 整体搬迁 `LocalFileStorage` 逻辑（含 `ResolveSafePath` 防穿越、懒建目录），实现 `IFileStore`；`UploadAsync` 内生成 key（`Guid.CreateVersion7()` + 小写扩展名），写成功返回 `FileRef`；`GetPublicUrl` 返回 `/api/files/blob/{key}` |
+| `S3FileStore.cs` | AWSSDK.S3：`AmazonS3Client` 按 options 构造（`ServiceURL`/`ForcePathStyle`/`Region`/凭据）；`UploadAsync` 用 `PutObjectAsync`（带 ContentType）；`DownloadAsync` 用 `GetObjectAsync` 返回 `ResponseStream`；`DeleteAsync`=`DeleteObjectAsync`；`ExistsAsync`=`GetObjectMetadataAsync` 捕获 404；`GetPublicUrl` 用 `GetPresignedURLRequest`（默认 1 小时，可传 expiresIn） |
+| `FileStoreRouter.cs` | 组合所有 provider（字典 `provider->IFileStore`），实现 `IFileStore`：`UploadAsync` 取 `provider ?? DefaultProvider` 分发；`Open/Delete/Exists` 一律按 `file.Provider` 分发（**保证老文件按原 provider 读**）；`GetPublicUrl` 同理 |
 | `FileStorageServiceCollectionExtensions.cs` | `AddSmartFileStorage(this IServiceCollection, IConfiguration)`：`Bind(FileStorageOptions.SectionName)` → 注册 `LocalFileStore`、`S3FileStore`（单例）→ `TryAddSingleton<IFileStore, FileStoreRouter>` |
 | `S3FileStore.cs` 凭据处理 | AccessKey/SecretKey 允许为空 → 走 AWS 默认凭据链（环境变量/实例角色）；配置项仅作为显式覆盖 |
 
@@ -154,7 +154,7 @@ public sealed class FileStorageOptions
 - key = `{Guid.CreateVersion7():N}{ext.ToLowerInvariant()}`，扁平存放，避免前缀热点。
 - MinIO/R2：`ServiceUrl` 非空且 `ForcePathStyle=true`；AWS 标准：留空 + `ForcePathStyle=false`。
 - 凭据安全：appsettings 里留空，生产用环境变量 `BlazorBoilerplate__FileStorage__S3__AccessKey` 注入；不要把密钥写进仓库。
-- `OpenAsync` 返回的 `ResponseStream` 由调用方释放；`DownloadFileHandler` 用 `File(result.Stream, ...)` 时流生命周期交给 ASP.NET。
+- `DownloadAsync` 返回的 `ResponseStream` 由调用方释放；`DownloadFileHandler` 用 `File(result.Stream, ...)` 时流生命周期交给 ASP.NET。
 
 ---
 
@@ -204,14 +204,14 @@ if (hostProvider.GetService(typeof(BlazorBoilerplate.Abstractions.FileStorage.IF
 **`FileCommands.cs`**：
 - `UploadFileHandler`：注入 `IFileStore`（替换 `IFileStorage`）。
   - 大小上限校验逻辑保留（`files.maxUploadSizeMb`）。
-  - 调用 `var fileRef = await store.SaveAsync(command.Name, command.ContentType, command.Content, ct: ct)`。
+  - 调用 `var fileRef = await store.UploadAsync(command.Name, command.ContentType, command.Content, ct: ct)`。
   - `StoredFile.Create(...)` 增加/改用 `fileRef.Provider` 写入 `StorageProvider`（当前签名已有 `storageProvider` 参数，直接传）。
-  - 元数据 `StorageKey` 与 `fileRef.Key` 保持一致（现聚合内 `StorageKey = {Id}{ext}`，需让 `SaveAsync` 接受指定 key 或让聚合以 `fileRef.Key` 重建——见 5.4）。
+  - 元数据 `StorageKey` 与 `fileRef.Key` 保持一致（现聚合内 `StorageKey = {Id}{ext}`，需让 `UploadAsync` 接受指定 key 或让聚合以 `fileRef.Key` 重建——见 5.4）。
   - 补偿逻辑保留：物理失败不写元数据；写元数据失败则 `store.DeleteAsync(fileRef, ct)` 回滚字节。
 - `DeleteFileHandler`：注入 `IFileStore`；从元数据构造 `FileRef`（用 `StorageKey`/`StorageProvider`/`Name`/`ContentType`/`SizeBytes`）→ `store.DeleteAsync`。先删元数据再删字节的既有顺序保留。
 
 **`FileQueries.cs`**：
-- `DownloadFileHandler`：注入 `IFileStore`；查元数据 → 构造 `FileRef` → `store.OpenAsync`；流为空返回 null。
+- `DownloadFileHandler`：注入 `IFileStore`；查元数据 → 构造 `FileRef` → `store.DownloadAsync`；流为空返回 null。
 - `StoredFileDto` 可新增 `Provider`、`Url`（由 `store.GetPublicUrl` 计算或前端拼）；不改 OData 投影约定（Mapster `ProjectToType`，Url 若有则单独赋值）。
 
 ### 5.3 新增通用字节端点（宿主级）
@@ -221,17 +221,17 @@ if (hostProvider.GetService(typeof(BlazorBoilerplate.Abstractions.FileStorage.IF
 ```csharp
 [HttpGet]
 public async Task<IActionResult> Blob(string key, CancellationToken ct)
-// 查元数据 → 构造 FileRef → IFileStore.OpenAsync → File(stream, contentType, fileName)
+// 查元数据 → 构造 FileRef → IFileStore.DownloadAsync → File(stream, contentType, fileName)
 ```
 
 > 这是给 `GetPublicUrl` / 其他模块引用的稳定下载 URL。其他模块若只需字节、不需元数据，可直接注入桥接的 `IFileStore` 自取流，无需经过 Files 模块——这正是"能力独立"的体现。
 
 ### 5.4 聚合与 key 一致性（重要）
 
-现状：`StoredFile.Create` 内部生成 `StorageKey = {Id}{ext}`，而 `IFileStore.SaveAsync` 也会生成 key。二者必须统一，避免补偿删错文件。二选一：
+现状：`StoredFile.Create` 内部生成 `StorageKey = {Id}{ext}`，而 `IFileStore.UploadAsync` 也会生成 key。二者必须统一，避免补偿删错文件。二选一：
 
-- **方案 A（推荐）**：`IFileStore.SaveAsync` 增加可选 `key` 参数；上传时先用 `Guid.CreateVersion7()` 生成 id → 派生 key → 传给 `SaveAsync` 与 `StoredFile.Create(id: id)`，保证元数据 key = 物理 key。
-- **方案 B**：`SaveAsync` 返回 `FileRef.Key`，`StoredFile.Create` 增加 `storageKey` 参数以重建指定 key（需新增重载）。
+- **方案 A（推荐）**：`IFileStore.UploadAsync` 增加可选 `key` 参数；上传时先用 `Guid.CreateVersion7()` 生成 id → 派生 key → 传给 `UploadAsync` 与 `StoredFile.Create(id: id)`，保证元数据 key = 物理 key。
+- **方案 B**：`UploadAsync` 返回 `FileRef.Key`，`StoredFile.Create` 增加 `storageKey` 参数以重建指定 key（需新增重载）。
 
 任务书按 A 写；`IFileStore` 签名相应增加 `string? key = null` 参数。
 
