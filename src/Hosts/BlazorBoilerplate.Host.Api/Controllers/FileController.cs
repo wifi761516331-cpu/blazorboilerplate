@@ -11,7 +11,7 @@ namespace BlazorBoilerplate.Host.Api.Controllers;
 /// 读取先经元数据过滤（删除记录即不可见）；本端点仅在模块未加载时兜底，直接按字节读取。
 /// scene 后的所有路径段共同组成存储键，可含任意层级子目录
 /// （如 /api/file/avatar/2026/12/avatar_local_xxx.svg）。
-/// provider 从 key 的文件名段解析，经 IFileStore 路由读取；公开流式返回，带 1 小时缓存。
+/// provider 从 key 的文件名段解析，经 IFileStore 路由读取；公开流式返回，no-cache 避免陈旧缓存。
 /// </summary>
 [ApiController]
 [AllowAnonymous]

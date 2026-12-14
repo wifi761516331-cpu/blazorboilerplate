@@ -74,23 +74,32 @@ public sealed class FilesController(IDispatcher dispatcher) : SmartControllerBas
     }
 
     /// <summary>
+    /// 匿名公开场景白名单（如头像）；白名单之外的 scene 要求已登录，
+    /// 防止未认证用户绕过 Files.Read 权限直接经本代理读取受保护文件。
+    /// </summary>
+    private static readonly HashSet<string> PublicScenes =
+        new(StringComparer.OrdinalIgnoreCase) { "avatar" };
+
+    /// <summary>
     /// 场景文件统一读取（/api/file/{scene}/{**key}，覆盖级路由截获宿主兜底端点）：
     /// 访问时先按本模块元数据过滤——文件管理删除记录后即使物理字节残留也不再可见。
     /// 缓存用 no-cache + ETag 条件请求：浏览器每次回源验证，未变更 304，删除立即失效。
-    /// 匿名可读（头像等公开场景文件）；scene 段预留未来场景级读取权限，不参与寻址。
+    /// ETag 含元数据修改时间，同键覆盖上传（即便字节数相同）也能让缓存失效。
     /// </summary>
     [HttpGet]
     [AllowAnonymous]
     public async Task<IActionResult> Access(string scene, string key, CancellationToken ct)
     {
-        _ = scene;
+        if (!PublicScenes.Contains(scene) && User.Identity?.IsAuthenticated != true)
+            return Fail("未登录或用户不存在。", StatusCodes.Status401Unauthorized).Result!;
+
         var result = await dispatcher.QueryAsync<DownloadBlobQuery, DownloadFileResult?>(
             new DownloadBlobQuery(key), ct);
         if (result is null)
             return Fail("文件不存在或已被删除。", StatusCodes.Status404NotFound).Result!;
 
         Response.Headers.CacheControl = "no-cache";
-        var etag = $"\"{key}:{result.SizeBytes}\"";
+        var etag = $"\"{key}:{result.SizeBytes}:{result.ModifiedAtUtc.UtcTicks}\"";
         Response.Headers.ETag = etag;
         if (Request.Headers.IfNoneMatch.Any(t => t == etag))
         {
