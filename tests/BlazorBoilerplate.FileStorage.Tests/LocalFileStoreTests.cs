@@ -63,12 +63,37 @@ public class LocalFileProviderTests
 
     [Theory]
     [InlineData("../escape.txt")]
-    [InlineData("a/b.txt")]
     [InlineData("..\\x")]
+    [InlineData("/absolute.txt")]
+    [InlineData("a/../b.txt")]
     public void ResolveSafePath_RejectsTraversal(string key)
     {
         var store = new LocalFileProvider(NewTempDir(), "files");
         Assert.Throws<InvalidOperationException>(() => store.DownloadAsync(new FileRef(key, "local", "x", "text/plain", 1)).GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    public async Task ResolveSafePath_AllowsMultiSegmentKey()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            var store = new LocalFileProvider(dir, "files");
+            FileRef file;
+            await using (var input = new MemoryStream(new byte[] { 7 }))
+            {
+                file = await store.UploadAsync("nested.txt", "text/plain", input, key: "2026/12/nested.txt");
+            }
+            Assert.True(File.Exists(Path.Combine(dir, "files", "2026", "12", "nested.txt")));
+            await using (var opened = await store.DownloadAsync(file))
+            {
+                Assert.NotNull(opened);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
     }
 
     [Fact]
