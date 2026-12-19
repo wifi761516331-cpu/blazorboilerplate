@@ -1,12 +1,13 @@
+using BlazorBoilerplate.Abstractions.Organization;
 using BlazorBoilerplate.Core;
 
 namespace Module.Demo.Domain;
 
 /// <summary>
 /// 示例业务聚合根（DDD 范式参考）：
-/// 演示值校验、领域行为封装、不可变审计时间戳与状态切换。
+/// 演示值校验、领域行为封装、不可变审计时间戳与状态切换，以及组织数据隔离接入（IOrganizationOwned）。
 /// </summary>
-public sealed class DemoItem : ISoftDeletableEntity, IAuditableEntity
+public sealed class DemoItem : ISoftDeletableEntity, IAuditableEntity, IOrganizationOwned
 {
     public Guid Id { get; private set; }
     public string Code { get; private set; } = "";
@@ -17,6 +18,8 @@ public sealed class DemoItem : ISoftDeletableEntity, IAuditableEntity
     public bool IsEnabled { get; private set; } = true;
     public string CreatedBy { get; private set; } = "";
     public DateTimeOffset CreatedAtUtc { get; private set; }
+    /// <summary>数据归属组织（审计侦听器在新增时自动注入，业务代码无需赋值）。</summary>
+    public Guid OrganizationId { get; private set; }
     /// <summary>最后修改人（审计侦听器写入）。</summary>
     public string? ModifiedBy { get; private set; }
     /// <summary>软删除标记（审计侦听器写入，全局查询过滤屏蔽）。</summary>

@@ -67,6 +67,10 @@ public sealed class PlatformIdentityModule : IModule
         services.AddScoped<IIdentityDbContext>(sp => sp.GetRequiredService<Infrastructure.IdentityDbContext>());
         services.AddScoped(sp => sp.GetRequiredService<Func<PlatformDbContext>>()());
         services.AddScoped<IPlatformDbContext>(sp => sp.GetRequiredService<PlatformDbContext>());
+        // 组织数据权限上下文：身份模块实现，框架层与各业务模块的 DbContext 只依赖 IOrganizationContext 契约。
+        // 单例外壳（内部用 IServiceScopeFactory 查库）+ 请求级缓存，可安全桥接给运行期动态模块。
+        services.AddSingleton<BlazorBoilerplate.Abstractions.Organization.IOrganizationContext,
+            Application.Services.OrganizationContext>();
         // 头像字节走宿主桥接的平台 IFileStore（local/s3），模块内不再自带本地磁盘实现。
 
         // 自签 JWT（与宿主共用 Abstractions 实现 + 同一 data/auth.key；模块签发、宿主校验）

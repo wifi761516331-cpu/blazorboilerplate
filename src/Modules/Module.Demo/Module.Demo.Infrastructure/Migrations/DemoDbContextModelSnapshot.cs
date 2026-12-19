@@ -33,7 +33,8 @@ namespace Module.Demo.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                    b.Property<string>("CreatedAtUtc")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CreatedBy")
@@ -41,7 +42,7 @@ namespace Module.Demo.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                    b.Property<string>("DeletedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("DeletedBy")
@@ -58,10 +59,13 @@ namespace Module.Demo.Infrastructure.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTimeOffset?>("ModifiedAtUtc")
+                    b.Property<string>("ModifiedAtUtc")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ModifiedBy")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrganizationId")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Priority")
@@ -77,6 +81,8 @@ namespace Module.Demo.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasFilter("[IsDeleted] = 0");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("demo_items", (string)null);
                 });

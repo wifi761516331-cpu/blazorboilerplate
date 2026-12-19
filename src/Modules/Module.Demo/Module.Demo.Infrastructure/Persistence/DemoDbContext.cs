@@ -28,6 +28,8 @@ public sealed class DemoDbContext(DbContextOptions<DemoDbContext> options, IDisp
             e.Property(x => x.Category).HasMaxLength(40).IsRequired();
             e.Property(x => x.Description).HasMaxLength(500);
             e.Property(x => x.CreatedBy).HasMaxLength(100);
+            // 组织隔离字段：查询过滤按 OrganizationId ∈ 可见集合收敛，建索引避免全表扫描。
+            e.HasIndex(x => x.OrganizationId);
         });
             base.OnModelCreating(modelBuilder);
     }

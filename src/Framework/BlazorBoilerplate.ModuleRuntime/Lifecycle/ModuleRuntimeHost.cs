@@ -11,6 +11,7 @@ using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
 using BlazorBoilerplate.Abstractions.FileStorage;
 using BlazorBoilerplate.Abstractions.Notifications;
+using BlazorBoilerplate.Abstractions.Organization;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
@@ -408,6 +409,9 @@ public sealed class ModuleRuntimeHost
             moduleServices.AddSingleton(smartCache);
         if (hostProvider.GetService(typeof(IPerRequestCache)) is IPerRequestCache requestCache)
             moduleServices.AddSingleton(requestCache);
+        // 组织数据权限上下文：身份模块实现的单例外壳，动态加载的业务模块 DbContext 需要它挂组织过滤。
+        if (hostProvider.GetService(typeof(IOrganizationContext)) is IOrganizationContext orgContext)
+            moduleServices.AddSingleton(orgContext);
         // 审计侦听器需要当前请求用户；模块级 DbContext 的 IHttpContextAccessor 来自宿主单例。
         if (hostProvider.GetService(typeof(IHttpContextAccessor)) is IHttpContextAccessor accessor)
             moduleServices.AddSingleton(accessor);

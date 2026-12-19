@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Organization;
 using BlazorBoilerplate.Core;
 
 namespace BlazorBoilerplate.Persistence;
@@ -12,13 +13,16 @@ namespace BlazorBoilerplate.Persistence;
 /// <list type="bullet">
 /// <item><see cref="IAuditableEntity"/>：Added 自动填 CreatedAtUtc/CreatedBy，Modified 自动填 ModifiedAtUtc/ModifiedBy。</item>
 /// <item><see cref="ISoftDeletableEntity"/>：Deleted 状态自动转为 IsDeleted=true 的标记更新（软删除），并记录删除人/时间。</item>
+/// <item><see cref="IOrganizationOwned"/>：Added 且 OrganizationId 仍为默认值时，自动注入当前用户主组织；
+/// 业务显式指定（如管理员为某组织建数据）则不覆盖。</item>
 /// </list>
 /// 经 <see cref="ModuleDbContextBase"/> 自动挂接，模块零代码接入；当前用户取自 IHttpContextAccessor（后台/无 HTTP 场景为 null）。
 /// </summary>
 public sealed class AuditSaveChangesInterceptor(
     IHttpContextAccessor? httpAccessor = null,
     ICurrentUser? currentUser = null,
-    TimeProvider? timeProvider = null) : SaveChangesInterceptor
+    TimeProvider? timeProvider = null,
+    IOrganizationContext? organizationContext = null) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -40,14 +44,26 @@ public sealed class AuditSaveChangesInterceptor(
 
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         var user = currentUser?.UserName ?? httpAccessor?.HttpContext?.User?.Identity?.Name;
+        var currentOrgId = organizationContext?.CurrentOrganizationId;
 
         var entries = context.ChangeTracker.Entries()
-            .Where(e => e.Entity is IAuditableEntity &&
-                        e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
 
         foreach (var entry in entries)
         {
+            // 组织归属注入：仅 Added、未显式指定 OrganizationId、且当前用户有组织时。
+            if (entry.State == EntityState.Added &&
+                entry.Entity is IOrganizationOwned &&
+                currentOrgId.HasValue &&
+                entry.Property(nameof(IOrganizationOwned.OrganizationId)).CurrentValue is Guid id && id == Guid.Empty)
+            {
+                entry.Property(nameof(IOrganizationOwned.OrganizationId)).CurrentValue = currentOrgId.Value;
+            }
+
+            if (entry.Entity is not IAuditableEntity)
+                continue;
+
             switch (entry.State)
             {
                 case EntityState.Added:
