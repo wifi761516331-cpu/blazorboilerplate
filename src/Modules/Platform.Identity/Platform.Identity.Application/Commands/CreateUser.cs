@@ -15,8 +15,8 @@ public sealed record GetIdentityConfigQuery : IQuery<IdentityConfigDto>;
 public sealed class GetIdentityConfigHandler(ISettingsService settings)
     : IQueryHandler<GetIdentityConfigQuery, IdentityConfigDto>
 {
-    public Task<IdentityConfigDto> HandleAsync(GetIdentityConfigQuery query, CancellationToken ct = default) =>
-        Task.FromResult(new IdentityConfigDto(settings.GetInt("identity.passwordMinLength", 6, 4, 64)));
+    public async Task<IdentityConfigDto> HandleAsync(GetIdentityConfigQuery query, CancellationToken ct = default) =>
+        new(await settings.GetIntAsync("identity.passwordMinLength", 6, 4, 64, ct));
 }
 
 /// <summary>创建用户处理器：邮箱唯一性校验 → 聚合创建 → 持久化 → 派发 UserCreated。</summary>
@@ -28,7 +28,7 @@ public sealed class CreateUserHandler(IIdentityDbContext db, IDispatcher dispatc
         if (string.IsNullOrWhiteSpace(command.Email) || !MailAddress.TryCreate(command.Email, out _))
             throw new DomainRuleException("邮箱格式无效");
 
-        var minPasswordLength = settings.GetInt("identity.passwordMinLength", 6, 4, 64);
+        var minPasswordLength = await settings.GetIntAsync("identity.passwordMinLength", 6, 4, 64, ct);
         if (string.IsNullOrWhiteSpace(command.Password) || command.Password.Length < minPasswordLength)
             throw new DomainRuleException($"密码长度至少 {minPasswordLength} 位");
 

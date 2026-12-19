@@ -14,7 +14,7 @@ public sealed class UploadFileHandler(IFileStore store, ISettingsService setting
 {
     public async Task<Guid> HandleAsync(UploadFileCommand command, CancellationToken ct = default)
     {
-        var maxMb = settings.GetInt("files.maxUploadSizeMb", 50, 1, 500);
+        var maxMb = await settings.GetIntAsync("files.maxUploadSizeMb", 50, 1, 500, ct);
         var maxBytes = maxMb * 1024L * 1024L;
         // seekable 流可提前快速拒绝；不可 seek 流靠 SizeLimitedStream 在写入过程中真实计数兜底。
         if (command.Content.CanSeek && command.Content.Length > maxBytes)

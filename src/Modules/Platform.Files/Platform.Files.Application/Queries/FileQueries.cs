@@ -68,6 +68,6 @@ public sealed record GetFileConfigQuery : IQuery<FileConfigDto>;
 public sealed class GetFileConfigHandler(ISettingsService settings)
     : IQueryHandler<GetFileConfigQuery, FileConfigDto>
 {
-    public Task<FileConfigDto> HandleAsync(GetFileConfigQuery query, CancellationToken ct = default) =>
-        Task.FromResult(new FileConfigDto(settings.GetInt("files.maxUploadSizeMb", 50, 1, 500)));
+    public async Task<FileConfigDto> HandleAsync(GetFileConfigQuery query, CancellationToken ct = default) =>
+        new(await settings.GetIntAsync("files.maxUploadSizeMb", 50, 1, 500, ct));
 }

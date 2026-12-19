@@ -135,6 +135,7 @@ public partial class Tasks
         "heartbeat" => IconType.Outline.Heart,
         "http-webhook" => IconType.Outline.Api,
         "purge-task-runs" => IconType.Outline.Clear,
+        "purge-audit-logs" => IconType.Outline.Delete,
         "system-health" => IconType.Outline.Dashboard,
         _ => IconType.Outline.ClockCircle
     };
@@ -144,6 +145,7 @@ public partial class Tasks
         "heartbeat" => "#52c41a",
         "http-webhook" => "#1677ff",
         "purge-task-runs" => "#fa8c16",
+        "purge-audit-logs" => "#cf1322",
         "system-health" => "#722ed1",
         _ => "#13c2c2"
     };
@@ -153,6 +155,7 @@ public partial class Tasks
         "heartbeat" => "#f6ffed",
         "http-webhook" => "#e6f4ff",
         "purge-task-runs" => "#fff7e6",
+        "purge-audit-logs" => "#fff1f0",
         "system-health" => "#f9f0ff",
         _ => "#e6fffb"
     };

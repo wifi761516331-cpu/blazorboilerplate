@@ -119,7 +119,7 @@ public sealed class ChangeAccountPasswordHandler(IIdentityDbContext db, ISetting
     {
         if (string.IsNullOrWhiteSpace(command.CurrentPassword) || string.IsNullOrWhiteSpace(command.NewPassword))
             throw new DomainRuleException("原密码和新密码不能为空");
-        var minPasswordLength = settings.GetInt("identity.passwordMinLength", 6, 4, 64);
+        var minPasswordLength = await settings.GetIntAsync("identity.passwordMinLength", 6, 4, 64, ct);
         if (command.NewPassword.Length < minPasswordLength)
             throw new DomainRuleException($"新密码长度不能少于 {minPasswordLength} 位");
 

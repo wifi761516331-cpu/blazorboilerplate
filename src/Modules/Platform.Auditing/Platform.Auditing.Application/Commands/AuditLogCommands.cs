@@ -14,7 +14,7 @@ public sealed class RecordAuditLogHandler(IAuditDbContext db, ISettingsService s
 {
     public async Task<Guid> HandleAsync(RecordAuditLogCommand command, CancellationToken ct = default)
     {
-        if (!settings.GetBool("auditing.enabled", true))
+        if (!await settings.GetBoolAsync("auditing.enabled", true, ct))
             return Guid.Empty;
 
         var entry = AuditLog.Create(
@@ -35,7 +35,7 @@ public sealed class ClearAuditLogsHandler(IAuditDbContext db, ISettingsService s
     {
         var days = command.RetentionDays > 0
             ? command.RetentionDays
-            : settings.GetInt("auditing.retentionDays", 90, 1, 3650);
+            : await settings.GetIntAsync("auditing.retentionDays", 90, 1, 3650, ct);
         var threshold = DateTime.UtcNow.AddDays(-days);
         return await db.AuditLogs.Where(r => r.CreatedAtUtc < threshold).ExecuteDeleteAsync(ct);
     }

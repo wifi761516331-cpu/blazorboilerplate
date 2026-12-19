@@ -12,7 +12,7 @@ public sealed class ResetUserPasswordHandler(IIdentityDbContext db, ISettingsSer
 {
     public async Task HandleAsync(ResetUserPasswordCommand command, CancellationToken ct = default)
     {
-        var minPasswordLength = settings.GetInt("identity.passwordMinLength", 6, 4, 64);
+        var minPasswordLength = await settings.GetIntAsync("identity.passwordMinLength", 6, 4, 64, ct);
         if (string.IsNullOrWhiteSpace(command.NewPassword) || command.NewPassword.Length < minPasswordLength)
             throw new DomainRuleException($"密码长度至少 {minPasswordLength} 位");
 

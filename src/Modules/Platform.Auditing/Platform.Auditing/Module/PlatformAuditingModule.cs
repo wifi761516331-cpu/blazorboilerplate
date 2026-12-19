@@ -59,6 +59,13 @@ public sealed class PlatformAuditingModule : IModule
 
         // 启动建库（幂等）
         services.AddHostedService<AuditingSeedHostedService>();
+
+        // 审计日志保留期清理作业：注册到平台作业注册表（带 Cron，由调度引擎每日触发）。
+        // 依赖 Platform.Tasks 模块提供调度能力；未安装 Tasks 时注册表不存在，作业静默跳过。
+        services.AddHostedService(sp => new AuditingJobRegistrationHostedService(
+            sp.GetRequiredService<ITaskJobRegistry>(),
+            sp.GetRequiredService<Func<Infrastructure.AuditDbContext>>(),
+            sp.GetRequiredService<ISettingsService>()));
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -70,6 +77,24 @@ public sealed class PlatformAuditingModule : IModule
     public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+/// <summary>审计日志模块作业注册器：启动时把保留期清理作业注册到平台注册表（含 Cron 调度）。</summary>
+public sealed class AuditingJobRegistrationHostedService(
+    ITaskJobRegistry registry,
+    Func<Infrastructure.AuditDbContext> dbFactory,
+    ISettingsService settings) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        registry.Register(
+            new Infrastructure.PurgeAuditLogsJob(dbFactory, settings),
+            moduleId: "auditing",
+            cron: Infrastructure.PurgeAuditLogsJob.DefaultCron);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 /// <summary>启动建库种子（幂等）：EnsureCreated + 系统初始化事件。</summary>

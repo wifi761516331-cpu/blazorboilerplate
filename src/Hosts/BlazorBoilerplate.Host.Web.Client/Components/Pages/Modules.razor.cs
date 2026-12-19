@@ -412,8 +412,10 @@ public partial class Modules
             {
                 var frontendTask = FrontendControl.LoadOneAsync(m.Id);
                 var refreshTask = RefreshAsync();
-                await Task.WhenAll(frontendTask, refreshTask);
-                _ = Message.SuccessAsync(frontendTask.Result
+                // 并行执行，分别 await 取值：不用 .Result（避免顺序调整后变真死锁）。
+                var frontendLoaded = await frontendTask;
+                await refreshTask;
+                _ = Message.SuccessAsync(frontendLoaded
                     ? $"模块 {m.DisplayName} 已加载，端点、菜单与前端页面已热上线"
                     : $"模块 {m.DisplayName} 后端已加载");
             }

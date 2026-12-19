@@ -81,12 +81,13 @@ public partial class Localization
         try
         {
             var http = CreateApiClient();
+            // 两个请求并行发出，再分别 await 取值：
+            // 不用 .Result（避免后续调整顺序时变成真死锁），也不用 Task.WhenAll 阻塞取值。
             var langsTask = http.GetDataAsync<LanguageItem[]>("api/localization/admin/languages");
             var modsTask = http.GetDataAsync<string[]>("api/localization/admin/modules");
-            await Task.WhenAll(langsTask, modsTask);
 
-            _languages = langsTask.Result ?? [];
-            _modules = modsTask.Result ?? [];
+            _languages = await langsTask ?? [];
+            _modules = await modsTask ?? [];
 
             if (_languages.Length > 0 && !_languages.Any(l => string.Equals(l.Culture, _selectedCulture, StringComparison.OrdinalIgnoreCase)))
                 _selectedCulture = _languages.FirstOrDefault(l => l.IsDefault)?.Culture ?? _languages[0].Culture;

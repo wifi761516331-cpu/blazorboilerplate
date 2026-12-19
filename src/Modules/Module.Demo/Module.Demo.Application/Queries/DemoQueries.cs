@@ -31,7 +31,7 @@ public sealed class GetDemoStatsHandler(IDemoDbContext db, DemoEventTracker trac
         var all = await db.Items.AsNoTracking().ToListAsync(ct);
         var cats = all.Select(x => x.Category).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToArray();
         var enabled = all.Count(x => x.IsEnabled);
-        var csvExportEnabled = settings.GetBool("demo.enableCsvExport", true);
+        var csvExportEnabled = await settings.GetBoolAsync("demo.enableCsvExport", true, ct);
         return new DemoStatsDto(all.Count, enabled, all.Count - enabled, cats.Length, cats, tracker.Count, tracker.LastSummary, csvExportEnabled);
     }
 }
@@ -40,7 +40,7 @@ public sealed class ExportDemoCsvHandler(IDemoDbContext db, ISettingsService set
 {
     public async Task<DemoCsvExportDto> HandleAsync(ExportDemoCsvQuery query, CancellationToken ct = default)
     {
-        if (!settings.GetBool("demo.enableCsvExport", true))
+        if (!await settings.GetBoolAsync("demo.enableCsvExport", true, ct))
             throw new DomainRuleException("管理员已在模块配置中禁用 CSV 导出功能。");
 
         var items = await db.Items.AsNoTracking()

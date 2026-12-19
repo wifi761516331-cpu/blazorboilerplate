@@ -302,7 +302,7 @@ public sealed class ModulesController : ControllerBase
     /// <summary>保存指定模块的声明式配置项（仅允许修改该模块 manifest.settings 中声明的键）。</summary>
     [HttpPut("{id}/settings")]
     [RequirePermission("Modules.Manage")]
-    public IActionResult SaveSettings(string id, [FromBody] SaveModuleSettingsRequest request)
+    public async Task<IActionResult> SaveSettings(string id, [FromBody] SaveModuleSettingsRequest request, CancellationToken ct)
     {
         var descriptor = _runtime.Catalog.Find(id);
         if (descriptor is null)
@@ -321,7 +321,7 @@ public sealed class ModulesController : ControllerBase
             {
                 if (!allowed.TryGetValue(key, out var schema))
                     continue;
-                _settings.SetString(schema.Key, value ?? "");
+                await _settings.SetStringAsync(schema.Key, value ?? "", ct);
                 updated++;
             }
         }
@@ -333,7 +333,7 @@ public sealed class ModulesController : ControllerBase
     /// <summary>将指定模块的声明式配置项重置为默认值。</summary>
     [HttpPost("{id}/settings/reset")]
     [RequirePermission("Modules.Manage")]
-    public IActionResult ResetSettings(string id)
+    public async Task<IActionResult> ResetSettings(string id, CancellationToken ct)
     {
         var descriptor = _runtime.Catalog.Find(id);
         if (descriptor is null)
@@ -344,7 +344,7 @@ public sealed class ModulesController : ControllerBase
         foreach (var s in descriptor.Manifest.Settings)
         {
             if (!string.IsNullOrWhiteSpace(s.Key))
-                _settings.SetString(s.Key, s.DefaultValue ?? "");
+                await _settings.SetStringAsync(s.Key, s.DefaultValue ?? "", ct);
         }
 
         _audit.Record("ResetConfig", descriptor.Manifest.Id, descriptor.Manifest.Version, CurrentActor, true, $"重置为默认配置（{descriptor.Manifest.Settings.Length} 项）");
@@ -396,7 +396,7 @@ public sealed class ModulesController : ControllerBase
                 {
                     if (!string.IsNullOrWhiteSpace(s.Key))
                     {
-                        _settings.Delete(s.Key);
+                        await _settings.DeleteAsync(s.Key, ct);
                         cleared++;
                     }
                 }

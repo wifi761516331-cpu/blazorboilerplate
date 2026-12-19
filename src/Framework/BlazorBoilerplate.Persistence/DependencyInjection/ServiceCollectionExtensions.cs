@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
 using BlazorBoilerplate.Core;
+using BlazorBoilerplate.Persistence.Sql;
 
 namespace BlazorBoilerplate.Persistence;
 
@@ -28,6 +29,22 @@ public static class PersistenceServiceCollectionExtensions
             () => CreateDbContext(configuration, sp),
             sp.GetRequiredService<ILogger<SettingsService>>(),
             sp.GetService<ICacheManager>()));
+
+        // SQLite WAL 检查点后台服务：仅 SQLite 库需要（其它 Provider 的 WAL 由数据库自身管理）。
+        // 数据目录依赖首装状态，故用工厂委托在启动时解析；非 SQLite 时注册一个空实现（不做任何事）。
+        services.AddSingleton<SqliteWalCheckpointService>(sp =>
+        {
+            var setup = sp.GetRequiredService<SetupService>();
+            var state = setup.GetState();
+            if (!state.Installed || !string.Equals(state.Provider, DbProviders.Sqlite, StringComparison.OrdinalIgnoreCase))
+                return SqliteWalCheckpointService.Disabled(sp.GetRequiredService<ILogger<SqliteWalCheckpointService>>());
+
+            return new SqliteWalCheckpointService(
+                setup.DataDirectory,
+                sp.GetRequiredService<ILogger<SqliteWalCheckpointService>>());
+        });
+        services.AddSingleton<SqliteWalCheckpointHostedService>();
+        services.AddHostedService(sp => sp.GetRequiredService<SqliteWalCheckpointHostedService>());
 
         return services;
     }
