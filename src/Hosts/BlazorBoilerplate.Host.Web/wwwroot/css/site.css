@@ -98,6 +98,14 @@ ol {
   align-items: center;
   gap: 16px;
 }
+.sf-workplace-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #e6f4ff;
+}
 .sf-workplace-greeting {
   font-size: 18px;
   font-weight: 600;
@@ -924,4 +932,49 @@ html.sf-color-weak {
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-all;
+}
+
+/* ── 工作台模块概览卡片：统一等宽等高（全局样式，避开 scoped CSS 哈希同步问题） ──
+   注意：AntDesign Blazor 的 CardMeta 把 Description 渲染成 .ant-card-meta-detail 里的
+   裸文本节点（无元素包裹、无法用 CSS 限制行数），因此卡片改用 Body 自绘结构。 */
+.sf-modules-overview .ant-col {
+    min-width: 0;
+}
+.sf-modules-overview .sf-module-overview-cell {
+    height: 100%;
+    cursor: pointer;
+}
+.sf-modules-overview .sf-module-overview-card {
+    height: 100%;
+}
+.sf-modules-overview .sf-module-overview-card .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 16px 20px;
+}
+.sf-modules-overview .sf-module-overview-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.sf-modules-overview .sf-module-overview-title {
+    font-size: 16px;
+    font-weight: 500;
+    color: rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sf-modules-overview .sf-module-overview-desc {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+    color: rgba(0, 0, 0, 0.45);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 3em;
 }

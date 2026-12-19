@@ -25,7 +25,8 @@
     <Content>
         <div class="sf-workplace-header">
             <div class="sf-workplace-user">
-                <Avatar Size="AvatarSize.Large" Src="@_avatarUrl" />
+                <img class="sf-workplace-avatar" alt="avatar" src="@_avatarUrl"
+                     onerror="this.onerror=null;this.src='/assets/avatar.svg';" />
                 <div>
                     <div class="sf-workplace-greeting">@Greeting，@(_displayName ?? L.T("common.admin", "管理员"))</div>
                     <div class="sf-workplace-sub">@L.T("dashboard.welcome", "轻搭平台 · 轻量级模块化热插拔中后台底座")</div>

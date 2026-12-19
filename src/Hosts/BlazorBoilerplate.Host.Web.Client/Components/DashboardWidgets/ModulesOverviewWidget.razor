@@ -7,33 +7,37 @@
 @inject IModuleFrontendControl Frontend
 @inject ILocalizationService L
 
-<Row Gutter="(16, 16)">
-    @if (_loading)
-    {
-        @for (var i = 0; i < 4; i++)
+<div class="sf-modules-overview">
+    <Row Gutter="(16, 16)">
+        @if (_loading)
         {
-            <AntDesign.Col Xs="24" Sm="12" Lg="6">
-                <Card Loading="true" Style="height: 100%;" />
-            </AntDesign.Col>
+            @for (var i = 0; i < 4; i++)
+            {
+                <AntDesign.Col Xs="24" Sm="12" Lg="6">
+                    <Card Loading="true" Style="height: 100%;" />
+                </AntDesign.Col>
+            }
         }
-    }
-    else
-    {
-        @foreach (var item in _cards)
+        else
         {
-            var route = item.Route;
-            <AntDesign.Col Xs="24" Sm="12" Lg="6">
-                <div @onclick="@(() => Nav.NavigateTo(route))" style="height: 100%; cursor: pointer;">
-                    <Card Hoverable Style="height: 100%;">
-                        <CardMeta Title="@item.Title" Description="@item.Description">
-                            <AvatarTemplate>
-                                <Avatar Style="@($"background-color: {item.Color};")" Icon="@item.Icon" />
-                            </AvatarTemplate>
-                        </CardMeta>
-                    </Card>
-                </div>
-            </AntDesign.Col>
+            @foreach (var item in _cards)
+            {
+                var route = item.Route;
+                <AntDesign.Col Xs="24" Sm="12" Lg="6">
+                    <div class="sf-module-overview-cell" @onclick="@(() => Nav.NavigateTo(route))">
+                        <Card Hoverable Class="sf-module-overview-card">
+                            <Body>
+                                <div class="sf-module-overview-head">
+                                    <Avatar Style="@($"background-color: {item.Color};")" Icon="@item.Icon" />
+                                    <div class="sf-module-overview-title" title="@item.Title">@item.Title</div>
+                                </div>
+                                <div class="sf-module-overview-desc" title="@item.Description">@item.Description</div>
+                            </Body>
+                        </Card>
+                    </div>
+                </AntDesign.Col>
+            }
         }
-    }
-</Row>
+    </Row>
+</div>
 

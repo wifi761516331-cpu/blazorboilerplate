@@ -1,39 +1,61 @@
+/* /Components/DashboardWidgets/ModulesOverviewWidget.razor.rz.scp.css */
+/* 工作台模块概览卡片：统一卡片尺寸，避免长描述把某一列撑宽 */
+.sf-modules-overview[b-5kt5wiw72d]  .ant-col {
+    min-width: 0;
+}
+
+/* 描述固定两行，超长省略，保证卡片高度一致 */
+.sf-modules-overview[b-5kt5wiw72d]  .ant-card-meta-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.8em;
+    word-break: break-word;
+}
+
+.sf-modules-overview[b-5kt5wiw72d]  .ant-card-meta-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 /* /Components/Layout/AdminLayout.razor.rz.scp.css */
 /* AntDesign.ProLayout 样式由库自身和 site.css 提供 */
 /* /Components/Layout/UserLayout.razor.rz.scp.css */
-.container__b__0[b-j6i8mq17ta] {
+.container__b__0[b-sswn351p7u] {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   overflow: auto;
   background: #f0f2f5;
 }
-.container__b__0 .lang[b-j6i8mq17ta] {
+.container__b__0 .lang[b-sswn351p7u] {
   width: 100%;
   height: 40px;
   line-height: 44px;
   text-align: right;
 }
-.container__b__0 .content[b-j6i8mq17ta] {
+.container__b__0 .content[b-sswn351p7u] {
   flex: 1;
   padding: 32px 0;
 }
-.container__b__0 .top[b-j6i8mq17ta] {
+.container__b__0 .top[b-sswn351p7u] {
   text-align: center;
 }
-.container__b__0 .header[b-j6i8mq17ta] {
+.container__b__0 .header[b-sswn351p7u] {
   height: 44px;
   line-height: 44px;
 }
-.container__b__0 .header a[b-j6i8mq17ta] {
+.container__b__0 .header a[b-sswn351p7u] {
   text-decoration: none;
 }
-.container__b__0 .logo[b-j6i8mq17ta] {
+.container__b__0 .logo[b-sswn351p7u] {
   height: 44px;
   margin-right: 16px;
   vertical-align: top;
 }
-.container__b__0 .title[b-j6i8mq17ta] {
+.container__b__0 .title[b-sswn351p7u] {
   position: relative;
   top: 2px;
   color: rgba(0, 0, 0, 0.85);
@@ -41,27 +63,27 @@
   font-size: 33px;
   font-family: Avenir, 'Helvetica Neue', Arial, Helvetica, sans-serif;
 }
-.container__b__0 .desc[b-j6i8mq17ta] {
+.container__b__0 .desc[b-sswn351p7u] {
   margin-top: 12px;
   margin-bottom: 40px;
   color: rgba(0, 0, 0, 0.45);
   font-size: 14px;
 }
 @media (min-width: 768px) {
-  .container__b__0[b-j6i8mq17ta] {
+  .container__b__0[b-sswn351p7u] {
     background-image: url('https://gw.alipayobjects.com/zos/rmsportal/TVYTbAXWheQpRcWDaDMu.svg');
     background-repeat: no-repeat;
     background-position: center 110px;
     background-size: 100%;
   }
-  .container__b__0 .content[b-j6i8mq17ta] {
+  .container__b__0 .content[b-sswn351p7u] {
     padding: 32px 0 24px;
   }
 }
 
 /* /Components/Pages/Account/Center/Index.razor.rz.scp.css */
 /* ── 头部：渐变封面 + 浮出头像 ─────────────────────────── */
-.profile-cover[b-ytxvnun8hf] {
+.profile-cover[b-l1ixugvfsq] {
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -71,7 +93,7 @@
   background: linear-gradient(135deg, #1677ff 0%, #722ed1 55%, #13c2c2 100%);
 }
 
-.profile-avatar[b-ytxvnun8hf] {
+.profile-avatar[b-l1ixugvfsq] {
   width: 104px;
   height: 104px;
   margin-bottom: -52px;
@@ -82,13 +104,13 @@
   background: #fff;
 }
 
-.avatarHolder[b-ytxvnun8hf] {
+.avatarHolder[b-l1ixugvfsq] {
   margin-bottom: 24px;
   padding-top: 60px;
   text-align: center;
 }
 
-.avatarHolder .name[b-ytxvnun8hf] {
+.avatarHolder .name[b-l1ixugvfsq] {
   margin-bottom: 6px;
   color: rgba(0, 0, 0, 0.85);
   font-weight: 500;
@@ -97,7 +119,7 @@
 }
 
 /* ── 个性签名：hover 出现编辑图标，点击进入内联编辑 ─────── */
-.avatarHolder .signature[b-ytxvnun8hf] {
+.avatarHolder .signature[b-l1ixugvfsq] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -110,21 +132,21 @@
   transition: background-color 0.2s;
 }
 
-.avatarHolder .signature:hover[b-ytxvnun8hf] {
+.avatarHolder .signature:hover[b-l1ixugvfsq] {
   background-color: rgba(0, 0, 0, 0.04);
 }
 
-.signature-edit-icon[b-ytxvnun8hf] {
+.signature-edit-icon[b-l1ixugvfsq] {
   font-size: 12px;
   opacity: 0;
   transition: opacity 0.2s;
 }
 
-.avatarHolder .signature:hover .signature-edit-icon[b-ytxvnun8hf] {
+.avatarHolder .signature:hover .signature-edit-icon[b-l1ixugvfsq] {
   opacity: 0.65;
 }
 
-.signature-editor[b-ytxvnun8hf] {
+.signature-editor[b-l1ixugvfsq] {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -134,7 +156,7 @@
 }
 
 /* ── 资料明细：长内容省略号 ────────────────────────────── */
-.detail p[b-ytxvnun8hf] {
+.detail p[b-l1ixugvfsq] {
   position: relative;
   display: flex;
   align-items: center;
@@ -142,29 +164,29 @@
   padding-left: 4px;
 }
 
-.detail p:last-child[b-ytxvnun8hf] {
+.detail p:last-child[b-l1ixugvfsq] {
   margin-bottom: 0;
 }
 
-.detail-text[b-ytxvnun8hf] {
+.detail-text[b-l1ixugvfsq] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tagsTitle[b-ytxvnun8hf],
-.teamTitle[b-ytxvnun8hf] {
+.tagsTitle[b-l1ixugvfsq],
+.teamTitle[b-l1ixugvfsq] {
   margin-bottom: 12px;
   color: rgba(0, 0, 0, 0.85);
   font-weight: 500;
 }
 
-.tags[b-ytxvnun8hf]  .ant-tag {
+.tags[b-l1ixugvfsq]  .ant-tag {
   margin-bottom: 8px;
 }
 
-.team a[b-ytxvnun8hf] {
+.team a[b-l1ixugvfsq] {
   display: block;
   overflow: hidden;
   color: rgba(0, 0, 0, 0.85);
@@ -173,62 +195,62 @@
   transition: color 0.3s;
 }
 
-.team a:hover[b-ytxvnun8hf] {
+.team a:hover[b-l1ixugvfsq] {
   color: #1677ff;
 }
 /* /Components/Pages/Account/Settings/Components/BaseView.razor.rz.scp.css */
-.baseView[b-tq72pgbnr0] {
+.baseView[b-9ehsd890lu] {
   display: flex;
   padding-top: 12px;
 }
-.baseView .left[b-tq72pgbnr0] {
+.baseView .left[b-9ehsd890lu] {
   min-width: 224px;
   max-width: 448px;
   width: 100%;
 }
-.baseView .right__b__1[b-tq72pgbnr0] {
+.baseView .right__b__1[b-9ehsd890lu] {
   flex: 1;
   padding-left: 104px;
 }
-.baseView .right__b__1 .avatar_title[b-tq72pgbnr0] {
+.baseView .right__b__1 .avatar_title[b-9ehsd890lu] {
   height: 22px;
   margin-bottom: 8px;
   color: rgba(0, 0, 0, 0.85);
   font-size: 14px;
   line-height: 22px;
 }
-.baseView .right__b__1 .avatar[b-tq72pgbnr0] {
+.baseView .right__b__1 .avatar[b-9ehsd890lu] {
   width: 144px;
   height: 144px;
   margin-bottom: 12px;
   overflow: hidden;
   border-radius: 50%;
 }
-.baseView .right__b__1 .avatar img[b-tq72pgbnr0] {
+.baseView .right__b__1 .avatar img[b-9ehsd890lu] {
   width: 100%;
 }
-.baseView .right__b__1 .button_view[b-tq72pgbnr0] {
+.baseView .right__b__1 .button_view[b-9ehsd890lu] {
   width: 144px;
   text-align: center;
 }
 @media screen and (max-width: 1200px) {
-  .baseView[b-tq72pgbnr0] {
+  .baseView[b-9ehsd890lu] {
     flex-direction: column-reverse;
   }
-  .baseView .right__b__1[b-tq72pgbnr0] {
+  .baseView .right__b__1[b-9ehsd890lu] {
     display: flex;
     flex-direction: column;
     align-items: center;
     max-width: 448px;
     padding: 20px;
   }
-  .baseView .right__b__1 .avatar_title[b-tq72pgbnr0] {
+  .baseView .right__b__1 .avatar_title[b-9ehsd890lu] {
     display: none;
   }
 }
 
 /* /Components/Pages/Account/Settings/Index.razor.rz.scp.css */
-.main__b__2[b-lbkb6jpwbe] {
+.main__b__2[b-lyqzi67js6] {
   display: flex;
   width: 100%;
   height: 100%;
@@ -237,21 +259,21 @@
   overflow: auto;
   background-color: #fff;
 }
-.main__b__2 .leftMenu[b-lbkb6jpwbe] {
+.main__b__2 .leftMenu[b-lyqzi67js6] {
   width: 224px;
   border-right: 1px solid #f0f0f0;
 }
-.main__b__2 .leftMenu[b-lbkb6jpwbe]  .ant-menu-inline {
+.main__b__2 .leftMenu[b-lyqzi67js6]  .ant-menu-inline {
   border: none;
 }
-.main__b__2 .leftMenu[b-lbkb6jpwbe]  .ant-menu:not(.ant-menu-horizontal) .ant-menu-item-selected {
+.main__b__2 .leftMenu[b-lyqzi67js6]  .ant-menu:not(.ant-menu-horizontal) .ant-menu-item-selected {
   font-weight: bold;
 }
-.main__b__2 .right__b__0[b-lbkb6jpwbe] {
+.main__b__2 .right__b__0[b-lyqzi67js6] {
   flex: 1;
   padding: 8px 40px;
 }
-.main__b__2 .right__b__0 .title[b-lbkb6jpwbe] {
+.main__b__2 .right__b__0 .title[b-lyqzi67js6] {
   margin-bottom: 12px;
   color: rgba(0, 0, 0, 0.85);
   font-weight: 500;
@@ -259,14 +281,14 @@
   line-height: 28px;
 }
 @media screen and (max-width: 768px) {
-  .main__b__2[b-lbkb6jpwbe] {
+  .main__b__2[b-lyqzi67js6] {
     flex-direction: column;
   }
-  .main__b__2 .leftMenu[b-lbkb6jpwbe] {
+  .main__b__2 .leftMenu[b-lyqzi67js6] {
     width: 100%;
     border: none;
   }
-  .main__b__2 .right__b__0[b-lbkb6jpwbe] {
+  .main__b__2 .right__b__0[b-lyqzi67js6] {
     padding: 24px;
   }
 }
@@ -276,7 +298,7 @@
    品牌横幅改为 Smartstore 靛蓝渐变（主视觉色与侧栏一致，橙色只做点缀），
    卡片头增加彩色图标徽章（chip），统计卡数字用主题蓝。 */
 
-.sf-welcome[b-o8k9gkufm1] {
+.sf-welcome[b-vfcl80h1su] {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -290,15 +312,15 @@
     box-shadow: 0 2px 10px rgba(24, 80, 159, .22);
 }
 
-.sf-welcome h1[b-o8k9gkufm1] {
+.sf-welcome h1[b-vfcl80h1su] {
     margin: 0 0 8px;
     font-size: 22px;
     letter-spacing: .2px;
 }
 
-.sf-welcome p[b-o8k9gkufm1] { margin: 0; opacity: .85; font-size: 13.5px; }
+.sf-welcome p[b-vfcl80h1su] { margin: 0; opacity: .85; font-size: 13.5px; }
 
-.welcome-art[b-o8k9gkufm1] {
+.welcome-art[b-vfcl80h1su] {
     flex: 0 0 auto;
     width: 64px;
     height: 64px;
@@ -310,10 +332,10 @@
     transform: rotate(-6deg);
 }
 
-.welcome-art[b-o8k9gkufm1]  .welcome-icon { font-size: 34px; color: rgba(255, 255, 255, .92); }
+.welcome-art[b-vfcl80h1su]  .welcome-icon { font-size: 34px; color: rgba(255, 255, 255, .92); }
 
 /* 卡片头图标徽章 */
-.card-chip[b-o8k9gkufm1] {
+.card-chip[b-vfcl80h1su] {
     width: 34px;
     height: 34px;
     border-radius: 9px;
@@ -323,32 +345,32 @@
     flex: 0 0 auto;
 }
 
-.card-chip[b-o8k9gkufm1]  .card-icon { color: #fff; }
+.card-chip[b-vfcl80h1su]  .card-icon { color: #fff; }
 
-.chip-indigo[b-o8k9gkufm1] { background: var(--sf-indigo); }
-.chip-accent[b-o8k9gkufm1] { background: var(--sf-accent); }
-.chip-teal[b-o8k9gkufm1] { background: #0d9488; }
+.chip-indigo[b-vfcl80h1su] { background: var(--sf-indigo); }
+.chip-accent[b-vfcl80h1su] { background: var(--sf-accent); }
+.chip-teal[b-vfcl80h1su] { background: #0d9488; }
 
-.sf-card.stat[b-o8k9gkufm1] { text-align: center; padding: 24px; }
-.stat-num[b-o8k9gkufm1] { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--sf-indigo); }
-.stat-label[b-o8k9gkufm1] { color: var(--sf-text-muted); font-size: 12.5px; margin-top: 4px; }
+.sf-card.stat[b-vfcl80h1su] { text-align: center; padding: 24px; }
+.stat-num[b-vfcl80h1su] { font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--sf-indigo); }
+.stat-label[b-vfcl80h1su] { color: var(--sf-text-muted); font-size: 12.5px; margin-top: 4px; }
 
 /* 模块概览数字行 */
-.overview-stats[b-o8k9gkufm1] {
+.overview-stats[b-vfcl80h1su] {
     display: flex;
     gap: 28px;
     margin: 4px 0 14px;
 }
 
-.overview-stats > div[b-o8k9gkufm1] {
+.overview-stats > div[b-vfcl80h1su] {
     display: flex;
     flex-direction: column;
 }
 
-.overview-stats .stat-num.ok[b-o8k9gkufm1] { color: #0d9488; }
+.overview-stats .stat-num.ok[b-vfcl80h1su] { color: #0d9488; }
 
 /* 快速入口按钮组 */
-.quick-links[b-o8k9gkufm1] {
+.quick-links[b-vfcl80h1su] {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
@@ -357,7 +379,7 @@
 /* /Components/Pages/Login.razor.rz.scp.css */
 /* Login.razor —— 登录卡片（复用 SetupLayout 居中页面） */
 
-.login-card[b-rf9ng85xkb] {
+.login-card[b-ctzpyyyd19] {
     background: #fff;
     border: 1px solid var(--sf-border, #e2e8f0);
     border-radius: var(--sf-radius, 10px);
@@ -366,18 +388,18 @@
     width: min(420px, 100%);
 }
 
-.login-card h2[b-rf9ng85xkb] {
+.login-card h2[b-ctzpyyyd19] {
     margin: 0 0 6px;
     font-size: 20px;
 }
 
-.login-card .muted[b-rf9ng85xkb] {
+.login-card .muted[b-ctzpyyyd19] {
     margin: 0 0 22px;
     color: var(--sf-text-muted, #64748b);
     font-size: 13px;
 }
 
-.login-form[b-rf9ng85xkb] {
+.login-form[b-ctzpyyyd19] {
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -385,7 +407,7 @@
 
 /* ::deep：BitButton 内部渲染的 button 不携带本组件 scope attribute，
    必须用后代选择器穿透（以组件内带 scope 的祖先 EditForm 为锚点） */
-.login-card[b-rf9ng85xkb]  .login-submit {
+.login-card[b-ctzpyyyd19]  .login-submit {
     width: 100%;
     margin-top: 6px;
 }
@@ -394,11 +416,11 @@
    注意：BitIcon 等子组件不带父页 scope 标记，需用 ::deep。 */
 
 /* ---------- 分组与网格 ---------- */
-.module-list[b-jwskzpbylc] {
+.module-list[b-80ubpamzg3] {
     display: block;
 }
 
-[b-jwskzpbylc] .module-group-header {
+[b-80ubpamzg3] .module-group-header {
     color: var(--sf-text-muted);
     font-size: 1.125rem;
     font-weight: 500;
@@ -408,11 +430,11 @@
     gap: 8px;
 }
 
-[b-jwskzpbylc] .module-group-header:first-child {
+[b-80ubpamzg3] .module-group-header:first-child {
     margin-top: 0;
 }
 
-.group-count[b-jwskzpbylc] {
+.group-count[b-80ubpamzg3] {
     font-size: 0.75rem;
     background: #edf0f5;
     color: var(--sf-text-muted);
@@ -420,14 +442,14 @@
     padding: 1px 9px;
 }
 
-[b-jwskzpbylc] .module-grid {
+[b-80ubpamzg3] .module-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
     gap: 20px;
 }
 
 /* ---------- 卡片 ---------- */
-[b-jwskzpbylc] .module-item {
+[b-80ubpamzg3] .module-item {
     background: var(--sf-card-bg);
     border: 1px solid var(--sf-border);
     border-radius: var(--sf-radius);
@@ -437,29 +459,29 @@
     transition: box-shadow 150ms ease, border-color 150ms ease;
 }
 
-[b-jwskzpbylc] .module-item:hover {
+[b-80ubpamzg3] .module-item:hover {
     border-color: #c9d3e0;
     box-shadow: 0 4px 12px rgba(24, 80, 159, .10);
 }
 
-[b-jwskzpbylc] .module-item.inactive {
+[b-80ubpamzg3] .module-item.inactive {
     background: #f8f9fa;
 }
 
-[b-jwskzpbylc] .module-item > .card-body,
-[b-jwskzpbylc] .module-item > .card-footer {
+[b-80ubpamzg3] .module-item > .card-body,
+[b-80ubpamzg3] .module-item > .card-footer {
     display: flex;
     gap: 1rem;
 }
 
 /* ---------- 主体 ---------- */
-[b-jwskzpbylc] .card-body {
+[b-80ubpamzg3] .card-body {
     padding: 1rem 1.25rem;
     flex: 1;
 }
 
 /* 图标列：64px 宽，48px 图标（Smartstore .module-icon） */
-[b-jwskzpbylc] .module-icon {
+[b-80ubpamzg3] .module-icon {
     display: flex;
     flex: 0 0 64px;
     width: 64px;
@@ -467,17 +489,17 @@
     justify-content: center;
 }
 
-[b-jwskzpbylc] .module-icon .sf-icon {
+[b-80ubpamzg3] .module-icon .sf-icon {
     font-size: 48px;
     line-height: 1;
     color: var(--sf-indigo);
 }
 
-[b-jwskzpbylc] .module-item.inactive .module-icon .sf-icon {
+[b-80ubpamzg3] .module-item.inactive .module-icon .sf-icon {
     opacity: .5;
 }
 
-[b-jwskzpbylc] .module-data {
+[b-80ubpamzg3] .module-data {
     display: flex;
     flex-flow: column;
     flex-grow: 1;
@@ -486,53 +508,53 @@
     min-width: 0;
 }
 
-[b-jwskzpbylc] .module-name {
+[b-80ubpamzg3] .module-name {
     font-weight: 600;
     font-size: 1rem;
     color: var(--sf-text);
 }
 
-[b-jwskzpbylc] .module-error {
+[b-80ubpamzg3] .module-error {
     font-size: .8125rem;
     color: var(--sf-danger);
     word-break: break-all;
 }
 
-[b-jwskzpbylc] .module-info {
+[b-80ubpamzg3] .module-info {
     display: grid;
     grid-template-columns: max-content 1fr;
     gap: 2px 20px;
     margin-top: .25rem;
 }
 
-[b-jwskzpbylc] .module-info > .attr-name {
+[b-80ubpamzg3] .module-info > .attr-name {
     font-weight: 600;
     color: var(--sf-text);
     font-size: .8125rem;
     white-space: nowrap;
 }
 
-[b-jwskzpbylc] .module-info > .attr-value {
+[b-80ubpamzg3] .module-info > .attr-value {
     color: var(--sf-text-muted);
     font-size: .8125rem;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-[b-jwskzpbylc] .module-info .attr-value code {
+[b-80ubpamzg3] .module-info .attr-value code {
     font-size: .75rem;
     background: transparent;
     padding: 0;
 }
 
 /* ---------- 页脚 ---------- */
-[b-jwskzpbylc] .card-footer {
+[b-80ubpamzg3] .card-footer {
     padding: .65rem 1.25rem;
     border-top: 1px solid var(--sf-border);
     align-items: center;
 }
 
-.module-signal[b-jwskzpbylc] {
+.module-signal[b-80ubpamzg3] {
     border-radius: 50%;
     width: 12px;
     height: 12px;
@@ -540,11 +562,11 @@
     flex: 0 0 auto;
 }
 
-.module-signal.on[b-jwskzpbylc] {
+.module-signal.on[b-80ubpamzg3] {
     background: #f0ad4e; /* Smartstore：已安装为黄色信号灯 */
 }
 
-[b-jwskzpbylc] .module-commands {
+[b-80ubpamzg3] .module-commands {
     display: flex;
     gap: 6px;
     flex-grow: 1;
@@ -553,12 +575,12 @@
 }
 
 /* 搜索框图标 */
-[b-jwskzpbylc] .sf-search-wrap {
+[b-80ubpamzg3] .sf-search-wrap {
     position: relative;
     display: inline-flex;
 }
 
-[b-jwskzpbylc] .sf-search-icon {
+[b-80ubpamzg3] .sf-search-icon {
     position: absolute;
     right: 10px;
     top: 50%;
@@ -568,7 +590,7 @@
     font-size: 16px;
 }
 
-[b-jwskzpbylc] .sf-search {
+[b-80ubpamzg3] .sf-search {
     padding-right: 32px;
 }
 /* /Components/Pages/Setup.razor.rz.scp.css */
@@ -576,7 +598,7 @@
    组件外观全部交给 Bit.BlazorUI 原生样式（bit.blazorui.css + app.css 主题覆盖），
    本文件只管：面板容器、分节标题、字段纵向排列、动作区右对齐。 */
 
-.setup-card[b-69y6ahy71v] {
+.setup-card[b-ifgw9k41kn] {
     width: 100%;
     max-width: 520px;
     background: var(--bit-clr-bg-pri);
@@ -586,7 +608,7 @@
     box-shadow: 0 2px 12px rgba(30, 40, 60, .06);
 }
 
-.setup-intro[b-69y6ahy71v] {
+.setup-intro[b-ifgw9k41kn] {
     margin: 0 0 6px;
     font-size: 13.5px;
     line-height: 1.75;
@@ -594,18 +616,18 @@
     text-wrap: balance;
 }
 
-.setup-card h2[b-69y6ahy71v] { margin: 0 0 10px; font-size: 19px; }
-.setup-card .muted[b-69y6ahy71v] { color: var(--sf-text-muted); font-size: 13.5px; line-height: 1.7; }
+.setup-card h2[b-ifgw9k41kn] { margin: 0 0 10px; font-size: 19px; }
+.setup-card .muted[b-ifgw9k41kn] { color: var(--sf-text-muted); font-size: 13.5px; line-height: 1.7; }
 
 /* ---------- 分节标题：左对齐纯文字 ---------- */
-.section-title[b-69y6ahy71v] {
+.section-title[b-ifgw9k41kn] {
     margin: 24px 0 10px;
     font-size: 14px;
     font-weight: 600;
     color: var(--sf-text);
 }
 
-.section-hint[b-69y6ahy71v] {
+.section-hint[b-ifgw9k41kn] {
     margin: 0 0 12px;
     font-size: 12.5px;
     line-height: 1.6;
@@ -613,28 +635,28 @@
 }
 
 /* 字段纵向满宽排列（Bit 内部 DOM 无 scope attribute，::deep 穿透） */
-.setup-fields[b-69y6ahy71v] { display: flex; flex-direction: column; gap: 14px; }
-.setup-card[b-69y6ahy71v]  .bit-tfl,
-.setup-card[b-69y6ahy71v]  .bit-drp { width: 100%; max-width: none; }
+.setup-fields[b-ifgw9k41kn] { display: flex; flex-direction: column; gap: 14px; }
+.setup-card[b-ifgw9k41kn]  .bit-tfl,
+.setup-card[b-ifgw9k41kn]  .bit-drp { width: 100%; max-width: none; }
 
 /* 密码揭示按钮垂直居中（Bit 输入行默认 stretch，眼睛图标会沉底） */
-.setup-card[b-69y6ahy71v]  .bit-tfl-wrp { align-items: center; }
+.setup-card[b-ifgw9k41kn]  .bit-tfl-wrp { align-items: center; }
 
 /* 连接串多行输入：给足高度 */
-.setup-card[b-69y6ahy71v]  .bit-tfl-inp:not(input) { min-height: 84px; }
+.setup-card[b-ifgw9k41kn]  .bit-tfl-inp:not(input) { min-height: 84px; }
 
 /* ---------- 动作区：右对齐 ---------- */
-.setup-actions[b-69y6ahy71v] {
+.setup-actions[b-ifgw9k41kn] {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 24px;
 }
 
-.setup-actions[b-69y6ahy71v]  .bit-btn { min-width: 104px; }
+.setup-actions[b-ifgw9k41kn]  .bit-btn { min-width: 104px; }
 
 /* ---------- 安装进度（BitProgress 原生条，本页只管容器） ---------- */
-.install-progress[b-69y6ahy71v] { text-align: center; padding: 26px 6px 10px; }
+.install-progress[b-ifgw9k41kn] { text-align: center; padding: 26px 6px 10px; }
 
 /* ---------- 完成态 ---------- */
-.setup-done[b-69y6ahy71v] { text-align: center; padding: 14px 0 6px; }
+.setup-done[b-ifgw9k41kn] { text-align: center; padding: 14px 0 6px; }
