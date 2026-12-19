@@ -17,7 +17,7 @@ public partial class Dashboard
     private int _moduleCount;
     private int _loadedCount;
     private string? _displayName;
-    private string _avatarUrl = "assets/avatar.svg";
+    private string _avatarUrl = "/assets/avatar.svg";
     private bool _showCustomize;
 
     private sealed class DashboardProfileDto { public string? DisplayName { get; set; } public string? AvatarUrl { get; set; } }

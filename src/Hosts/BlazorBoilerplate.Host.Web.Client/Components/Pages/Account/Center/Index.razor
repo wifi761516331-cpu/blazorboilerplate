@@ -14,7 +14,8 @@
                 <Body>
                     @* ── 封面 + 头像 + 名称/签名 ───────────────────────── *@
                     <div class="profile-cover">
-                        <img class="profile-avatar" alt="avatar" src="@_avatarUrl" />
+                        <img class="profile-avatar" alt="avatar" src="@_avatarUrl"
+                             onerror="this.onerror=null;this.src='/assets/avatar.svg';" />
                     </div>
                     <div class="avatarHolder">
                         <div class="name">@(_displayName ?? L.T("common.admin", "管理员"))</div>

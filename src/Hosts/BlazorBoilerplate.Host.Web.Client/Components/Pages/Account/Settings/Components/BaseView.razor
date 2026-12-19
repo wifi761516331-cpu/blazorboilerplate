@@ -56,7 +56,8 @@
         <div class="right__b__1">
             <div class="avatar_title">@L.T("account.settings.avatar", "头像")</div>
             <div class="avatar">
-                <img src="@_avatarUrl" alt="avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;" />
+                <img src="@_avatarUrl" alt="avatar" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;"
+                     onerror="this.onerror=null;this.src='/assets/avatar.svg';" />
             </div>
             <div class="button_view">
                 <label class="ant-btn" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">

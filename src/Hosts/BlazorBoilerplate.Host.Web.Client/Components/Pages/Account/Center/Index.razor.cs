@@ -29,7 +29,7 @@ public partial class Index : IDisposable
 
     private string? _displayName;
     private string _email = "admin@example.com";
-    private string _avatarUrl = "assets/avatar.svg";
+    private string _avatarUrl = AccountStateService.DefaultAvatarUrl;
     private string _signature = "海纳百川，有容乃大";
     private string _phone = "";
     private string _country = "";
