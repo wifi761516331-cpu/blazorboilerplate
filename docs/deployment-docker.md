@@ -36,24 +36,28 @@ wsl --import Ubuntu-SITL D:\Install\WSL\SITL D:\Install\WSL\ubuntu-24.04-rootfs.
 > WSL 2.4.5+ 还支持 `wsl --install -d Ubuntu --location D:\Install\WSL\Ubuntu`，
 > 已安装的发行版可用 `wsl --manage <名称> --move "<新路径>"` 迁移。
 
-`wsl --import` 不会自动创建普通用户，也**默认不启用 systemd**，两者都要手工补：
+`wsl --import` 不会自动创建普通用户，需要手工补（官方 WSL rootfs **已自带 `[boot] systemd=true`**，systemd 开箱可用）：
 
 ```bash
 # 在 WSL 内执行
 adduser user && usermod -aG sudo user
-printf '[user]\ndefault=user\n[boot]\nsystemd=true\n' > /etc/wsl.conf
+printf '[user]\ndefault=user\n' > /etc/wsl.conf
 ```
 
 ```powershell
 wsl --shutdown   # Windows 侧执行，让配置生效
 ```
 
-> `[boot] systemd=true` 是硬性要求：没有它 `systemctl` 不可用，Docker 服务无法启动。
+> 若改用 Microsoft Store 版 appx 里的 `install.tar.gz`（而非官方 rootfs），则需自行在
+> `/etc/wsl.conf` 补 `[boot] systemd=true` —— 缺了它 `systemctl` 不可用，Docker 服务无法启动。
 
 **② 换国内 apt 源（可选，但强烈建议）**
 
+Ubuntu 24.04 使用 deb822 格式的 `/etc/apt/sources.list.d/ubuntu.sources`（不再是老式的 `sources.list`）：
+
 ```bash
-sudo sed -i 's@//.*archive.ubuntu.com@//mirrors.aliyun.com@g' /etc/apt/sources.list
+sudo sed -i 's@http://archive.ubuntu.com/ubuntu/@https://mirrors.aliyun.com/ubuntu/@g; s@http://security.ubuntu.com/ubuntu/@https://mirrors.aliyun.com/ubuntu/@g' \
+  /etc/apt/sources.list.d/ubuntu.sources
 sudo apt update
 ```
 
