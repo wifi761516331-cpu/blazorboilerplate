@@ -38,8 +38,10 @@ RUN --mount=type=cache,target=/root/.nuget/packages,sharing=locked \
         -c Release --no-restore -o /out/web
 
 # 打包模块（运行时动态加载，publish 不会带上；产物落在 modules/installed/{id}/{version}）
+# sed 去 CRLF：Windows 检出的脚本带 \r 会让 bash 报 "command not found"
 RUN --mount=type=cache,target=/root/.nuget/packages,sharing=locked \
-    bash scripts/build-module.sh --configuration Release
+    sed -i 's/\r$//' scripts/build-module.sh \
+ && bash scripts/build-module.sh --configuration Release
 
 # ============================== 运行阶段 ==============================
 FROM ${ASPNET_IMAGE} AS runtime
@@ -64,7 +66,8 @@ COPY --from=build --chown=app:app /out/api /app/api
 COPY --from=build --chown=app:app /out/web /app/web
 COPY --from=build --chown=app:app /src/modules/installed /app/modules/installed
 COPY --chown=app:app docker/entrypoint.sh /usr/local/bin/entrypoint.sh
-RUN chmod +x /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh \
+ && sed -i 's/\r$//' /usr/local/bin/entrypoint.sh
 
 USER app
 

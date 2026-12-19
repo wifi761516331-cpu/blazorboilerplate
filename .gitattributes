@@ -1,0 +1,28 @@
+# 默认按文本处理，提交时统一 LF
+* text=auto eol=lf
+
+# 必须在 Linux 上执行的脚本：强制 LF，否则容器内报 "bad interpreter: /usr/bin/env bash^M"
+*.sh text eol=lf
+*.bash text eol=lf
+
+# 容器编排与镜像构建文件
+Dockerfile text eol=lf
+.dockerignore text eol=lf
+docker-compose.yml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Windows 专用脚本保持 CRLF，避免 PS 5.1 中文注释解析异常
+*.ps1 text eol=crlf
+
+# 二进制资源不做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.dll binary
+*.pdb binary
+*.db binary
