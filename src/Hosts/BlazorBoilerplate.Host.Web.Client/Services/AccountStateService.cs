@@ -7,8 +7,8 @@ namespace BlazorBoilerplate.Host.Web.Client.Services;
 /// </summary>
 public sealed class AccountStateService
 {
-    /// <summary>未设置头像时的回退地址。</summary>
-    public const string DefaultAvatarUrl = "assets/avatar.svg";
+    /// <summary>未设置头像时的回退地址（根绝对路径：子路径页面下相对路径会被解析到错误位置）。</summary>
+    public const string DefaultAvatarUrl = "/assets/avatar.svg";
 
     private string _avatarUrl = DefaultAvatarUrl;
 

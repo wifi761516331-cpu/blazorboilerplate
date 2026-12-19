@@ -29,7 +29,7 @@ public partial class BaseView
     {
         public string Email { get; set; } = "";
         public string DisplayName { get; set; } = "";
-        public string AvatarUrl { get; set; } = "assets/avatar.svg";
+        public string AvatarUrl { get; set; } = "/assets/avatar.svg";
         public string Signature { get; set; } = "";
         public string Country { get; set; } = "China";
         public string Address { get; set; } = "";

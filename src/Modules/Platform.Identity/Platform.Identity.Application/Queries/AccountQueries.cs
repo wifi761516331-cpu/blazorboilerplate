@@ -105,7 +105,7 @@ public sealed class GetAccountProfileHandler(IIdentityDbContext db)
             user.Id,
             user.Email,
             user.DisplayName,
-            string.IsNullOrWhiteSpace(profile.AvatarUrl) ? "assets/avatar.svg" : profile.AvatarUrl,
+            string.IsNullOrWhiteSpace(profile.AvatarUrl) ? "/assets/avatar.svg" : profile.AvatarUrl,
             profile.Signature,
             string.IsNullOrWhiteSpace(profile.Country) ? "China" : profile.Country,
             profile.Address,
