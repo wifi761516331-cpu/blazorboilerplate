@@ -27,7 +27,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddSingleton<ISettingsService>(sp => new SettingsService(
             () => CreateDbContext(configuration, sp),
             sp.GetRequiredService<ILogger<SettingsService>>(),
-            sp.GetService<ISmartCache>()));
+            sp.GetService<ICacheManager>()));
 
         return services;
     }

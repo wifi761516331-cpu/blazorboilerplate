@@ -405,8 +405,8 @@ public sealed class ModuleRuntimeHost
         if (hostProvider.GetService(typeof(ISettingsService)) is ISettingsService settings)
             moduleServices.AddSingleton(settings);
         // 缓存单例与宿主共享：模块内失效设置/读模型缓存，宿主页与 API 立即可见。
-        if (hostProvider.GetService(typeof(ISmartCache)) is ISmartCache smartCache)
-            moduleServices.AddSingleton(smartCache);
+        if (hostProvider.GetService(typeof(ICacheManager)) is ICacheManager cacheManager)
+            moduleServices.AddSingleton(cacheManager);
         if (hostProvider.GetService(typeof(IPerRequestCache)) is IPerRequestCache requestCache)
             moduleServices.AddSingleton(requestCache);
         // 组织数据权限上下文：身份模块实现的单例外壳，动态加载的业务模块 DbContext 需要它挂组织过滤。

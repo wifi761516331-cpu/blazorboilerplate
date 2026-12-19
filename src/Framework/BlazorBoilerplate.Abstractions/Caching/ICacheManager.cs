@@ -6,7 +6,7 @@ namespace BlazorBoilerplate.Abstractions.Caching;
 /// 进程级缓存契约（共享程序集契约，模块容器经宿主桥接获得同一单例）。
 /// GetOrCreate 使用 Lazy/Task 合并并发回源，避免缓存击穿。
 /// </summary>
-public interface ISmartCache
+public interface ICacheManager
 {
     bool TryGet<T>(string key, [MaybeNullWhen(false)] out T value);
 

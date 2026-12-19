@@ -27,7 +27,7 @@ public static class ServiceCollectionExtensions
         var shouldAutoLoad = autoLoad ?? options.AutoLoadOnStartup;
 
         // 进程级缓存 + 请求级缓存：模块容器经宿主桥接使用同一实例。
-        services.AddSmartCaching(configuration);
+        services.AddCaching(configuration);
 
         var root = ResolvePackagesRoot(options.PackagesRoot);
         var catalog = ModuleCatalog.Discover(root, msg => Console.WriteLine($"[ModuleRuntime] {msg}"));

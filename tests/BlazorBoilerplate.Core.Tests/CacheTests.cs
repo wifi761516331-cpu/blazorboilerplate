@@ -9,12 +9,12 @@ namespace BlazorBoilerplate.Core.Tests;
 /// <summary>缓存层：缓存命中、并发合并、前缀失效、请求级缓存。</summary>
 public class CacheTests
 {
-    private static ISmartCache CreateCache()
+    private static ICacheManager CreateCache()
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCaching();
-        return services.BuildServiceProvider().GetRequiredService<ISmartCache>();
+        services.AddCaching();
+        return services.BuildServiceProvider().GetRequiredService<ICacheManager>();
     }
 
     [Fact]

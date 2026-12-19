@@ -1,7 +1,7 @@
 namespace BlazorBoilerplate.ModuleRuntime.Caching;
 
 /// <summary>进程级缓存配置（appsettings: BlazorBoilerplate:Caching）。</summary>
-public sealed class SmartCacheOptions
+public sealed class CacheManagerOptions
 {
     public const string SectionName = "BlazorBoilerplate:Caching";
 

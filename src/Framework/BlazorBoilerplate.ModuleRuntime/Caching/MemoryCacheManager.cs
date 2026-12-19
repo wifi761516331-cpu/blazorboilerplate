@@ -12,16 +12,16 @@ namespace BlazorBoilerplate.ModuleRuntime.Caching;
 /// 进程内存缓存：IMemoryCache + CancellationTokenSource 分组失效 + Lazy&lt;Task&gt; 并发合并。
 /// 设计参考 nopCommerce（CacheKey/键注册表/过期令牌）与 Smartstore（依赖失效/键前缀扫描）。
 /// </summary>
-public sealed class MemorySmartCache(
+public sealed class MemoryCacheManager(
     IMemoryCache memoryCache,
-    IOptions<SmartCacheOptions> options,
-    ILogger<MemorySmartCache> logger) : ISmartCache
+    IOptions<CacheManagerOptions> options,
+    ILogger<MemoryCacheManager> logger) : ICacheManager
 {
     private readonly ConcurrentDictionary<string, byte> _keys = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _prefixTokens = new(StringComparer.Ordinal);
     private CancellationTokenSource _clearToken = new();
 
-    private SmartCacheOptions Current => options.Value;
+    private CacheManagerOptions Current => options.Value;
 
     public bool TryGet<T>(string key, [MaybeNullWhen(false)] out T value)
     {
@@ -253,5 +253,5 @@ public sealed class MemorySmartCache(
         public object Lazy { get; } = lazy;
     }
 
-    private sealed record EvictionState(MemorySmartCache Cache, string Key, object Lazy);
+    private sealed record EvictionState(MemoryCacheManager Cache, string Key, object Lazy);
 }

@@ -29,7 +29,7 @@ public interface ISettingsService
 public sealed class SettingsService(
     Func<PlatformDbContext> dbFactory,
     ILogger<SettingsService> logger,
-    ISmartCache? cache = null) : ISettingsService
+    ICacheManager? cache = null) : ISettingsService
 {
     private const string CacheEnabledKey = "settings.cacheEnabled";
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(10);
