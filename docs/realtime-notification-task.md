@@ -25,15 +25,15 @@
 
 | 层 | 程序集 | 职责 |
 |---|---|---|
-| 契约 | `BlazorBoilerplate.Abstractions.Notifications` | `INotificationChannel`（扩展点）、`INotificationNotifier`（发布门面）、`INotificationChannelRegistry`（模块注册/注销通道）、`RealtimeNotification` / `NotificationTargets` DTO；**必须在 ALC 白名单程序集**，保证类型身份单一 |
-| 实现 | `BlazorBoilerplate.Realtime`（新建，框架层独立项目） | `SignalRChannel`（内置通道）、`NotificationDispatcher`（按通道名路由）、`NotificationChannelRegistry`（按 moduleId 记账的通道注册表）、`NotificationHub`、`AddSmartRealtime(config)`；宿主静态引用 |
+| 契约 | `BlazorBoilerplate.Abstractions.Notifications` | `INotificationChannel`（扩展点）、`INotificationNotifier`（发布门面）、`INotificationChannelRegistry`（模块注册/注销通道）、`NotificationMessage` / `NotificationTargets` DTO；**必须在 ALC 白名单程序集**，保证类型身份单一 |
+| 实现 | `BlazorBoilerplate.NotificationDelivery`（新建，框架层独立项目） | `SignalRChannel`（内置通道）、`NotificationDispatcher`（按通道名路由）、`NotificationChannelRegistry`（按 moduleId 记账的通道注册表）、`NotificationHub`、`AddNotificationDelivery(config)`；宿主静态引用 |
 | 持久化/管理 | `Platform.Notifications`（现有模块，保留账本） | `notifications.db` 的 `Notification` / `NotificationChannel` 聚合、已读管理、OData 查询、管理 UI、顶栏铃铛；**发送时额外调用底层 notifier 推送** |
 | 任意业务模块（含新增 B 模块） | 各自模块程序集 | **发布方**：注入 `INotificationNotifier` 直接推送；**扩展方**：实现 `INotificationChannel` + 用 `INotificationChannelRegistry` 注册自有通道；两端都零 SignalR 代码、零依赖通知模块 |
 
 ### 1.2 关键边界（务必遵守）
 
-- **底层零持久化**：`BlazorBoilerplate.Realtime` 不引用 Persistence、不含任何 DbContext/迁移/表。
-  它只做一件事：把 `RealtimeNotification` 交给注册的投递通道（内置 SignalR）推给指定用户连接。
+- **底层零持久化**：`BlazorBoilerplate.NotificationDelivery` 不引用 Persistence、不含任何 DbContext/迁移/表。
+  它只做一件事：把 `NotificationMessage` 交给注册的投递通道（内置 SignalR）推给指定用户连接。
 - **通道配置归模块**：某渠道是否启用、投递目标是什么，留在各自模块的账本里（通知模块的 `NotificationChannel` 表，
   或 B 模块自己的配置）。底层只认"通道名 + 载荷"，不读任何配置库。
 - **账本归模块**：发一条通知的完整语义 = ① 模块写自己的 `notifications.db`（已有 `CreateNotificationCommand`）
@@ -46,10 +46,10 @@
 ### 1.3 依赖方向（严禁反向）
 
 ```
-Host.Api ──静态引用──> BlazorBoilerplate.Realtime ──> Abstractions
+Host.Api ──静态引用──> BlazorBoilerplate.NotificationDelivery ──> Abstractions
    │                          │
-   │ AddSmartModules()        │ AddSmartRealtime() + app.MapHub<NotificationHub>()
-   │ AddSmartRealtime()       │ + AddNotificationChannel<T>()  ← 宿主级扩展点
+   │ AddSmartModules()        │ AddNotificationDelivery() + app.MapHub<NotificationHub>()
+   │ AddNotificationDelivery()       │ + AddNotificationChannel<T>()  ← 宿主级扩展点
    ▼                          ▼
 ModuleRuntime ──BridgeHostServices──> 模块容器
                                         │ 桥接 3 个单例（均为 Abstractions 契约）：
@@ -64,14 +64,14 @@ ModuleRuntime ──BridgeHostServices──> 模块容器
                                                     ② 实现 channel + registry 注册
 模块卸载 ──UnloadAsync──> registry.UnregisterModule(moduleId) ──> 摘除该模块全部通道
 
-模块目录禁止出现：BlazorBoilerplate.Abstractions.dll / BlazorBoilerplate.Realtime.dll /
+模块目录禁止出现：BlazorBoilerplate.Abstractions.dll / BlazorBoilerplate.NotificationDelivery.dll /
                   Microsoft.AspNetCore.SignalR.*.dll
 （白名单契约 + 宿主框架层依赖，均由根 provider 桥接，模块只认契约类型）
 ```
 
 ### 1.4 关键不变量
 
-- **类型身份单一**：`INotificationChannel` / `INotificationNotifier` / `RealtimeNotification` 定义在 `BlazorBoilerplate.Abstractions`，
+- **类型身份单一**：`INotificationChannel` / `INotificationNotifier` / `NotificationMessage` 定义在 `BlazorBoilerplate.Abstractions`，
   已在 `ModuleLoadContext.SharedAssemblies` 白名单内，模块与宿主拿到同一类型，桥接成立。
 - **根 provider 桥接**：遵循 2026-12-12 修复结论，宿主注册 `INotificationNotifier` 单例，
   `BridgeHostServices` 桥接给模块；绝不把 HTTP 请求 Scope 的 provider 传进去。
@@ -80,7 +80,7 @@ ModuleRuntime ──BridgeHostServices──> 模块容器
 - **模块通道生命周期不变量**：模块贡献的通道必须带 `moduleId` 注册，卸载时由宿主统一摘除；
   注册表**绝不能**被模块以请求 Scope provider 注册（沿用 12-12 根 provider 结论，避免僵尸实例）。
 - **命名遵循架构守卫**：守卫正则 `\bclass\s+\w+(Record|Store)\b` 禁止 `*Store` 类名——本方案类名
-  （`SignalRChannel` / `NotificationDispatcher` / `NotificationChannelRegistry` / `RealtimeOptions`）均合规。
+  （`SignalRChannel` / `NotificationDispatcher` / `NotificationChannelRegistry` / `NotificationDeliveryOptions`）均合规。
 
 ---
 
@@ -95,7 +95,7 @@ namespace BlazorBoilerplate.Abstractions.Notifications;
 public enum NotificationLevel { Info = 0, Success = 1, Warning = 2, Error = 3 }
 
 /// <summary>实时通知载荷（纯数据，无持久化语义）。</summary>
-public sealed record RealtimeNotification(
+public sealed record NotificationMessage(
     string Title,
     string Content,
     NotificationLevel Level = NotificationLevel.Info,
@@ -117,7 +117,7 @@ public interface INotificationChannel
 {
     string Name { get; }
     /// <summary>投递通知，返回投递数量近似值（如 SignalR 返回命中目标组数）。</summary>
-    Task<int> DeliverAsync(RealtimeNotification notification, NotificationTargets targets,
+    Task<int> DeliverAsync(NotificationMessage notification, NotificationTargets targets,
         CancellationToken ct = default);
 }
 
@@ -126,7 +126,7 @@ public interface INotificationNotifier
 {
     /// <param name="channels">指定通道名；null/空 = 使用默认通道（配置 DefaultChannels）。</param>
     /// <returns>各通道投递数之和（近似值）。</returns>
-    Task<int> NotifyAsync(RealtimeNotification notification, NotificationTargets targets,
+    Task<int> NotifyAsync(NotificationMessage notification, NotificationTargets targets,
         IReadOnlyList<string>? channels = null, CancellationToken ct = default);
 }
 
@@ -155,9 +155,9 @@ public interface INotificationChannelRegistry
 
 ---
 
-## 3. 平台实现（新建 BlazorBoilerplate.Realtime）
+## 3. 平台实现（新建 BlazorBoilerplate.NotificationDelivery）
 
-新建 `src/Framework/BlazorBoilerplate.Realtime/`（net10.0，引用 Abstractions + SignalR），按下列文件组织：
+新建 `src/Framework/BlazorBoilerplate.NotificationDelivery/`（net10.0，引用 Abstractions + SignalR），按下列文件组织：
 
 ### 3.1 `NotificationHub.cs`
 ```csharp
@@ -189,10 +189,10 @@ public sealed class NotificationHub : Hub
 - `Register`：重名抛清晰异常（含已注册方 moduleId），避免模块间通道名冲突静默覆盖。
 - `UnregisterModule(moduleId)`：遍历移除所有 `Entry.ModuleId == moduleId` 的通道——**卸载摘除的核心**。
 - `GetChannelNames()`：返回当前通道名快照（管理界面动态展示用）。
-- 内置 SignalR 通道由 `AddSmartRealtime` 以 `moduleId = null` 注册（宿主级，不随模块卸载）。
+- 内置 SignalR 通道由 `AddNotificationDelivery` 以 `moduleId = null` 注册（宿主级，不随模块卸载）。
 
 ### 3.4 `NotificationDispatcher.cs`（路由器，实现 `INotificationNotifier`）
-- 构造注入 `INotificationChannelRegistry`（**同一个单例**）+ `IOptions<RealtimeOptions>`。
+- 构造注入 `INotificationChannelRegistry`（**同一个单例**）+ `IOptions<NotificationDeliveryOptions>`。
 - `NotifyAsync` 每次从注册表读当前通道（支持模块运行中动态注册/卸载摘除，无需重建路由器）：
   - `channels` 为 null/空 → 用 `options.DefaultChannels`（默认 `["signalr"]`）；
   - 逐个解析通道并 `DeliverAsync`，**某通道失败不影响其它通道**（逐个 try/catch 记日志，best-effort 语义）；
@@ -200,33 +200,33 @@ public sealed class NotificationHub : Hub
   - 汇总返回成功投递数之和。
 - **并发安全**：注册表用 `ConcurrentDictionary`，读时取快照迭代；模块注册/卸载与推送可并发，无锁竞争损坏。
 
-### 3.5 `RealtimeOptions.cs`
+### 3.5 `NotificationDeliveryOptions.cs`
 ```csharp
-public sealed class RealtimeOptions
+public sealed class NotificationDeliveryOptions
 {
     /// <summary>默认投递通道名，发布方未指定时使用。</summary>
     public string[] DefaultChannels { get; set; } = ["signalr"];
 }
 ```
-配置节 `BlazorBoilerplate:Realtime`。
+配置节 `BlazorBoilerplate:NotificationDelivery`。
 
-### 3.6 `RealtimeServiceCollectionExtensions.cs`
+### 3.6 `NotificationDeliveryServiceCollectionExtensions.cs`
 ```csharp
-public static IServiceCollection AddSmartRealtime(this IServiceCollection services,
+public static IServiceCollection AddNotificationDelivery(this IServiceCollection services,
     IConfiguration? config = null);
 
 /// <summary>宿主级扩展点：注册一种投递通道（moduleId=null，不随模块卸载）。</summary>
 public static IServiceCollection AddNotificationChannel<T>(this IServiceCollection services)
     where T : class, INotificationChannel;
 ```
-- `AddSmartRealtime`：
+- `AddNotificationDelivery`：
   - `services.AddSignalR()`；
-  - 绑定 `RealtimeOptions`（`config?.GetSection("BlazorBoilerplate:Realtime")`）；
+  - 绑定 `NotificationDeliveryOptions`（`config?.GetSection("BlazorBoilerplate:NotificationDelivery")`）；
   - `TryAddSingleton<INotificationChannelRegistry, NotificationChannelRegistry>()`（**注册表单例**）；
   - `TryAddSingleton<INotificationNotifier, NotificationDispatcher>()`；
-  - 注册内置 `SignalRChannel`（singleton，供 `AddNotificationChannel` 收集后由 `AddSmartRealtime` 末尾统一 `registry.Register(signalRChannel, moduleId: null)`）。
+  - 注册内置 `SignalRChannel`（singleton，供 `AddNotificationChannel` 收集后由 `AddNotificationDelivery` 末尾统一 `registry.Register(signalRChannel, moduleId: null)`）。
 - `AddNotificationChannel<T>`：`TryAddEnumerable(ServiceDescriptor.Singleton<INotificationChannel, T>())`，
-  **去重且不去错**（避免同一通道被注册两次导致重复投递）；宿主级通道在 `AddSmartRealtime` 完成注册后写入注册表。
+  **去重且不去错**（避免同一通道被注册两次导致重复投递）；宿主级通道在 `AddNotificationDelivery` 完成注册后写入注册表。
 - 模块运行期贡献通道**不走这个方法**，而是注入 `INotificationChannelRegistry.Register(channel, moduleId)`（见 §7.2）。
 
 ### 3.7 csproj 依赖
@@ -244,7 +244,7 @@ public static IServiceCollection AddNotificationChannel<T>(this IServiceCollecti
 
 ### 4.1 Host.Api（Program.cs）
 ```csharp
-builder.Services.AddSmartRealtime(builder.Configuration);   // SignalR + 注册表 + Dispatcher + 内置 SignalRChannel
+builder.Services.AddNotificationDelivery(builder.Configuration);   // SignalR + 注册表 + Dispatcher + 内置 SignalRChannel
 // 宿主级通道（可选）：builder.Services.AddNotificationChannel<WebhookChannel>();
 ...
 app.MapHub<NotificationHub>("/hubs/notifications");         // Hub 端点受 JWT [Authorize] 保护
@@ -332,7 +332,7 @@ public sealed class CreateNotificationHandler(
         try
         {
             await notifier.NotifyAsync(
-                new RealtimeNotification(notification.Title, notification.Content,
+                new NotificationMessage(notification.Title, notification.Content,
                     MapLevel(notification.Level), category: notification.Channel),
                 new NotificationTargets(AllUsers: true), ct);
         }
@@ -364,7 +364,7 @@ public sealed class SomeHandler(INotificationNotifier notifier) : ICommandHandle
     public async Task HandleAsync(..., CancellationToken ct)
     {
         await notifier.NotifyAsync(
-            new RealtimeNotification("任务告警", "任务 X 执行失败", NotificationLevel.Warning,
+            new NotificationMessage("任务告警", "任务 X 执行失败", NotificationLevel.Warning,
                 actionUrl: "/tasks"),
             new NotificationTargets(UserIds: ["admin@local"]), ct);   // 默认 signalr 通道
     }
@@ -381,7 +381,7 @@ public sealed class WeComChannel(IWeComClient client) : INotificationChannel
 {
     public const string ChannelName = "wecom";
     public string Name => ChannelName;
-    public async Task<int> DeliverAsync(RealtimeNotification n, NotificationTargets t, CancellationToken ct)
+    public async Task<int> DeliverAsync(NotificationMessage n, NotificationTargets t, CancellationToken ct)
     {
         await client.SendAsync(n.Title, n.Content, ct);
         return 1;
@@ -427,11 +427,11 @@ await notifier.NotifyAsync(n, t, channels: ["signalr", "wecom"], ct);
 - `appsettings.json`（Host.Api）：
   ```json
   "BlazorBoilerplate": {
-    "Realtime": { "DefaultChannels": ["signalr"] }
+    "NotificationDelivery": { "DefaultChannels": ["signalr"] }
   }
   ```
-- `scripts/deploy_modules.py`：不改（Realtime 是宿主框架层依赖，不进模块目录）。
-- 复查部署后模块目录无 `BlazorBoilerplate.Realtime.dll` / `SignalR` / `Abstractions` 私有副本。
+- `scripts/deploy_modules.py`：不改（NotificationDelivery 是宿主框架层依赖，不进模块目录）。
+- 复查部署后模块目录无 `BlazorBoilerplate.NotificationDelivery.dll` / `SignalR` / `Abstractions` 私有副本。
 
 ---
 
@@ -444,7 +444,7 @@ await notifier.NotifyAsync(n, t, channels: ["signalr", "wecom"], ct);
 | **注册表动态注册/摘除** | 单元：`Register(ch,"B")` → 路由可见 → `UnregisterModule("B")` → 路由不可见 | 按 moduleId 精确摘除，不误伤其它模块/宿主通道 |
 | **重名冲突** | 单元：两模块注册同名通道 | 抛清晰异常（含已注册方 moduleId），不静默覆盖 |
 | **并发注册与投递** | 单元：并发 Register + NotifyAsync | ConcurrentDictionary 无损坏，读快照一致 |
-| 契约持久化隔离 | 架构守卫 / 引用检查 | `BlazorBoilerplate.Realtime` 不引用 Persistence、无 DbContext/迁移 |
+| 契约持久化隔离 | 架构守卫 / 引用检查 | `BlazorBoilerplate.NotificationDelivery` 不引用 Persistence、无 DbContext/迁移 |
 | SignalR 通道 | 单元（stub `IHubContext`） | 按 targets 解析到正确组、无连接返回 0 不抛错 |
 | Hub 认证 | 集成：匿名握手 401、带 token 握手 200 | `[Authorize]` 生效 |
 | **模块自带通道端到端** | 装一个测试 B 模块（自带 fake 通道）→ 发通知命中 → 卸载 → 不再命中 | 零 SignalR 代码、卸载后通道被摘除、无 ALC 钉住 |
@@ -457,9 +457,9 @@ await notifier.NotifyAsync(n, t, channels: ["signalr", "wecom"], ct);
 
 ## 10. 实施顺序
 
-1. 新建 `BlazorBoilerplate.Realtime` 项目并入 sln（手动挂接，校验 NestedProjects）。
-2. Abstractions 加 `Notifications/` 契约（`INotificationChannel` / `INotificationNotifier` / `INotificationChannelRegistry` / `RealtimeNotification` / `NotificationTargets` / `NotificationLevel`）。
-3. 实现 `NotificationHub` + `SignalRChannel` + `NotificationChannelRegistry` + `NotificationDispatcher` + `RealtimeOptions` + `AddSmartRealtime` / `AddNotificationChannel<T>`。
+1. 新建 `BlazorBoilerplate.NotificationDelivery` 项目并入 sln（手动挂接，校验 NestedProjects）。
+2. Abstractions 加 `Notifications/` 契约（`INotificationChannel` / `INotificationNotifier` / `INotificationChannelRegistry` / `NotificationMessage` / `NotificationTargets` / `NotificationLevel`）。
+3. 实现 `NotificationHub` + `SignalRChannel` + `NotificationChannelRegistry` + `NotificationDispatcher` + `NotificationDeliveryOptions` + `AddNotificationDelivery` / `AddNotificationChannel<T>`。
 4. 编译框架层项目确认 0 错误。
 5. Host.Api 注册 + `MapHub`；`BridgeHostServices` 桥接 `INotificationNotifier` + `INotificationChannelRegistry`；`UnloadAsync` 加 `UnregisterModule(id)` 挂接。
 6. Web 宿主：方案 A 同源 Hub 代理 + JS 客户端 + 顶铃铛接入（先 Server 模式验证，再 WASM）。
@@ -472,7 +472,7 @@ await notifier.NotifyAsync(n, t, channels: ["signalr", "wecom"], ct);
 
 ## 11. 验收清单
 
-- [ ] 全量编译 0 错误；测试 98/98 不回退（+ 新增 Realtime 通道路由/注册表单测）。
+- [ ] 全量编译 0 错误；测试 98/98 不回退（+ 新增 NotificationDelivery 通道路由/注册表单测）。
 - [ ] 底层项目零持久化依赖（无 DbContext/迁移/表）。
 - [ ] 任意模块注入 `INotificationNotifier` 即可推送，零依赖通知模块、零 SignalR 代码。
 - [ ] **新增 B 模块实现 `INotificationChannel` + registry 注册即扩展新通道，不改宿主/通知模块/数据库**。
@@ -516,9 +516,9 @@ await notifier.NotifyAsync(n, t, channels: ["signalr", "wecom"], ct);
 ## 14. 实施结果（2026-12-13 已完工）
 
 ### 14.1 交付清单
-- **新契约**（`BlazorBoilerplate.Abstractions/Notifications/`）：`NotificationLevel` / `RealtimeNotification` / `NotificationTargets`（合并在 `NotificationContracts.cs`）、`INotificationChannel`、`INotificationNotifier`、`INotificationChannelRegistry`。
-- **新框架项目** `BlazorBoilerplate.Realtime`（sln GUID `...000C`）：`NotificationHub`（`[Authorize]`，按 `NameIdentifier`/`Email`/`Role` claim 分组）、`SignalRChannel`（`Clients.All` + `user:`/`role:` 组，best-effort）、`NotificationChannelRegistry`（`ConcurrentDictionary`，按 moduleId 记账、重名冲突检测）、`NotificationDispatcher`（动态读注册表、单通道失败隔离）、`RealtimeOptions`、`AddSmartRealtime` / `AddNotificationChannel<T>`。**零 DbContext / 零持久化 / 零迁移**。
-- **API 宿主**：`AddSmartRealtime` + `app.MapHub<NotificationHub>("/hubs/notifications")`；`AppBearerHandler` 增加 `?access_token=` query 解析（SignalR 握手 GET 无法设自定义 Header）；`appsettings.json` 加 `BlazorBoilerplate:Realtime.DefaultChannels=["signalr"]`。
+- **新契约**（`BlazorBoilerplate.Abstractions/Notifications/`）：`NotificationLevel` / `NotificationMessage` / `NotificationTargets`（合并在 `NotificationContracts.cs`）、`INotificationChannel`、`INotificationNotifier`、`INotificationChannelRegistry`。
+- **新框架项目** `BlazorBoilerplate.NotificationDelivery`（sln GUID `...000C`）：`NotificationHub`（`[Authorize]`，按 `NameIdentifier`/`Email`/`Role` claim 分组）、`SignalRChannel`（`Clients.All` + `user:`/`role:` 组，best-effort）、`NotificationChannelRegistry`（`ConcurrentDictionary`，按 moduleId 记账、重名冲突检测）、`NotificationDispatcher`（动态读注册表、单通道失败隔离）、`NotificationDeliveryOptions`、`AddNotificationDelivery` / `AddNotificationChannel<T>`。**零 DbContext / 零持久化 / 零迁移**。
+- **API 宿主**：`AddNotificationDelivery` + `app.MapHub<NotificationHub>("/hubs/notifications")`；`AppBearerHandler` 增加 `?access_token=` query 解析（SignalR 握手 GET 无法设自定义 Header）；`appsettings.json` 加 `BlazorBoilerplate:NotificationDelivery.DefaultChannels=["signalr"]`。
 - **模块桥接**：`BridgeHostServices` 桥接 `INotificationNotifier` + `INotificationChannelRegistry`（均来自根 provider）；`UnloadAsync` 在 `UnsubscribeModule` 旁加 `RootServices.GetService(INotificationChannelRegistry).UnregisterModule(id)`，模块自带通道随卸载摘除。
 - **Web 前端**：`HubProxyEndpoints.MapHubProxy`（同源 `/hubs/notifications/{**path}` + 裸路径双映射，Cookie token 注入 + 无感刷新）；`wwwroot/js/signalr.min.js`（8.0.7，本地离线）+ `notificationHub.js`（DotNet 桥接、自动重连）；`App.razor` 引入；通知模块 `TopbarNoticeSlot` 订阅实时推送（60s 轮询兜底）。
 - **通知模块**：`CreateNotificationHandler` 写账本后 best-effort 调 notifier（失败不回滚）；载荷带真实 `OccurredAtUtc = notification.CreatedAtUtc`；Domain/契约两个同名 `NotificationLevel` 用别名 + `(int)` 强转映射，不改持久化枚举。
@@ -530,12 +530,12 @@ await notifier.NotifyAsync(n, t, channels: ["signalr", "wecom"], ct);
 4. **Dispatcher 注入具体类**：`NotificationDispatcher` 依赖具体 `NotificationChannelRegistry`（读内部快照/Resolve），`INotificationChannelRegistry` 接口仅暴露给模块做注册/注销，不污染白名单契约。
 
 ### 14.3 验证结果
-- 全量编译 **0 错误**；测试 **114/114**（Cqrs 70 + Rbac 16 + FileStorage 12 + 新增 Realtime 16）。
+- 全量编译 **0 错误**；测试 **114/114**（Cqrs 70 + Rbac 16 + FileStorage 12 + 新增 NotificationDelivery 16）。
 - **Hub 认证**：匿名握手 401、带 token 握手 200。
 - **端到端推送（两条链路均通过）**：① 直连 API：SignalR 长轮询握手 → 创建通知 → 订阅连接收到 `notificationReceived`，标题匹配、载荷完整；② 经 Web 同源代理：Cookie 登录 → 同源 negotiate/poll → 创建通知 → 收到推送，全程零 CORS、token 不出 Cookie。
 - **装卸回归**：notifications 卸载 404 → 重载 200；重载后推送仍正常（signalr 宿主通道 `moduleId=null`，不被 `UnregisterModule` 误伤）；list/channels 200 无回退。
-- 模块目录无 `Abstractions` / `Realtime` / SignalR 私有 dll 副本；宿主日志无 `ObjectDisposedException` / 未注册 / 类型身份异常。
+- 模块目录无 `Abstractions` / `NotificationDelivery` / SignalR 私有 dll 副本；宿主日志无 `ObjectDisposedException` / 未注册 / 类型身份异常。
 
 ### 14.4 模块双向零代码接入（最终形态）
-- **发布方**：任意模块注入 `INotificationNotifier`，`NotifyAsync(new RealtimeNotification(...), targets)` 即可推送，零依赖通知模块、零 SignalR 代码。
+- **发布方**：任意模块注入 `INotificationNotifier`，`NotifyAsync(new NotificationMessage(...), targets)` 即可推送，零依赖通知模块、零 SignalR 代码。
 - **扩展方**：任意模块实现 `INotificationChannel`（类型在白名单），启动时 `registry.Register(new XxxChannel(), ctx.Descriptor.Manifest.Id)`，发布时 `channels: ["signalr","xxx"]` 即扩展新通讯；卸载时宿主按 moduleId 自动摘除，无需模块写清理代码。路由/摘除/重名冲突/并发均由 16 个单测覆盖。

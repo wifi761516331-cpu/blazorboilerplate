@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
-namespace BlazorBoilerplate.Realtime;
+namespace BlazorBoilerplate.NotificationDelivery;
 
 /// <summary>
 /// 实时通知 Hub（宿主 API 侧，受 JWT Bearer 保护）。

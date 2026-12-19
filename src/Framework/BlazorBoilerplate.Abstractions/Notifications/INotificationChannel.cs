@@ -11,6 +11,6 @@ public interface INotificationChannel
     string Name { get; }
 
     /// <summary>投递通知，返回投递数量近似值（如 SignalR 返回命中目标组数）。</summary>
-    Task<int> DeliverAsync(RealtimeNotification notification, NotificationTargets targets,
+    Task<int> DeliverAsync(NotificationMessage notification, NotificationTargets targets,
         CancellationToken ct = default);
 }

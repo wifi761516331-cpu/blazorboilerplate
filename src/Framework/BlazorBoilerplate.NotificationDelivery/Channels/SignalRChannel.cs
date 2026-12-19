@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions.Notifications;
 
-namespace BlazorBoilerplate.Realtime;
+namespace BlazorBoilerplate.NotificationDelivery;
 
 /// <summary>
 /// 内置 SignalR 投递通道：用 IHubContext 把通知实时推给在线前端。
@@ -24,7 +24,7 @@ public sealed class SignalRChannel : INotificationChannel
         _logger = logger;
     }
 
-    public async Task<int> DeliverAsync(RealtimeNotification notification, NotificationTargets targets,
+    public async Task<int> DeliverAsync(NotificationMessage notification, NotificationTargets targets,
         CancellationToken ct = default)
     {
         var delivered = 0;

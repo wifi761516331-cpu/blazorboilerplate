@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using BlazorBoilerplate.Abstractions.Notifications;
 
-namespace BlazorBoilerplate.Realtime;
+namespace BlazorBoilerplate.NotificationDelivery;
 
 /// <summary>
 /// 通知路由器（实现发布门面 INotificationNotifier）：每次推送从注册表读当前通道快照，
@@ -14,12 +14,12 @@ namespace BlazorBoilerplate.Realtime;
 public sealed class NotificationDispatcher : INotificationNotifier
 {
     private readonly NotificationChannelRegistry _registry;
-    private readonly RealtimeOptions _options;
+    private readonly NotificationDeliveryOptions _options;
     private readonly ILogger<NotificationDispatcher> _logger;
 
     public NotificationDispatcher(
         NotificationChannelRegistry registry,
-        IOptions<RealtimeOptions> options,
+        IOptions<NotificationDeliveryOptions> options,
         ILogger<NotificationDispatcher> logger)
     {
         _registry = registry;
@@ -27,7 +27,7 @@ public sealed class NotificationDispatcher : INotificationNotifier
         _logger = logger;
     }
 
-    public async Task<int> NotifyAsync(RealtimeNotification notification, NotificationTargets targets,
+    public async Task<int> NotifyAsync(NotificationMessage notification, NotificationTargets targets,
         IReadOnlyList<string>? channels = null, CancellationToken ct = default)
     {
         IReadOnlyList<string> names = channels is { Count: > 0 }

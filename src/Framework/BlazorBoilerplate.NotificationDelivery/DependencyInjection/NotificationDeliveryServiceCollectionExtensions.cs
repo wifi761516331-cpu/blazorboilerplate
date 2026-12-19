@@ -4,24 +4,24 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using BlazorBoilerplate.Abstractions.Notifications;
 
-namespace BlazorBoilerplate.Realtime;
+namespace BlazorBoilerplate.NotificationDelivery;
 
-public static class RealtimeServiceCollectionExtensions
+public static class NotificationDeliveryServiceCollectionExtensions
 {
     /// <summary>
     /// 注册平台实时通知能力：SignalR + 通道注册表 + 路由器 + 内置 SignalRChannel。
     /// 零持久化。发布方注入 INotificationNotifier，扩展方注入 INotificationChannelRegistry。
     /// </summary>
-    public static IServiceCollection AddSmartRealtime(this IServiceCollection services,
+    public static IServiceCollection AddNotificationDelivery(this IServiceCollection services,
         IConfiguration? config = null)
     {
         services.AddSignalR();
 
         if (config is not null)
-            services.Configure<RealtimeOptions>(config.GetSection("BlazorBoilerplate:Realtime"));
+            services.Configure<NotificationDeliveryOptions>(config.GetSection("BlazorBoilerplate:NotificationDelivery"));
         else
-            services.TryAddSingleton<IOptions<RealtimeOptions>>(
-                new OptionsWrapper<RealtimeOptions>(new RealtimeOptions()));
+            services.TryAddSingleton<IOptions<NotificationDeliveryOptions>>(
+                new OptionsWrapper<NotificationDeliveryOptions>(new NotificationDeliveryOptions()));
 
         // 内置 SignalR 通道：宿主级，IEnumerable<INotificationChannel> 的一员
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationChannel, SignalRChannel>());

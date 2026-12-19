@@ -8,7 +8,7 @@ using BlazorBoilerplate.Host.Api.Health;
 using BlazorBoilerplate.ModuleRuntime;
 using BlazorBoilerplate.Persistence;
 using BlazorBoilerplate.FileStorage;
-using BlazorBoilerplate.Realtime;
+using BlazorBoilerplate.NotificationDelivery;
 using BlazorBoilerplate.Scheduling;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -83,7 +83,7 @@ builder.Services.AddSmartPersistence(builder.Configuration);
 builder.Services.AddSmartFileStorage(builder.Configuration);
 
 // 平台实时通知：SignalR Hub + 可插拔投递通道（零持久化），经桥接供所有模块推送/扩展通道
-builder.Services.AddSmartRealtime(builder.Configuration);
+builder.Services.AddNotificationDelivery(builder.Configuration);
 
 // 平台调度：作业注册表 + Cron 引擎 + 执行器（零持久化），经桥接供所有模块注册定时作业
 builder.Services.AddSmartScheduling(builder.Configuration);

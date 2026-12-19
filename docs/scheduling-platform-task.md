@@ -157,7 +157,7 @@ services.AddHostedService(sp => new MyJobRegistrar(
 - 平台修复（端到端发现）：SQLite 分支启用 WAL（PRAGMA 持久化）+ busy timeout；新增 `SqliteBusyRetry`
   （WAL BUSY_SNAPSHOT 不走 busy_timeout，应用层短退避重试）；手动触发写历史改走作用域 DbContext
   加入环境事务，消除「环境事务 + 第二连接写库」的自我死锁。
-- 验证：全量编译 0 错误；测试 131/131（Cqrs 70 + Rbac 16 + FileStorage 12 + Realtime 16 + Scheduling 17）；
+- 验证：全量编译 0 错误；测试 131/131（Cqrs 70 + Rbac 16 + FileStorage 12 + NotificationDelivery 16 + Scheduling 17）；
   13 模块加载正常，/api/tasks/jobs 返回 4 作业（3 平台 + 1 模块贡献）；手动触发 200 并落历史；
   双宿主调度路径（trigger=Scheduled）均正常执行；卸载 tasks 后 /api/tasks/jobs 404、重载恢复且手动触发仍 200。
 

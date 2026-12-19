@@ -97,7 +97,7 @@ src/
 src/
 ├── BuildingBlocks/
 │   ├── ModuleAbstractions      # 纯契约层：IModule / IModuleContext /
-│   │                           #   IModuleEndpointBuilder / Provider / Realtime /
+│   │                           #   IModuleEndpointBuilder / Provider / NotificationDelivery /
 │   │                           #   ScheduleTask / Settings / Database 契约（无实现依赖）
 │   ├── ModuleRuntime           # 模块运行时：
 │   │   ├── LoadContext/        #   ModuleLoadContext：每模块版本独立可回收 ALC，
@@ -196,7 +196,7 @@ src/
 | 搜索/SEO | **内置抽象 + 成熟 SEO** | Search 目录（基础） | 后台管理场景**不需要 SEO**；全文搜索保留为可选内核抽象（用于业务数据检索） |
 | 安装体验 | 安装页（MVC） | **首装向导 + 423 门槛 + 多库选择** | **取 BB** |
 | 事件 | Events（进程内） | Events + 领域事件拦截器 | **取 BB**（领域事件→总线），保留 Smartstore 语义 |
-| 实时通信 | — | Hubs + Realtime 契约 | **取 BB** |
+| 实时通信 | — | Hubs + NotificationDelivery 契约 | **取 BB** |
 | 调度 | Scheduling（成熟） | ScheduleTask 契约 | 接口取 BB 契约，实现参考 Smartstore |
 | 工程化 | Docker/CI 生态成熟 | 中央包管理 + ADR + 打包脚本 | **合并**：中央包管理 + ADR + Docker |
 | 待规避 | Core 臃肿、前端双栈 | 认证未完成、前端路由静态 | 新框架列为首批完成项 |
@@ -257,7 +257,7 @@ BlazorBoilerplate/
 │   ├── Framework/                            # ===== 平台内核 =====
 │   │   ├── Framework.Abstractions            # 纯契约：IModule / IModuleContext /
 │   │   │                                     #   IEndpointBuilder / IProvider<T> /
-│   │   │                                     #   IConfigurable / Realtime / ScheduleTask /
+│   │   │                                     #   IConfigurable / NotificationDelivery / ScheduleTask /
 │   │   │                                     #   Settings / Database 契约
 │   │   │                                     #   （= BB ModuleAbstractions ∪ Smartstore IProvider）
 │   │   ├── Framework.ModuleRuntime           # 模块运行时（= BB ModuleRuntime，全面继承）：

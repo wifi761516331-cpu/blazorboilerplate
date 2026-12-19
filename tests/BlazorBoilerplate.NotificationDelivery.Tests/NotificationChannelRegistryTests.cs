@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging.Abstractions;
 using BlazorBoilerplate.Abstractions.Notifications;
-using BlazorBoilerplate.Realtime;
+using BlazorBoilerplate.NotificationDelivery;
 using Xunit;
 
-namespace BlazorBoilerplate.Realtime.Tests;
+namespace BlazorBoilerplate.NotificationDelivery.Tests;
 
 public class NotificationChannelRegistryTests
 {
@@ -123,23 +123,23 @@ public class NotificationChannelRegistryTests
         var registry = Registry();
         var dispatcher = new NotificationDispatcher(
             registry,
-            Microsoft.Extensions.Options.Options.Create(new RealtimeOptions { DefaultChannels = ["wecom"] }),
+            Microsoft.Extensions.Options.Options.Create(new NotificationDeliveryOptions { DefaultChannels = ["wecom"] }),
             NullLogger<NotificationDispatcher>.Instance);
 
         // 尚未注册：跳过返回 0
         Assert.Equal(0, await dispatcher.NotifyAsync(
-            new RealtimeNotification("t", "c"), new NotificationTargets(AllUsers: true)));
+            new NotificationMessage("t", "c"), new NotificationTargets(AllUsers: true)));
 
         // 模块运行期注册：立即生效
         var wecom = new FakeChannel("wecom");
         registry.Register(wecom, "module.b");
         Assert.Equal(1, await dispatcher.NotifyAsync(
-            new RealtimeNotification("t", "c"), new NotificationTargets(AllUsers: true)));
+            new NotificationMessage("t", "c"), new NotificationTargets(AllUsers: true)));
         Assert.Equal(1, wecom.CallCount);
 
         // 卸载摘除：立即失效
         registry.UnregisterModule("module.b");
         Assert.Equal(0, await dispatcher.NotifyAsync(
-            new RealtimeNotification("t", "c"), new NotificationTargets(AllUsers: true)));
+            new NotificationMessage("t", "c"), new NotificationTargets(AllUsers: true)));
     }
 }

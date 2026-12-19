@@ -12,7 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Realtime\BlazorBoilerplate.Realtime.csproj" />
+    <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.NotificationDelivery\BlazorBoilerplate.NotificationDelivery.csproj" />
   </ItemGroup>
 
 </Project>

@@ -8,6 +8,6 @@ public interface INotificationNotifier
 {
     /// <param name="channels">指定通道名；null/空 = 使用默认通道（配置 DefaultChannels）。</param>
     /// <returns>各通道投递数之和（近似值）。</returns>
-    Task<int> NotifyAsync(RealtimeNotification notification, NotificationTargets targets,
+    Task<int> NotifyAsync(NotificationMessage notification, NotificationTargets targets,
         IReadOnlyList<string>? channels = null, CancellationToken ct = default);
 }

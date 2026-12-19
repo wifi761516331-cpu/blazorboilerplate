@@ -10,7 +10,7 @@ public enum NotificationLevel
 }
 
 /// <summary>实时通知载荷（纯数据，无持久化语义）。</summary>
-public sealed record RealtimeNotification(
+public sealed record NotificationMessage(
     string Title,
     string Content,
     NotificationLevel Level = NotificationLevel.Info,

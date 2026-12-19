@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions.Notifications;
 
-namespace BlazorBoilerplate.Realtime;
+namespace BlazorBoilerplate.NotificationDelivery;
 
 /// <summary>
 /// 投递通道注册表（宿主单例）：ConcurrentDictionary 按通道名记账，记录通道归属 moduleId。

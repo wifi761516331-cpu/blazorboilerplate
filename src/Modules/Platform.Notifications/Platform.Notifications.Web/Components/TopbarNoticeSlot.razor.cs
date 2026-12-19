@@ -40,11 +40,11 @@ public partial class TopbarNoticeSlot
     {
         L.Changed += OnLocalizationChanged;
         await LoadNoticesAsync();
-        await StartRealtimeAsync();
+        await StartDeliveryAsync();
         StartPollFallback();
     }
 
-    private async Task StartRealtimeAsync()
+    private async Task StartDeliveryAsync()
     {
         try
         {

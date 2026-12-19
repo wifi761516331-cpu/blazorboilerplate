@@ -1,20 +1,20 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using BlazorBoilerplate.Abstractions.Notifications;
-using BlazorBoilerplate.Realtime;
+using BlazorBoilerplate.NotificationDelivery;
 using Xunit;
 
-namespace BlazorBoilerplate.Realtime.Tests;
+namespace BlazorBoilerplate.NotificationDelivery.Tests;
 
-public sealed class FakeChannel(string name, Func<RealtimeNotification, NotificationTargets, Task<int>>? deliver = null)
+public sealed class FakeChannel(string name, Func<NotificationMessage, NotificationTargets, Task<int>>? deliver = null)
     : INotificationChannel
 {
     public string Name { get; } = name;
     public int CallCount;
-    public RealtimeNotification? LastNotification;
+    public NotificationMessage? LastNotification;
     public NotificationTargets? LastTargets;
 
-    public Task<int> DeliverAsync(RealtimeNotification notification, NotificationTargets targets,
+    public Task<int> DeliverAsync(NotificationMessage notification, NotificationTargets targets,
         CancellationToken ct = default)
     {
         CallCount++;
@@ -32,10 +32,10 @@ public class NotificationDispatcherTests
     private static NotificationDispatcher Dispatcher(
         NotificationChannelRegistry registry, params string[] defaults)
         => new(registry,
-            Options.Create(new RealtimeOptions { DefaultChannels = defaults.Length > 0 ? defaults : ["signalr"] }),
+            Options.Create(new NotificationDeliveryOptions { DefaultChannels = defaults.Length > 0 ? defaults : ["signalr"] }),
             NullLogger<NotificationDispatcher>.Instance);
 
-    private static readonly RealtimeNotification Sample =
+    private static readonly NotificationMessage Sample =
         new("标题", "内容", NotificationLevel.Info);
 
     private static readonly NotificationTargets Everyone = new(AllUsers: true);
@@ -110,7 +110,7 @@ public class NotificationDispatcherTests
     {
         var registry = Registry();
         var dispatcher = new NotificationDispatcher(registry,
-            Options.Create(new RealtimeOptions { DefaultChannels = [] }),
+            Options.Create(new NotificationDeliveryOptions { DefaultChannels = [] }),
             NullLogger<NotificationDispatcher>.Instance);
 
         var count = await dispatcher.NotifyAsync(Sample, Everyone);
@@ -124,7 +124,7 @@ public class NotificationDispatcherTests
         var a = new FakeChannel("a");
         var dispatcher = Dispatcher(Registry(a));
         var targets = new NotificationTargets(UserIds: ["u1"], Roles: ["admin"]);
-        var notification = new RealtimeNotification("T", "C", NotificationLevel.Warning, "cat", "/x");
+        var notification = new NotificationMessage("T", "C", NotificationLevel.Warning, "cat", "/x");
 
         await dispatcher.NotifyAsync(notification, targets, channels: ["a"]);
 

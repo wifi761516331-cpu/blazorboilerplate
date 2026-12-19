@@ -4,9 +4,9 @@ using Platform.Notifications.Domain;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 using INotificationNotifier = BlazorBoilerplate.Abstractions.Notifications.INotificationNotifier;
-using RealtimeNotification = BlazorBoilerplate.Abstractions.Notifications.RealtimeNotification;
+using NotificationMessage = BlazorBoilerplate.Abstractions.Notifications.NotificationMessage;
 using NotificationTargets = BlazorBoilerplate.Abstractions.Notifications.NotificationTargets;
-using RealtimeLevel = BlazorBoilerplate.Abstractions.Notifications.NotificationLevel;
+using NotifLevel = BlazorBoilerplate.Abstractions.Notifications.NotificationLevel;
 
 namespace Platform.Notifications.Application;
 
@@ -34,10 +34,10 @@ public sealed class CreateNotificationHandler(
         try
         {
             await notifier.NotifyAsync(
-                new RealtimeNotification(
+                new NotificationMessage(
                     notification.Title,
                     notification.Content,
-                    (RealtimeLevel)(int)notification.Level,
+                    (NotifLevel)(int)notification.Level,
                     Category: notification.Channel,
                     ActionUrl: "/notifications",
                     OccurredAtUtc: notification.CreatedAtUtc),

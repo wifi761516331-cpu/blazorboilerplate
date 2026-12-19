@@ -11,7 +11,7 @@
     <Project Path="src/Framework/BlazorBoilerplate.FileStorage/BlazorBoilerplate.FileStorage.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.ModuleRuntime/BlazorBoilerplate.ModuleRuntime.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.Persistence/BlazorBoilerplate.Persistence.csproj" />
-    <Project Path="src/Framework/BlazorBoilerplate.Realtime/BlazorBoilerplate.Realtime.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.NotificationDelivery/BlazorBoilerplate.NotificationDelivery.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.Scheduling/BlazorBoilerplate.Scheduling.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.UI.Abstractions/BlazorBoilerplate.UI.Abstractions.csproj" />
   </Folder>
@@ -115,7 +115,7 @@
     <Project Path="tests/BlazorBoilerplate.Core.Tests/BlazorBoilerplate.Core.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.FileStorage.Tests/BlazorBoilerplate.FileStorage.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.Rbac.Tests/BlazorBoilerplate.Rbac.Tests.csproj" />
-    <Project Path="tests/BlazorBoilerplate.Realtime.Tests/BlazorBoilerplate.Realtime.Tests.csproj" />
+    <Project Path="tests/BlazorBoilerplate.NotificationDelivery.Tests/BlazorBoilerplate.NotificationDelivery.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.Scheduling.Tests/BlazorBoilerplate.Scheduling.Tests.csproj" />
   </Folder>
 </Solution>
