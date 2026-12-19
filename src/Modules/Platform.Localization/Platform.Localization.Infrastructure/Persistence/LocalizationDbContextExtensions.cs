@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Platform.Localization.Application;
 using Platform.Localization.Domain;
@@ -16,6 +17,7 @@ public static class LocalizationDbContextExtensions
     public static async Task EnsureSeededAsync(
         this LocalizationDbContext db,
         IHostEnvironment hostEnv,
+        IConfiguration configuration,
         CancellationToken ct = default)
     {
         if (db.Database.IsRelational())
@@ -50,7 +52,7 @@ public static class LocalizationDbContextExtensions
             await db.SaveChangesAsync(ct);
         }
 
-        await ((ILocalizationDbContext)db).SyncBuiltInAsync(new BuiltInLocalizationProvider(hostEnv), ct);
+        await ((ILocalizationDbContext)db).SyncBuiltInAsync(new BuiltInLocalizationProvider(hostEnv, configuration), ct);
     }
 
     /// <summary>响应 sf:localization/upsert/{moduleId} 频道消息，同步单个模块的各语言词典（保护人工覆盖词条）。</summary>

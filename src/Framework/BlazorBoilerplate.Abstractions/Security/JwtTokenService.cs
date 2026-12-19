@@ -20,8 +20,12 @@ public sealed class JwtTokenService
 
     public int AccessLifetimeSeconds => _accessSeconds;
 
+    /// <param name="contentRootPath">宿主内容根目录（未显式指定 <paramref name="keyDirectory"/> 时，密钥落在 {contentRootPath}/data/auth.key）。</param>
+    /// <param name="keyDirectory">签名密钥目录（一般为平台数据目录）。指定后优先于 contentRootPath 推导，
+    /// 保证容器部署时密钥与数据库同卷持久化，重启后已签发 token 仍然有效。</param>
     public JwtTokenService(string contentRootPath, string? signingKey = null,
-        int accessLifetimeSeconds = 120, int refreshLifetimeSeconds = 7 * 24 * 3600)
+        int accessLifetimeSeconds = 120, int refreshLifetimeSeconds = 7 * 24 * 3600,
+        string? keyDirectory = null)
     {
         _accessSeconds = accessLifetimeSeconds > 0 ? accessLifetimeSeconds : 120;
         _refreshSeconds = refreshLifetimeSeconds > 0 ? refreshLifetimeSeconds : 7 * 24 * 3600;
@@ -32,7 +36,9 @@ public sealed class JwtTokenService
             return;
         }
 
-        var dir = Path.Combine(contentRootPath, "data");
+        var dir = !string.IsNullOrWhiteSpace(keyDirectory)
+            ? keyDirectory
+            : Path.Combine(contentRootPath, "data");
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, "auth.key");
         if (File.Exists(path))

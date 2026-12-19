@@ -1,4 +1,5 @@
-# Clean old outputs and pack all modules (or a specific module) into modules/installed/{id}/{version}/
+﻿# Clean old outputs and pack all modules (or a specific module) into modules/installed/{id}/{version}/
+# 跨平台脚本：Windows PowerShell 5.1 与 Linux/macOS PowerShell 7 均可执行（Docker 构建走 pwsh）。
 # Usage:
 #   powershell -File scripts\build-module.ps1                       # Clean modules/installed & repack ALL modules (Debug)
 #   powershell -File scripts\build-module.ps1 -Configuration Release # Clean & repack ALL modules (Release)
@@ -12,18 +13,19 @@ param(
 $ErrorActionPreference = "Stop"
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $root = Split-Path -Parent $PSScriptRoot
-$srcModulesRoot = Join-Path $root "src\Modules"
-$installedRoot = Join-Path $root "modules\installed"
+$srcModulesRoot = Join-Path (Join-Path $root "src") "Modules"
+$installedRoot = Join-Path (Join-Path $root "modules") "installed"
 
 $hostSharedPattern = "^(BlazorBoilerplate\.|System\.|Microsoft\.|netstandard|mscorlib|Npgsql|MySql|SQLite|e_sqlite3|Azure\.|BouncyCastle|Google\.|K4os\.|ZstdSharp|Mono\.|Humanizer|AntDesign|OneOf|Newtonsoft)"
 
 # Discover all modules under src/Modules that have a manifest.json (excluding bin/obj)
+# 正则同时兼容 Windows(\) 与 Linux(/) 路径分隔符
 $allManifests = Get-ChildItem -Path $srcModulesRoot -Filter "manifest.json" -Recurse -File |
-    Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' } |
+    Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' } |
     ForEach-Object {
         $m = Get-Content $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
         $dir = $_.DirectoryName
-        $rel = $dir.Substring($srcModulesRoot.Length).TrimStart('\')
+        $rel = $dir.Substring($srcModulesRoot.Length).TrimStart('\', '/')
         [PSCustomObject]@{
             Id           = [string]$m.id
             Version      = [string]$m.version
@@ -80,7 +82,7 @@ Write-Host "Packing $($targets.Count) module(s) ($Configuration)..." -Foreground
 $index = 0
 foreach ($mod in $targets) {
     $index++
-    $targetDir = Join-Path $installedRoot "$($mod.Id)\$($mod.Version)"
+    $targetDir = Join-Path (Join-Path $installedRoot $mod.Id) $mod.Version
     Write-Host "[$index/$($targets.Count)] Building $($mod.RelPath) ($($mod.Id) v$($mod.Version))..." -ForegroundColor Cyan
 
     dotnet build $mod.ModuleDir -c $Configuration -p:CopyLocalLockFileAssemblies=true --nologo -v q
@@ -88,7 +90,7 @@ foreach ($mod in $targets) {
 
     New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
 
-    $buildDir = Join-Path $mod.ModuleDir "bin\$Configuration\net10.0"
+    $buildDir = Join-Path (Join-Path (Join-Path $mod.ModuleDir "bin") $Configuration) "net10.0"
     $backendFiles = Get-ChildItem -Path $buildDir -File | Where-Object {
         ($_.Extension -in @(".dll", ".pdb", ".json")) -and ($_.BaseName -notmatch $hostSharedPattern)
     }
@@ -109,7 +111,7 @@ foreach ($mod in $targets) {
         dotnet build $webDir -c $Configuration --nologo -v q
         if ($LASTEXITCODE -ne 0) { Write-Error "Web RCL build failed for $($mod.RelPath).Web" }
 
-        $feBuildDir = Join-Path $webDir "bin\$Configuration\net10.0"
+        $feBuildDir = Join-Path (Join-Path (Join-Path $webDir "bin") $Configuration) "net10.0"
         $feFiles = Get-ChildItem -Path $feBuildDir -Filter "*.dll" -File | Where-Object {
             $_.BaseName -notmatch $hostSharedPattern
         }

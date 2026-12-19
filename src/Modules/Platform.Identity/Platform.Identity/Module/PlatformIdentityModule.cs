@@ -77,7 +77,9 @@ public sealed class PlatformIdentityModule : IModule
         services.AddSingleton(sp =>
         {
             var env = sp.GetRequiredService<IHostEnvironment>();
-            return new JwtTokenService(env.ContentRootPath);
+            var configuration = sp.GetRequiredService<IConfiguration>();
+            var dataDirectory = PlatformDataDirectory.Resolve(configuration, env.ContentRootPath);
+            return new JwtTokenService(env.ContentRootPath, keyDirectory: dataDirectory);
         });
 
         // 启动种子（幂等）：建库 + 系统角色/权限全集/初始管理员

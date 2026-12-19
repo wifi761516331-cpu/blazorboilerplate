@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using BlazorBoilerplate.Abstractions;
 
 namespace BlazorBoilerplate.Persistence;
 
@@ -40,9 +41,12 @@ public sealed class SetupService
     private readonly ILogger<SetupService> _logger;
     private volatile SetupState? _cachedState;
 
-    public SetupService(IConfiguration configuration, ILogger<SetupService> logger)
+    /// <param name="configuration">平台配置（数据目录来自 BlazorBoilerplate:DataDirectory）。</param>
+    /// <param name="logger">日志。</param>
+    /// <param name="contentRootPath">宿主内容根目录：未配置数据目录时回退到 {contentRootPath}/data。</param>
+    public SetupService(IConfiguration configuration, ILogger<SetupService> logger, string? contentRootPath = null)
     {
-        _dataDirectory = configuration["BlazorBoilerplate:DataDirectory"] ?? "data";
+        _dataDirectory = PlatformDataDirectory.Resolve(configuration, contentRootPath ?? Directory.GetCurrentDirectory());
         Directory.CreateDirectory(_dataDirectory);
         _stateFile = Path.Combine(_dataDirectory, "setup.json");
         _logger = logger;

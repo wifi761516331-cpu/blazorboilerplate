@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
@@ -15,6 +16,7 @@ public sealed class LocalizationChannelSubscriber(
     IChannelBus bus,
     Func<LocalizationDbContext> dbFactory,
     IHostEnvironment hostEnv,
+    IConfiguration configuration,
     ILogger<LocalizationChannelSubscriber> logger) : IHostedService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -29,7 +31,7 @@ public sealed class LocalizationChannelSubscriber(
         try
         {
             await using var db = dbFactory();
-            await db.EnsureSeededAsync(hostEnv, cancellationToken);
+            await db.EnsureSeededAsync(hostEnv, configuration, cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

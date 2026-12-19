@@ -17,13 +17,15 @@ public static class PersistenceServiceCollectionExtensions
     /// 注册首装服务与设置服务。
     /// PlatformDbContext 按首装配置动态构建（多库），故以工厂委托注册而非直接 AddDbContext。
     /// </summary>
-    public static IServiceCollection AddSmartPersistence(this IServiceCollection services, IConfiguration configuration)
+    /// <param name="contentRootPath">宿主内容根目录：未配置数据目录时回退到 {contentRootPath}/data。</param>
+    public static IServiceCollection AddSmartPersistence(
+        this IServiceCollection services, IConfiguration configuration, string? contentRootPath = null)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICurrentUser, HttpContextCurrentUser>();
 
         services.AddSingleton(sp => new SetupService(
-            configuration, sp.GetRequiredService<ILogger<SetupService>>()));
+            configuration, sp.GetRequiredService<ILogger<SetupService>>(), contentRootPath));
 
         services.AddSingleton<ISettingsService>(sp => new SettingsService(
             () => CreateDbContext(configuration, sp),

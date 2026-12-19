@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Modules;
 using BlazorBoilerplate.ModuleRuntime.Caching;
 
 namespace BlazorBoilerplate.ModuleRuntime;
@@ -88,21 +89,7 @@ public static class ServiceCollectionExtensions
         }
     }
 
-    /// <summary>解析模块根目录：绝对路径直用；相对路径从当前目录向上查找（最多 5 级）。</summary>
+    /// <summary>解析模块根目录：绝对路径直用；相对路径从当前目录向上查找（最多 6 级）。</summary>
     private static string ResolvePackagesRoot(string packagesRoot)
-    {
-        if (Path.IsPathRooted(packagesRoot))
-            return packagesRoot;
-
-        var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
-        for (var i = 0; i < 6 && dir is not null; i++)
-        {
-            var candidate = Path.Combine(dir.FullName, packagesRoot);
-            if (Directory.Exists(candidate))
-                return candidate;
-            dir = dir.Parent;
-        }
-
-        return Path.Combine(Directory.GetCurrentDirectory(), packagesRoot);
-    }
+        => ModulePathResolver.Resolve(packagesRoot, Directory.GetCurrentDirectory());
 }

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.FileStorage;
 
 namespace BlazorBoilerplate.FileStorage;
@@ -11,13 +12,20 @@ public static class FileStorageServiceCollectionExtensions
 {
     public const string DataDirectoryKey = "BlazorBoilerplate:DataDirectory";
 
+    /// <summary>
+    /// 注册平台文件存储。
+    /// </summary>
+    /// <param name="services">DI 容器。</param>
+    /// <param name="configuration">平台配置。</param>
+    /// <param name="contentRootPath">宿主内容根目录：未配置数据目录时回退到 {contentRootPath}/data。</param>
     public static IServiceCollection AddSmartFileStorage(
-        this IServiceCollection services, IConfiguration configuration)
+        this IServiceCollection services, IConfiguration configuration, string? contentRootPath = null)
     {
         services.AddOptions<FileStorageOptions>()
             .Bind(configuration.GetSection(FileStorageOptions.SectionName));
 
-        var dataDirectory = configuration[DataDirectoryKey] ?? "data";
+        var dataDirectory = PlatformDataDirectory.Resolve(
+            configuration, contentRootPath ?? Directory.GetCurrentDirectory());
 
         // 具体 provider 注册为单例（不作为 IFileStore 暴露，避免 Router 工厂递归解析自身）。
         services.TryAddSingleton(sp =>

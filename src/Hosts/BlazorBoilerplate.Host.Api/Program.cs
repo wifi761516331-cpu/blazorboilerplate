@@ -76,11 +76,16 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
+// 平台数据目录（SQLite 库 / setup.json / auth.key / 本地文件存储的统一落盘根）
+// 容器部署用 BlazorBoilerplate__DataDirectory=/data 指向独立卷；本地默认 {内容根}/data
+var contentRootPath = builder.Environment.ContentRootPath;
+var dataDirectory = PlatformDataDirectory.Resolve(builder.Configuration, contentRootPath);
+
 // 持久化层：首装服务 + 设置服务 + ICurrentUser + TimeProvider
-builder.Services.AddSmartPersistence(builder.Configuration);
+builder.Services.AddSmartPersistence(builder.Configuration, contentRootPath);
 
 // 平台文件存储：IFileStore 单例（local/s3），经模块桥接供所有模块使用
-builder.Services.AddSmartFileStorage(builder.Configuration);
+builder.Services.AddSmartFileStorage(builder.Configuration, contentRootPath);
 
 // 平台实时通知：SignalR Hub + 可插拔投递通道（零持久化），经桥接供所有模块推送/扩展通道
 builder.Services.AddNotificationDelivery(builder.Configuration);
@@ -94,7 +99,7 @@ builder.Services.AddHealthChecks()
     .AddCheck<ModuleRuntimeHealthCheck>("modules", tags: ["ready"]);
 
 // 认证：自签 JWT Bearer（无 token 匿名放行，需登录端点各自标 [RequirePermission]）
-builder.Services.AddAppAuthentication(builder.Environment.ContentRootPath);
+builder.Services.AddAppAuthentication(contentRootPath, dataDirectory);
 
 // 权限目录：汇总已加载模块 manifest 声明的权限点，供身份模块签发管理员全权限
 builder.Services.AddSingleton<IPermissionCatalog, ModulePermissionCatalog>();
@@ -106,7 +111,7 @@ builder.Services.AddSingleton<BlazorBoilerplate.Host.Api.Controllers.SetupProgre
 bool isInstalled;
 using (var bootLoggerFactory = LoggerFactory.Create(b => b.AddConsole()))
 {
-    var setupService = new SetupService(builder.Configuration, bootLoggerFactory.CreateLogger<SetupService>());
+    var setupService = new SetupService(builder.Configuration, bootLoggerFactory.CreateLogger<SetupService>(), contentRootPath);
     isInstalled = setupService.IsInstalled;
 }
 

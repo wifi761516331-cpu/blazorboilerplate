@@ -1,0 +1,34 @@
+# Docker 构建上下文排除项：避免把本地产物与开发数据带进镜像
+
+# Git / IDE
+.git/
+.gitignore
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# AI 工具工作区
+.workbuddy/
+**/.workbuddy/
+
+# 构建产物
+**/bin/
+**/obj/
+artifacts/
+modules/installed/
+
+# 本地数据（SQLite 库、上传文件、密钥）——容器内由数据卷提供
+data/
+**/data/
+**/appsettings.*.local.json
+
+# 测试与文档（不参与运行）
+tests/
+docs/
+*.md
+
+# 系统垃圾
+Thumbs.db
+.DS_Store

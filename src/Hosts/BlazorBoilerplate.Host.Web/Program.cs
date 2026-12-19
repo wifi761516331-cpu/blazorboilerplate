@@ -3,6 +3,7 @@ using System.Security.Claims;
 using AntDesign.ProLayout;
 using Microsoft.AspNetCore.Authentication;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Modules;
 using BlazorBoilerplate.Host.Web.Auth;
 using BlazorBoilerplate.Host.Web.Client;
 using BlazorBoilerplate.Host.Web.Client.Services;
@@ -66,7 +67,11 @@ builder.Services.AddSingleton<DynamicPagePermissions>();
 builder.Services.AddSingleton(sp =>
 {
     var logger = sp.GetRequiredService<ILogger<ModuleFrontendLoader>>();
-    var modulesRoot = Path.Combine(builder.Environment.ContentRootPath, "..", "..", "..", "modules", "installed");
+    // 模块安装根目录：绝对路径直用（容器部署）；相对路径自内容根向上查找（本地源码树布局）
+    var modulesRoot = ModulePathResolver.Resolve(
+        builder.Configuration["ModuleRuntime:PackagesRoot"],
+        builder.Environment.ContentRootPath,
+        Directory.GetCurrentDirectory());
     var loader = new ModuleFrontendLoader(
         Path.GetFullPath(modulesRoot),
         sp.GetRequiredService<ModuleFrontendRegistry>(),

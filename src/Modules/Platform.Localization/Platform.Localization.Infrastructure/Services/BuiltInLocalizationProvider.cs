@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using BlazorBoilerplate.Abstractions.Modules;
 using Platform.Localization.Application;
 
 namespace Platform.Localization.Infrastructure;
@@ -9,7 +11,7 @@ namespace Platform.Localization.Infrastructure;
 /// <see cref="IBuiltInLocalizationProvider"/> 基础设施实现：
 /// 读取宿主核心内置词典及已安装模块磁盘中的 <c>localization/*.json</c> 文件。
 /// </summary>
-public sealed class BuiltInLocalizationProvider(IHostEnvironment hostEnv) : IBuiltInLocalizationProvider
+public sealed class BuiltInLocalizationProvider(IHostEnvironment hostEnv, IConfiguration configuration) : IBuiltInLocalizationProvider
 {
     private static readonly IReadOnlyList<BuiltInResourceSeed> CachedCoreEntries =
         BuiltInLocalizationResources.Entries
@@ -60,7 +62,10 @@ public sealed class BuiltInLocalizationProvider(IHostEnvironment hostEnv) : IBui
     }
 
     private string GetModulesRoot() =>
-        Path.GetFullPath(Path.Combine(hostEnv.ContentRootPath, "..", "..", "..", "modules", "installed"));
+        ModulePathResolver.Resolve(
+            configuration["ModuleRuntime:PackagesRoot"],
+            hostEnv.ContentRootPath,
+            Directory.GetCurrentDirectory());
 
     private string? TryGetModuleJsonDefault(string culture, string key)
     {

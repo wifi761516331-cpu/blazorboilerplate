@@ -1,0 +1,76 @@
+# BlazorBoilerplate 容器编排：API（后端）+ Web（BFF 前端）
+#
+#   docker compose up -d --build     首次构建并启动
+#   docker compose logs -f web       查看前端日志
+#   docker compose down              停止（数据卷保留）
+#   docker compose down -v           停止并删除数据卷（会清空数据库）
+#
+# 启动后访问：http://localhost:5200
+
+name: blazorboilerplate
+
+services:
+  # ---------------------------------------------------------------- API 宿主
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: blazorboilerplate:local
+    container_name: bb-api
+    restart: unless-stopped
+    command: ["api"]
+    environment:
+      ASPNETCORE_URLS: "http://+:5100"
+      ASPNETCORE_ENVIRONMENT: "Production"
+      # 平台数据目录：SQLite 库 / setup.json / auth.key / 本地上传文件
+      BlazorBoilerplate__DataDirectory: "/data"
+      # 模块安装根目录（镜像内已打包全部模块）
+      ModuleRuntime__PackagesRoot: "/app/modules/installed"
+      TZ: "Asia/Shanghai"
+    volumes:
+      # 具名卷：容器重建不丢数据
+      - platform-data:/data
+    ports:
+      # 仅本机暴露，便于直连调试（生产可去掉）
+      - "127.0.0.1:5100:5100"
+    expose:
+      - "5100"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5100/health/live || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  # --------------------------------------------------------------- Web 宿主
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: blazorboilerplate:local
+    container_name: bb-web
+    restart: unless-stopped
+    command: ["web"]
+    environment:
+      ASPNETCORE_URLS: "http://+:5200"
+      ASPNETCORE_ENVIRONMENT: "Production"
+      # BFF 主机反向代理目标：走 compose 服务名，走容器内网
+      Api__BaseUrl: "http://api:5100"
+      # 前端模块（RCL）加载根目录
+      ModuleRuntime__PackagesRoot: "/app/modules/installed"
+      TZ: "Asia/Shanghai"
+    ports:
+      - "5200:5200"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost:5200/login || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  platform-data:
+    name: blazorboilerplate-data

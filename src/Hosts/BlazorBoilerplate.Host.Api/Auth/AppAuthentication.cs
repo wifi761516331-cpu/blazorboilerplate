@@ -89,9 +89,11 @@ public static class AppUserExtensions
 /// <summary>API 宿主认证注册扩展。</summary>
 public static class AppAuthPipelineExtensions
 {
-    public static IServiceCollection AddAppAuthentication(this IServiceCollection services, string contentRootPath)
+    /// <param name="contentRootPath">宿主内容根目录。</param>
+    /// <param name="dataDirectory">平台数据目录：JWT 签名密钥落盘位置，需与数据库同卷持久化。</param>
+    public static IServiceCollection AddAppAuthentication(this IServiceCollection services, string contentRootPath, string? dataDirectory = null)
     {
-        services.AddSingleton(new JwtTokenService(contentRootPath));
+        services.AddSingleton(new JwtTokenService(contentRootPath, keyDirectory: dataDirectory));
         services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = AppAuthSchemes.Bearer;

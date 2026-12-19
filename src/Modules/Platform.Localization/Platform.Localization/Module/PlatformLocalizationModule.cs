@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -68,6 +69,7 @@ public sealed class PlatformLocalizationModule : IModule, IConfigurable
 public sealed class LocalizationSeedHostedService(
     Func<LocalizationDbContext> dbFactory,
     IHostEnvironment hostEnv,
+    IConfiguration configuration,
     ILogger<LocalizationSeedHostedService> logger) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -75,7 +77,7 @@ public sealed class LocalizationSeedHostedService(
         try
         {
             await using var db = dbFactory();
-            await db.EnsureSeededAsync(hostEnv, cancellationToken);
+            await db.EnsureSeededAsync(hostEnv, configuration, cancellationToken);
             logger.LogInformation("多语言模块数据就绪（localization.db）");
         }
         catch (Exception ex) when (ex is InvalidOperationException { Message: "系统尚未安装，数据库不可用" })
