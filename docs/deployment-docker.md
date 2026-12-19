@@ -8,14 +8,105 @@ BlazorBoilerplate 提供开箱即用的容器化部署：`Dockerfile` + `docker-
 
 | 组件 | 版本要求 | 说明 |
 |---|---|---|
-| Docker Engine | 20.10+ | Linux 直接安装；Windows/macOS 用 Docker Desktop |
-| Docker Compose | v2（`docker compose`） | Docker Desktop 自带；也可 `sudo apt install docker-compose-v2` |
+| Docker Engine | 20.10+ | Linux 直接安装；Windows/macOS 用 Docker Desktop 或 WSL2 |
+| Docker Compose | v2（`docker compose`） | Docker Desktop 自带；Ubuntu 24.04+ 用 `docker-compose-plugin`，22.04 用 `docker-compose-v2` |
 
-验证：
+### 方案 A：Docker Desktop（Windows / macOS 推荐）
+
+图形界面一键安装，自带 Compose 与 WSL2 后端。
+
+> **C 盘占用提醒**：Docker 的镜像、容器、卷默认存放在 `%LOCALAPPDATA%\Docker\wsl`，随使用不断膨胀。
+> 需要迁到其他盘：Settings → Resources → Advanced → **Disk image location** → Move to…（需先完全退出 Docker Desktop）。
+
+### 方案 B：WSL2 + Ubuntu + Docker Engine（不装 Docker Desktop）
+
+完全掌控数据位置，适合需要原生 Linux 工具链的场景。WSL 发行版与 Docker 数据都落在你指定的盘符上。
+
+**① 把 Ubuntu 装到指定盘符（不占 C 盘）**
+
+```powershell
+# 下载官方 rootfs（340MB，单文件无需解压）
+curl.exe -L -o D:\Install\WSL\ubuntu-24.04-rootfs.tar.gz `
+  https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz
+
+# 导入：第二个参数就是落盘位置
+wsl --import Ubuntu-SITL D:\Install\WSL\SITL D:\Install\WSL\ubuntu-24.04-rootfs.tar.gz --version 2
+```
+
+> WSL 2.4.5+ 还支持 `wsl --install -d Ubuntu --location D:\Install\WSL\Ubuntu`，
+> 已安装的发行版可用 `wsl --manage <名称> --move "<新路径>"` 迁移。
+
+`wsl --import` 不会自动创建普通用户，也**默认不启用 systemd**，两者都要手工补：
+
+```bash
+# 在 WSL 内执行
+adduser user && usermod -aG sudo user
+printf '[user]\ndefault=user\n[boot]\nsystemd=true\n' > /etc/wsl.conf
+```
+
+```powershell
+wsl --shutdown   # Windows 侧执行，让配置生效
+```
+
+> `[boot] systemd=true` 是硬性要求：没有它 `systemctl` 不可用，Docker 服务无法启动。
+
+**② 换国内 apt 源（可选，但强烈建议）**
+
+```bash
+sudo sed -i 's@//.*archive.ubuntu.com@//mirrors.aliyun.com@g' /etc/apt/sources.list
+sudo apt update
+```
+
+**③ 安装 Docker Engine**
+
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/ubuntu
+Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER      # 免 sudo 使用 docker
+```
+
+> 退出并重新登录 WSL 后生效：`exit` → `wsl -d Ubuntu-SITL`。
+> Docker 数据默认在 `/var/lib/docker`，位于 ext4.vhdx 内 —— 也就是你指定的 D 盘目录。
+
+**④ ⚠️ 关键：构建时不要在 `/mnt/e` 路径下做**
+
+WSL2 访问 Windows 盘（`/mnt/c`、`/mnt/e`）走 9P 协议，小文件读写极慢。
+本项目构建上下文有数千个源文件，直接在 `/mnt/e/...` 下 `docker compose build` 会慢到难以忍受。
+
+```bash
+# 在 WSL 内把源码复制到 ext4 文件系统里再构建
+mkdir -p ~/src && cd ~/src
+cp -r /mnt/e/ELing/Blazor/blazorboilerplate ./blazorboilerplate
+cd blazorboilerplate
+docker compose up -d --build
+```
+
+> 源码改动后的同步：
+> `rsync -a --delete --exclude bin --exclude obj --exclude .git /mnt/e/ELing/Blazor/blazorboilerplate/ ~/src/blazorboilerplate/`
+> 若只想快速看效果，也可以改用 Docker Desktop（其文件共享有专门优化，不受此限制）。
+
+### 验证
 
 ```bash
 docker --version
 docker compose version
+docker run hello-world
 ```
 
 > 本项目镜像基于 `mcr.microsoft.com/dotnet/sdk:10.0` 与 `mcr.microsoft.com/dotnet/aspnet:10.0`，首次构建需要拉取 .NET 基础镜像（约 700MB）并还原 NuGet 包，请预留 10～20 分钟。
