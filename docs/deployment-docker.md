@@ -36,6 +36,10 @@ wsl --import Ubuntu-SITL D:\Install\WSL\SITL D:\Install\WSL\ubuntu-24.04-rootfs.
 > WSL 2.4.5+ 还支持 `wsl --install -d Ubuntu --location D:\Install\WSL\Ubuntu`，
 > 已安装的发行版可用 `wsl --manage <名称> --move "<新路径>"` 迁移。
 
+> 本机已备好一键脚本：`D:\Install\WSL\dev\scripts\01-wsl-import.ps1`（校验 + 导入 + 建用户）、
+> `02-docker-install.sh`（换源 + 装 Docker Engine）、`03-deploy-project.sh`（同步源码 + compose 构建启动）、
+> `04-migrate.ps1`（换电脑时导出/导入发行版）。详见 `D:\Install\WSL\dev\README.md`。
+
 `wsl --import` 不会自动创建普通用户，需要手工补（官方 WSL rootfs **已自带 `[boot] systemd=true`**，systemd 开箱可用）：
 
 ```bash
