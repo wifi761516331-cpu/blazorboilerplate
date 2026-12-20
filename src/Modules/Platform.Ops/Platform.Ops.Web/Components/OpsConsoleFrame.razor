@@ -1,5 +1,5 @@
-<div class="ops-console-shell">
-    <div class="ops-console-toolbar">
+<div class="ops-console-shell" style="display:flex;flex-direction:column;width:100%;height:calc(100vh - 170px);min-height:600px;">
+    <div class="ops-console-toolbar" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #f0f0f0;background:#fafafa;flex-shrink:0;">
         <div class="ops-console-title">
             <span class="ops-console-heading">@(_endpoint?.Title ?? DefaultTitle)</span>
             @if (!string.IsNullOrWhiteSpace(_endpoint?.Url))
@@ -43,9 +43,10 @@
     }
     else if (_endpoint is not null && _canEmbed)
     {
-        <div class="ops-console-frame-wrap">
+        <div class="ops-console-frame-wrap" style="flex:1;width:100%;height:100%;min-height:0;">
             <iframe @key="_frameVersion"
                     class="ops-console-iframe"
+                    style="width:100%;height:100%;border:0;display:block;"
                     src="@_endpoint.Url"
                     title="@_endpoint.Title"></iframe>
         </div>
