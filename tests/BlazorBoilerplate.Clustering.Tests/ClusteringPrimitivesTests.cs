@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,6 +7,7 @@ using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Clustering;
 using BlazorBoilerplate.Clustering.Idempotency;
 using BlazorBoilerplate.Clustering.Locking;
+using BlazorBoilerplate.Clustering.ModuleSync;
 using Xunit;
 
 namespace BlazorBoilerplate.Clustering.Tests;
@@ -115,6 +117,7 @@ public sealed class ClusteringPrimitivesTests
         await using var sp = services.BuildServiceProvider();
         Assert.Equal("in-memory", sp.GetRequiredService<IDistributedLock>().Mode);
         Assert.Equal("in-memory", sp.GetRequiredService<IDistributedIdempotencyStore>().Mode);
+        Assert.False(sp.GetRequiredService<IClusterModuleSync>().IsClusterEnabled);
 
         var factory = sp.GetRequiredService<IHttpClientFactory>();
         var client = factory.CreateClient("downstream");
@@ -122,6 +125,48 @@ public sealed class ClusteringPrimitivesTests
 
         Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
         Assert.Equal(3, handler.Attempts);
+    }
+
+    [Fact]
+    public void ModulePackageExtractor_ExtractsNestedPackage_AndBlocksPathTraversal()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "bb-mod-extract-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using (var ms = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    var m = zip.CreateEntry("wrapped/manifest.json");
+                    using (var w = new StreamWriter(m.Open())) w.Write("{\"id\":\"demo\",\"version\":\"1.0.0\"}");
+                    var d = zip.CreateEntry("wrapped/assets/style.css");
+                    using (var w = new StreamWriter(d.Open())) w.Write("body{}");
+                }
+                ms.Position = 0;
+                ModulePackageExtractor.ExtractToModuleDirectory(ms, tempRoot, "demo", "1.0.0");
+            }
+
+            Assert.True(File.Exists(Path.Combine(tempRoot, "demo", "1.0.0", "manifest.json")));
+            Assert.True(File.Exists(Path.Combine(tempRoot, "demo", "1.0.0", "assets", "style.css")));
+
+            using var evilMs = new MemoryStream();
+            using (var zip = new ZipArchive(evilMs, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                var m = zip.CreateEntry("manifest.json");
+                using (var w = new StreamWriter(m.Open())) w.Write("{\"id\":\"evil\",\"version\":\"1.0.0\"}");
+                var bad = zip.CreateEntry("../../escape.txt");
+                using (var w = new StreamWriter(bad.Open())) w.Write("pwn");
+            }
+            evilMs.Position = 0;
+
+            Assert.Throws<InvalidOperationException>(() =>
+                ModulePackageExtractor.ExtractToModuleDirectory(evilMs, tempRoot, "evil", "1.0.0"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
     }
 
     private sealed class FlakyHttpMessageHandler(int failCount) : HttpMessageHandler

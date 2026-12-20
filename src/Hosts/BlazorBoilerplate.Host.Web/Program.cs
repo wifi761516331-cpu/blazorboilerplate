@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Modules;
 using BlazorBoilerplate.Clustering;
+using BlazorBoilerplate.FileStorage;
 using BlazorBoilerplate.Host.Web.Auth;
 using BlazorBoilerplate.Host.Web.Client;
 using BlazorBoilerplate.Host.Web.Client.Services;
@@ -25,8 +26,10 @@ builder.Services.AddRazorComponents()
 builder.Services.AddAntDesign();
 builder.Services.Configure<ProSettings>(builder.Configuration.GetSection("ProSettings"));
 
-// 集群基础设施：配置了 Redis 时持久化 DataProtection 密钥，多副本共享 Cookie 登录态
+// 集群基础设施：配置了 Redis 时持久化 DataProtection 密钥并启用集群级模块热同步（单机零开销）
+builder.Services.AddFileStorage(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddClustering(builder.Configuration);
+builder.Services.AddHostedService<ClusterWebModuleSyncHostedService>();
 
 // 分布式链路追踪与指标：OpenTelemetry + OTLP 导出（与 bb-api 串联成完整跨服务调用链）
 builder.Services.AddObservability(builder.Configuration, defaultServiceName: "bb-web");

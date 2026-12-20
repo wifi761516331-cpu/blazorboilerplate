@@ -6,6 +6,7 @@ using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Clustering;
 using BlazorBoilerplate.Host.Api.Auth;
 using BlazorBoilerplate.Host.Api.Health;
+using BlazorBoilerplate.Host.Api.Services;
 using BlazorBoilerplate.ModuleRuntime;
 using BlazorBoilerplate.Persistence;
 using BlazorBoilerplate.FileStorage;
@@ -131,6 +132,9 @@ builder.Services.AddDistributedEventBus(builder.Configuration, setupState.Provid
 
 var runtime = builder.Services.AddModules(
     builder.Configuration, mvcBuilder.PartManager, autoLoad: isInstalled);
+
+// 集群级模块热同步（仅配置了 Redis 时激活，单机模式零开销）
+builder.Services.AddHostedService<ClusterModuleSyncHostedService>();
 
 // nopCommerce/cogo-platform 范式：容器构建前，按 Order 升序执行模块自注册的服务（IModuleStartup.ConfigureServices）
 runtime.ConfigureModuleServices(builder.Services, builder.Configuration);

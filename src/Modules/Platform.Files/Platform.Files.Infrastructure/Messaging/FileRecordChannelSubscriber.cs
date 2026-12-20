@@ -46,6 +46,10 @@ public sealed class FileRecordChannelSubscriber(
         if (record is null || string.IsNullOrWhiteSpace(record.StorageKey))
             return;
 
+        // 基础设施内部保留来源（如集群模块包）不登记为用户可见文件
+        if (ExternalFileSources.IsInternal(record.SourceModule))
+            return;
+
         try
         {
             await using var db = dbFactory();

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Host.Api.Auth;
 using BlazorBoilerplate.ModuleRuntime;
 using BlazorBoilerplate.Persistence;
@@ -31,6 +32,7 @@ public sealed class ModulesController : ControllerBase
     private readonly ModuleAuditLog _audit;
     private readonly ISettingsService _settings;
     private readonly IHostEnvironment _env;
+    private readonly IClusterModuleSync? _clusterSync;
 
     public ModulesController(
         ModuleRuntimeHost runtime,
@@ -38,7 +40,8 @@ public sealed class ModulesController : ControllerBase
         IActionDescriptorCollectionProvider descriptorProvider,
         ModuleAuditLog audit,
         ISettingsService settings,
-        IHostEnvironment env)
+        IHostEnvironment env,
+        IClusterModuleSync? clusterSync = null)
     {
         _runtime = runtime;
         _partManager = partManager;
@@ -46,6 +49,7 @@ public sealed class ModulesController : ControllerBase
         _audit = audit;
         _settings = settings;
         _env = env;
+        _clusterSync = clusterSync;
     }
 
     private string CurrentActor => User.Identity?.Name ?? "anonymous";
@@ -146,6 +150,8 @@ public sealed class ModulesController : ControllerBase
                 await _runtime.StartAsync(loaded, ct);
                 loadedIds.Add(descriptor.Manifest.Id);
                 _audit.Record("Load", descriptor.Manifest.Id, descriptor.Manifest.Version, CurrentActor, true, "批量加载成功");
+                if (_clusterSync is { IsClusterEnabled: true })
+                    await _clusterSync.PublishLifecycleAsync(ClusterModuleSyncAction.Load, descriptor.Manifest.Id, descriptor.Manifest.Version, ct);
             }
             catch (Exception ex)
             {
@@ -183,67 +189,77 @@ public sealed class ModulesController : ControllerBase
 
         try
         {
-            using var archive = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: false);
-            var manifestEntry = archive.Entries.FirstOrDefault(e =>
-                string.Equals(e.Name, "manifest.json", StringComparison.OrdinalIgnoreCase));
-            if (manifestEntry is null)
-                return BadRequest(new { message = "模块包内缺少 manifest.json" });
-
             ModuleManifest? manifest;
-            await using (var entryStream = manifestEntry.Open())
+            using (var archive = new ZipArchive(ms, ZipArchiveMode.Read, leaveOpen: true))
             {
-                manifest = await JsonSerializer.DeserializeAsync<ModuleManifest>(entryStream, ManifestJsonOptions, ct);
-            }
+                var manifestEntry = archive.Entries.FirstOrDefault(e =>
+                    string.Equals(e.Name, "manifest.json", StringComparison.OrdinalIgnoreCase));
+                if (manifestEntry is null)
+                    return BadRequest(new { message = "模块包内缺少 manifest.json" });
 
-            if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id) || string.IsNullOrWhiteSpace(manifest.Version))
-                return BadRequest(new { message = "manifest.json 缺少有效的 id 或 version" });
-            if (string.IsNullOrWhiteSpace(manifest.EntryAssembly) || string.IsNullOrWhiteSpace(manifest.EntryType))
-                return BadRequest(new { message = "manifest.json 缺少 entryAssembly 或 entryType" });
-            if (manifest.ContractVersion != PlatformContract.CurrentVersion)
-                return BadRequest(new { message = $"契约版本不兼容：模块为 {manifest.ContractVersion}，平台要求 {PlatformContract.CurrentVersion}" });
+                await using (var entryStream = manifestEntry.Open())
+                {
+                    manifest = await JsonSerializer.DeserializeAsync<ModuleManifest>(entryStream, ManifestJsonOptions, ct);
+                }
 
-            // 防路径穿越校验（id/version 禁止含路径分隔符）
-            if (manifest.Id.Contains("..") || manifest.Id.Contains('/') || manifest.Id.Contains('\\') ||
-                manifest.Version.Contains("..") || manifest.Version.Contains('/') || manifest.Version.Contains('\\'))
-                return BadRequest(new { message = "manifest.json 中的 id 或 version 包含非法路径字符" });
+                if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id) || string.IsNullOrWhiteSpace(manifest.Version))
+                    return BadRequest(new { message = "manifest.json 缺少有效的 id 或 version" });
+                if (string.IsNullOrWhiteSpace(manifest.EntryAssembly) || string.IsNullOrWhiteSpace(manifest.EntryType))
+                    return BadRequest(new { message = "manifest.json 缺少 entryAssembly 或 entryType" });
+                if (manifest.ContractVersion != PlatformContract.CurrentVersion)
+                    return BadRequest(new { message = $"契约版本不兼容：模块为 {manifest.ContractVersion}，平台要求 {PlatformContract.CurrentVersion}" });
 
-            var targetDir = Path.GetFullPath(Path.Combine(_runtime.Catalog.RootDirectory, manifest.Id, manifest.Version));
-            var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_runtime.Catalog.RootDirectory)) + Path.DirectorySeparatorChar;
-            if (!targetDir.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
-                return BadRequest(new { message = "目标路径越界" });
+                // 防路径穿越校验（id/version 禁止含路径分隔符）
+                if (manifest.Id.Contains("..") || manifest.Id.Contains('/') || manifest.Id.Contains('\\') ||
+                    manifest.Version.Contains("..") || manifest.Version.Contains('/') || manifest.Version.Contains('\\'))
+                    return BadRequest(new { message = "manifest.json 中的 id 或 version 包含非法路径字符" });
 
-            // 定位 manifest.json 所在前缀目录（支持包内直接平铺或套一层目录）
-            var prefix = manifestEntry.FullName.Length > manifestEntry.Name.Length
-                ? manifestEntry.FullName[..^manifestEntry.Name.Length]
-                : "";
+                var targetDir = Path.GetFullPath(Path.Combine(_runtime.Catalog.RootDirectory, manifest.Id, manifest.Version));
+                var rootFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_runtime.Catalog.RootDirectory)) + Path.DirectorySeparatorChar;
+                if (!targetDir.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+                    return BadRequest(new { message = "目标路径越界" });
 
-            Directory.CreateDirectory(targetDir);
-            var targetDirWithSep = Path.TrimEndingDirectorySeparator(targetDir) + Path.DirectorySeparatorChar;
-            foreach (var entry in archive.Entries)
-            {
-                if (string.IsNullOrEmpty(entry.Name))
-                    continue; // 目录条目
+                // 定位 manifest.json 所在前缀目录（支持包内直接平铺或套一层目录）
+                var prefix = manifestEntry.FullName.Length > manifestEntry.Name.Length
+                    ? manifestEntry.FullName[..^manifestEntry.Name.Length]
+                    : "";
 
-                var relative = !string.IsNullOrEmpty(prefix) && entry.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                    ? entry.FullName[prefix.Length..]
-                    : entry.FullName;
+                Directory.CreateDirectory(targetDir);
+                var targetDirWithSep = Path.TrimEndingDirectorySeparator(targetDir) + Path.DirectorySeparatorChar;
+                foreach (var entry in archive.Entries)
+                {
+                    if (string.IsNullOrEmpty(entry.Name))
+                        continue; // 目录条目
 
-                var destPath = Path.GetFullPath(Path.Combine(targetDir, relative));
-                if (!destPath.StartsWith(targetDirWithSep, StringComparison.OrdinalIgnoreCase))
-                    return BadRequest(new { message = $"检测到非法压缩包路径（路径穿越）：{entry.FullName}" });
+                    var relative = !string.IsNullOrEmpty(prefix) && entry.FullName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                        ? entry.FullName[prefix.Length..]
+                        : entry.FullName;
 
-                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-                entry.ExtractToFile(destPath, overwrite: true);
+                    var destPath = Path.GetFullPath(Path.Combine(targetDir, relative));
+                    if (!destPath.StartsWith(targetDirWithSep, StringComparison.OrdinalIgnoreCase))
+                        return BadRequest(new { message = $"检测到非法压缩包路径（路径穿越）：{entry.FullName}" });
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                    entry.ExtractToFile(destPath, overwrite: true);
+                }
             }
 
             _runtime.Catalog.Rescan();
+            if (_clusterSync is { IsClusterEnabled: true })
+            {
+                ms.Position = 0;
+                await _clusterSync.PublishUploadAsync(manifest.Id, manifest.Version, ms, ct);
+            }
             _audit.Record("Upload", manifest.Id, manifest.Version, CurrentActor, true, $"上传包 {package.FileName}");
             return Ok(new
             {
                 id = manifest.Id,
                 version = manifest.Version,
                 displayName = manifest.DisplayName,
-                message = $"模块 {manifest.DisplayName} ({manifest.Id}@{manifest.Version}) 上传成功"
+                clusterSynced = _clusterSync?.IsClusterEnabled ?? false,
+                message = _clusterSync is { IsClusterEnabled: true }
+                    ? $"模块 {manifest.DisplayName} ({manifest.Id}@{manifest.Version}) 上传成功，已广播同步至全集群节点"
+                    : $"模块 {manifest.DisplayName} ({manifest.Id}@{manifest.Version}) 上传成功"
             });
         }
         catch (InvalidDataException)
@@ -364,6 +380,8 @@ public sealed class ModulesController : ControllerBase
         {
             var loaded = _runtime.Load(descriptor, null, _partManager);
             await _runtime.StartAsync(loaded, ct);
+            if (_clusterSync is { IsClusterEnabled: true })
+                await _clusterSync.PublishLifecycleAsync(ClusterModuleSyncAction.Load, id, descriptor.Manifest.Version, ct);
             _audit.Record("Load", id, descriptor.Manifest.Version, CurrentActor, true, "动态加载并启动");
             return Ok(new { id, state = descriptor.State.ToString(), message = $"模块 {id} 已加载" });
         }
@@ -401,6 +419,8 @@ public sealed class ModulesController : ControllerBase
                     }
                 }
             }
+            if (ok && _clusterSync is { IsClusterEnabled: true })
+                await _clusterSync.PublishLifecycleAsync(ClusterModuleSyncAction.Unload, id, version, ct);
             var detail = ok
                 ? (cleared > 0 ? $"动态卸载完成（已重置 {cleared} 项模块配置）" : "动态卸载完成")
                 : "模块未处于加载状态";

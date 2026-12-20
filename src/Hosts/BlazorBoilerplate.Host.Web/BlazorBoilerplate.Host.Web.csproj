@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Abstractions\BlazorBoilerplate.Abstractions.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Clustering\BlazorBoilerplate.Clustering.csproj" />
+    <ProjectReference Include="..\..\Framework\BlazorBoilerplate.FileStorage\BlazorBoilerplate.FileStorage.csproj" />
     <ProjectReference Include="..\BlazorBoilerplate.Host.Web.Client\BlazorBoilerplate.Host.Web.Client.csproj" />
     <PackageReference Include="AntDesign" />
     <PackageReference Include="AntDesign.ProLayout" />

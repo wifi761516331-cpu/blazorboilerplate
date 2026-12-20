@@ -104,6 +104,22 @@ data:
       "Api": {
         "BaseUrl": "http://bb-api:5100"
       },
+      "BlazorBoilerplate": {
+        "FileStorage": {
+          "Default": "s3",
+          "Local": {
+            "RootPath": "files"
+          },
+          "S3": {
+            "ServiceUrl": "http://infra-minio:9000",
+            "Bucket": "blazorboilerplate",
+            "Region": "us-east-1",
+            "AccessKey": "minioadmin",
+            "SecretKey": "minioadmin",
+            "ForcePathStyle": true
+          }
+        }
+      },
       "Observability": {
         "Enabled": true,
         "ServiceName": "bb-web",

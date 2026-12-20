@@ -8,6 +8,7 @@ using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Clustering.EventBus;
 using BlazorBoilerplate.Clustering.Idempotency;
 using BlazorBoilerplate.Clustering.Locking;
+using BlazorBoilerplate.Clustering.ModuleSync;
 
 namespace BlazorBoilerplate.Clustering;
 
@@ -33,6 +34,7 @@ public static class ClusteringServiceCollectionExtensions
         {
             services.TryAddSingleton<IDistributedLock, InMemoryDistributedLock>();
             services.TryAddSingleton<IDistributedIdempotencyStore, InMemoryIdempotencyStore>();
+            services.TryAddSingleton<IClusterModuleSync, NoOpClusterModuleSync>();
             return services;
         }
 
@@ -49,6 +51,7 @@ public static class ClusteringServiceCollectionExtensions
 
         services.TryAddSingleton<IDistributedLock, RedisDistributedLock>();
         services.TryAddSingleton<IDistributedIdempotencyStore, RedisIdempotencyStore>();
+        services.TryAddSingleton<IClusterModuleSync, RedisClusterModuleSync>();
 
         return services;
     }
