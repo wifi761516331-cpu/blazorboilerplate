@@ -46,50 +46,6 @@ public sealed class UpdateAccountProfileHandler(IIdentityDbContext db)
     }
 }
 
-/// <summary>命令：上传并保存当前用户头像文件，同时更新头像 URL。</summary>
-public sealed record UploadAccountAvatarCommand(Guid UserId, string FileName, Stream Content) : ICommand<string>;
-
-/// <summary>上传个人头像处理器（经平台 IFileStore 保存字节并持久化 URL）。</summary>
-public sealed class UploadAccountAvatarHandler(IIdentityDbContext db, IFileStore store)
-    : ICommandHandler<UploadAccountAvatarCommand, string>
-{
-    public async Task<string> HandleAsync(UploadAccountAvatarCommand command, CancellationToken ct = default)
-    {
-        var ext = Path.GetExtension(command.FileName);
-        if (string.IsNullOrEmpty(ext) || !FileConventions.Avatar.ContentTypes.TryGetValue(ext, out var contentType))
-            throw new DomainRuleException("仅支持 PNG / JPG / WEBP / SVG 图片格式");
-
-        var profile = await AccountProfileHelper.GetOrAddProfileAsync(db, command.UserId, ct);
-        var previousUrl = profile.AvatarUrl;
-        var provider = store.DefaultProvider;
-        var key = FileConventions.Avatar.BuildKey(provider, command.UserId, ext);
-        var externalFile = new ExternalFileDescriptor(
-            FileConventions.Avatar.FileRecordId(command.UserId), "avatar",
-            $"用户头像-{command.UserId:N}{ext}", command.UserId.ToString("N"));
-        var saved = await store.UploadAsync($"avatar{ext}", contentType, command.Content,
-            key: key, provider: provider, externalFile: externalFile, ct: ct);
-
-        var avatarUrl = FileConventions.Avatar.BuildUrl(saved);
-        profile.SetAvatar(avatarUrl);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch
-        {
-            // 提交失败时补偿删除新字节；键未变化则说明覆盖了旧头像，保留原文件。
-            if (!string.Equals(saved.Key, FileConventions.Avatar.KeyFromUrl(previousUrl), StringComparison.OrdinalIgnoreCase))
-                await store.DeleteAsync(saved, ct);
-            throw;
-        }
-
-        // 上传时传入的外部文件描述会让已安装的文件模块写入 StoredFile 元数据；未安装则只保留字节与 URL。
-        // 提交成功后再清理旧头像，避免先删后写导致用户头像丢失。
-        await FileConventions.Avatar.DeletePreviousAsync(store, previousUrl, command.UserId, saved.Key, ct);
-        return avatarUrl;
-    }
-}
-
 /// <summary>命令：更新当前用户的头像 URL。</summary>
 public sealed record UpdateAccountAvatarCommand(Guid UserId, string AvatarUrl) : ICommand;
 

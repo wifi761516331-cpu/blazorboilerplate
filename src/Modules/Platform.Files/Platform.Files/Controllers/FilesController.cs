@@ -30,19 +30,20 @@ public sealed class FilesController(IDispatcher dispatcher) : PlatformController
     public async Task<ActionResult<ApiResult<FileConfigDto>>> Config(CancellationToken ct = default) =>
         Success(await dispatcher.QueryAsync<GetFileConfigQuery, FileConfigDto>(new(), ct));
 
-    /// <summary>上传文件（multipart/form-data，字段名 file）。</summary>
+    /// <summary>上传文件（multipart/form-data，字段名 file；可选 scene 如 avatar）。</summary>
     [HttpPost]
     [RequirePermission("Files.Upload")]
     [RequestSizeLimit(500 * 1024 * 1024)]
-    public async Task<ActionResult<ApiResult<UploadFileResult>>> Upload(IFormFile file, CancellationToken ct)
+    public async Task<ActionResult<ApiResult<UploadedFileResult>>> Upload(
+        IFormFile file, [FromQuery] string? scene = null, CancellationToken ct = default)
     {
         if (file is null || file.Length == 0)
-            return Fail<UploadFileResult>("请选择要上传的文件。");
+            return Fail<UploadedFileResult>("请选择要上传的文件。");
 
         await using var stream = file.OpenReadStream();
-        var id = await dispatcher.SendAsync<UploadFileCommand, Guid>(new UploadFileCommand(
-            file.FileName, file.ContentType, stream), ct);
-        return Success(new UploadFileResult(id));
+        var result = await dispatcher.SendAsync<UploadFileCommand, UploadedFileResult>(new UploadFileCommand(
+            file.FileName, file.ContentType, stream, scene), ct);
+        return Success(result);
     }
 
     /// <summary>下载文件（流式输出，原始文件名与 MIME 随响应）。</summary>
@@ -121,6 +122,4 @@ public sealed class FilesController(IDispatcher dispatcher) : PlatformController
         await dispatcher.SendAsync<DeleteFileCommand, bool>(new DeleteFileCommand(id), ct);
         return Success();
     }
-
-    public sealed record UploadFileResult(Guid Id);
 }

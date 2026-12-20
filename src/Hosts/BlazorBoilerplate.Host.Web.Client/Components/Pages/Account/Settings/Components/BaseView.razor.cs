@@ -37,7 +37,7 @@ public partial class BaseView
     }
 
     private sealed record RegionDto(string Code, string DisplayName, string EnglishName);
-    private sealed class AvatarResult { public string? AvatarUrl { get; set; } }
+    private sealed class UploadedFileDto { public Guid Id { get; set; } public string? Key { get; set; } public string? Url { get; set; } }
 
     [Inject] private AccountStateService AccountState { get; set; } = default!;
 
@@ -149,23 +149,34 @@ public partial class BaseView
             content.Add(streamContent, "file", file.Name);
 
             var http = HttpClientFactory.CreateClient("api");
-            var resp = await http.PostAsync("api/account/avatar", content);
-            if (resp.IsSuccessStatusCode)
+            // 统一复用文件模块的 /api/files/upload 接口上传，再将返回的 URL 保存到个人资料
+            var uploadResp = await http.PostAsync("api/files/upload?scene=avatar", content);
+            if (!uploadResp.IsSuccessStatusCode)
             {
-                var body = await resp.Content.ReadAsStringAsync();
-                var wrapped = JsonSerializer.Deserialize<ApiResult<AvatarResult>>(body, JsonOptions);
-                var avatarUrl = wrapped?.Data?.AvatarUrl ?? JsonSerializer.Deserialize<AvatarResult>(body, JsonOptions)?.AvatarUrl;
-                if (!string.IsNullOrWhiteSpace(avatarUrl))
-                {
-                    _avatarUrl = avatarUrl;
-                    // 写入共享状态，顶栏等订阅组件即时刷新（同一 Scoped 实例）。
-                    AccountState.SetAvatarUrl(avatarUrl);
-                }
+                _ = Message.ErrorAsync($"头像上传失败：{await uploadResp.ReadApiErrorAsync()}");
+                return;
+            }
+
+            var uploadBody = await uploadResp.Content.ReadAsStringAsync();
+            var uploadWrapped = JsonSerializer.Deserialize<ApiResult<UploadedFileDto>>(uploadBody, JsonOptions);
+            var avatarUrl = uploadWrapped?.Data?.Url;
+            if (string.IsNullOrWhiteSpace(avatarUrl))
+            {
+                _ = Message.ErrorAsync("头像上传失败：未返回文件访问地址");
+                return;
+            }
+
+            var saveResp = await http.PutAsJsonAsync("api/account/avatar", new { avatarUrl });
+            if (saveResp.IsSuccessStatusCode)
+            {
+                _avatarUrl = avatarUrl;
+                // 写入共享状态，顶栏等订阅组件即时刷新（同一 Scoped 实例）。
+                AccountState.SetAvatarUrl(avatarUrl);
                 _ = Message.SuccessAsync("头像已更新");
             }
             else
             {
-                _ = Message.ErrorAsync($"头像上传失败：{await resp.ReadApiErrorAsync()}");
+                _ = Message.ErrorAsync($"头像保存失败：{await saveResp.ReadApiErrorAsync()}");
             }
         }
         catch (Exception ex)

@@ -11,7 +11,7 @@ namespace Platform.Identity.Controllers;
 /// <summary>
 /// 当前登录用户的个人中心与个人设置 API（纯薄 HTTP 适配器，仅注入 IDispatcher，严格限定操作当前登录账号）：
 /// - GET/PUT /api/account/profile          基本资料 + 安全状态 + 外部绑定 + 所属组织机构
-/// - POST /api/account/avatar              头像上传（经平台 IFileStore 存储，local/s3 可切换；读取走 /api/file/avatar/{key}）
+/// - PUT /api/account/avatar               更新头像 URL（文件统一经 /api/files/upload 上传）
 /// - POST /api/account/change-password     校验旧密码并修改密码
 /// - PUT /api/account/security             密保手机 / 密保问题 / 备用邮箱 / MFA 开关
 /// - PUT/DELETE /api/account/bindings/{p}  钉钉 / 企业微信 / GitHub 绑定与解绑
@@ -68,28 +68,18 @@ public sealed class AccountController(IDispatcher dispatcher) : PlatformControll
         return Success<object>(new { displayName });
     }
 
-    [HttpPost("avatar")]
-    [RequestSizeLimit(2 * 1024 * 1024)]
-    public async Task<ActionResult<ApiResult<object>>> UploadAvatar(IFormFile file, CancellationToken ct)
+    public sealed record UpdateAvatarInput(string AvatarUrl);
+
+    [HttpPut("avatar")]
+    public async Task<ActionResult<ApiResult<object>>> UpdateAvatar([FromBody] UpdateAvatarInput input, CancellationToken ct)
     {
         var userId = await ResolveCurrentUserIdAsync(ct);
         if (userId is null) return Fail<object>("未登录或用户不存在", StatusCodes.Status401Unauthorized);
-        if (file is null || file.Length == 0)
-            return Fail<object>("请选择要上传的头像图片");
-        if (file.Length > 2 * 1024 * 1024)
-            return Fail<object>("头像图片大小不能超过 2 MB");
+        if (string.IsNullOrWhiteSpace(input.AvatarUrl))
+            return Fail<object>("头像地址不能为空");
 
-        try
-        {
-            await using var stream = file.OpenReadStream();
-            var avatarUrl = await dispatcher.SendAsync<UploadAccountAvatarCommand, string>(
-                new UploadAccountAvatarCommand(userId.Value, file.FileName, stream), ct);
-            return Success<object>(new { avatarUrl });
-        }
-        catch (DomainRuleException ex)
-        {
-            return Fail<object>(ex.Message);
-        }
+        await dispatcher.SendAsync(new UpdateAccountAvatarCommand(userId.Value, input.AvatarUrl), ct);
+        return Success<object>(new { avatarUrl = input.AvatarUrl });
     }
 
     public sealed record ChangePasswordInput(string CurrentPassword, string NewPassword);
