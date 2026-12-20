@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
 
@@ -9,7 +10,9 @@ public sealed class PlatformOpsModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(
+        // 使用 AddSingleton<IHostedService> 而非 AddHostedService(factory)：
+        // 后者内部走 TryAddEnumerable，若多个模块共享同一 ModuleMenuAnnouncer 实现类会被去重丢弃。
+        services.AddSingleton<IHostedService>(sp => new ModuleMenuAnnouncer(
             context,
             sp.GetRequiredService<IChannelBus>(),
             sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
