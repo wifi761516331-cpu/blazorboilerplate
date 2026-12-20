@@ -12,19 +12,19 @@
   "permissions": [
     {
       "key": "Platform.Ops.Cluster.Read",
-      "name": "查看集群拓扑 (Headlamp)"
+      "name": "查看集群"
     },
     {
       "key": "Platform.Ops.EventBus.Read",
-      "name": "查看事件总线 (CAP)"
+      "name": "查看总线"
     },
     {
       "key": "Platform.Ops.Tracing.Read",
-      "name": "查看链路追踪 (Aspire)"
+      "name": "查看链路"
     },
     {
       "key": "Platform.Ops.Config.Write",
-      "name": "修改运维监控地址配置"
+      "name": "修改配置"
     }
   ],
   "frontendAssembly": "Platform.Ops.Web",
