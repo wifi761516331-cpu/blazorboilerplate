@@ -15,7 +15,8 @@ public sealed class PlatformOpsModule : IModule
         services.AddSingleton<IHostedService>(sp => new ModuleMenuAnnouncer(
             context,
             sp.GetRequiredService<IChannelBus>(),
-            sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+            sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>(),
+            sp.GetService<IHostApplicationLifetime>()));
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
