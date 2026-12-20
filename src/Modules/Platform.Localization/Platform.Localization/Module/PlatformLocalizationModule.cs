@@ -23,10 +23,7 @@ public sealed class PlatformLocalizationModule : IModule, IConfigurable
         services.AddCqrs(typeof(PlatformLocalizationModule).Assembly, typeof(ILocalizationDbContext).Assembly);
         services.AddCqrsEntityFramework();
 
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(
-            context,
-            sp.GetRequiredService<IChannelBus>(),
-            sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+        services.AddModuleMenuAnnouncer(context);
 
         services.AddSingleton<Func<LocalizationDbContext>>(sp =>
         {

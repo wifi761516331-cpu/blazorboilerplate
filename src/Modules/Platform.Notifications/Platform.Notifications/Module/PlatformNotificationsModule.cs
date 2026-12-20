@@ -27,7 +27,7 @@ public sealed class PlatformNotificationsModule : IModule, IConfigurable
         services.AddCqrsEntityFramework();
 
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+        services.AddModuleMenuAnnouncer(context);
 
         // 模块独立 NotificationDbContext 工厂（Provider/连接串与首装一致：SetupService data/setup.json）
         services.AddSingleton<Func<Infrastructure.NotificationDbContext>>(sp =>

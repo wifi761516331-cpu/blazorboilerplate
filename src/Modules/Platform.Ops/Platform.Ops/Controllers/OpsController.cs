@@ -24,7 +24,7 @@ public sealed class OpsController(ISettingsService settings) : PlatformControlle
     {
         ["cluster"] = new("cluster", "集群拓扑 (Headlamp)", "ops.clusterUrl", "/headlamp/c/main/map", "Platform.Ops.Cluster.Read"),
         ["eventbus"] = new("eventbus", "事件总线 (CAP)", "ops.eventBusUrl", "/cap/index.html#/nodes", "Platform.Ops.EventBus.Read"),
-        ["tracing"] = new("tracing", "链路追踪 (Aspire)", "ops.tracingUrl", "http://localhost:18888/structuredlogs", "Platform.Ops.Tracing.Read")
+        ["tracing"] = new("tracing", "链路追踪 (Aspire)", "ops.tracingUrl", "http://aspire.localhost:8080/structuredlogs", "Platform.Ops.Tracing.Read")
     };
 
     public sealed record OpsEndpointDto(

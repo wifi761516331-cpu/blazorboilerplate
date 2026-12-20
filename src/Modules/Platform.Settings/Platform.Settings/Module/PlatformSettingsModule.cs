@@ -17,7 +17,7 @@ public sealed class PlatformSettingsModule : IModule
     {
         services.AddCqrs(typeof(PlatformSettingsModule).Assembly, typeof(SettingDto).Assembly);
         services.AddCqrsEntityFramework();
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+        services.AddModuleMenuAnnouncer(context);
         services.AddSingleton<Func<PlatformDbContext>>(sp =>
         {
             var configuration = sp.GetRequiredService<IConfiguration>();

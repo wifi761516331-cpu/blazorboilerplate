@@ -12,7 +12,6 @@ public partial class OpsConsoleFrame : ComponentBase
     [Parameter] public string DefaultTitle { get; set; } = "运维监控";
 
     [Inject] private IHttpClientFactory HttpClientFactory { get; set; } = default!;
-    [Inject] private NavigationManager Navigation { get; set; } = default!;
     [Inject] private IJSRuntime JS { get; set; } = default!;
     [Inject] private IMessageService Message { get; set; } = default!;
 
@@ -27,7 +26,6 @@ public partial class OpsConsoleFrame : ComponentBase
     private OpsEndpointDto? _endpoint;
     private bool _loading = true;
     private string? _error;
-    private bool _canEmbed;
     private int _frameVersion;
 
     private bool _editVisible;
@@ -50,7 +48,6 @@ public partial class OpsConsoleFrame : ComponentBase
             if (result is { Success: true, Data: not null })
             {
                 _endpoint = result.Data;
-                _canEmbed = IsSameOrigin(_endpoint.Url);
             }
             else
             {
@@ -69,17 +66,6 @@ public partial class OpsConsoleFrame : ComponentBase
         {
             _loading = false;
         }
-    }
-
-    private bool IsSameOrigin(string url)
-    {
-        if (string.IsNullOrWhiteSpace(url)) return false;
-        if (url.StartsWith('/')) return true;
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var targetUri)) return false;
-        if (!Uri.TryCreate(Navigation.BaseUri, UriKind.Absolute, out var currentUri)) return false;
-        return string.Equals(targetUri.Scheme, currentUri.Scheme, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(targetUri.Host, currentUri.Host, StringComparison.OrdinalIgnoreCase)
-            && targetUri.Port == currentUri.Port;
     }
 
     private void ReloadFrame() => _frameVersion++;
@@ -109,7 +95,6 @@ public partial class OpsConsoleFrame : ComponentBase
             if (result is { Success: true, Data: not null })
             {
                 _endpoint = result.Data;
-                _canEmbed = IsSameOrigin(_endpoint.Url);
                 _frameVersion++;
                 _editVisible = false;
                 Message.Success("监控地址已更新");

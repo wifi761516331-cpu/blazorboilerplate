@@ -463,6 +463,8 @@ public sealed class ModuleRuntimeHost
             moduleServices.AddSingleton(idempotencyStore);
         if (hostProvider.GetService(typeof(IHttpClientFactory)) is IHttpClientFactory httpClientFactory)
             moduleServices.AddSingleton(httpClientFactory);
+        if (hostProvider.GetService(typeof(IHostApplicationLifetime)) is IHostApplicationLifetime hostLifetime)
+            moduleServices.AddSingleton(hostLifetime);
     }
 
     /// <summary>查模块程序集对应的模块级服务提供器（模块控制器激活用；启动期模块返回 null，走根容器）。</summary>

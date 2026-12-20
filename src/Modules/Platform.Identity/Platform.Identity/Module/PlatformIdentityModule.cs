@@ -26,7 +26,7 @@ public sealed class PlatformIdentityModule : IModule
         services.AddCqrsEntityFramework();
 
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+        services.AddModuleMenuAnnouncer(context);
 
         // PlatformDbContext 工厂（读首装登记的管理员邮箱等平台设置）
         services.AddSingleton<Func<PlatformDbContext>>(sp =>

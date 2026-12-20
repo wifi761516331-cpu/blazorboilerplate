@@ -59,8 +59,7 @@ public sealed class PlatformMenusModule : IModule
         services.AddHostedService<Infrastructure.MenusChannelSubscriber>();
 
         // 发布方：本模块自己的菜单声明（manifest.menu → sf:menus/upsert/menus）
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(context,
-            sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+        services.AddModuleMenuAnnouncer(context);
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

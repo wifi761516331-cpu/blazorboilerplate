@@ -1,8 +1,25 @@
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace BlazorBoilerplate.Abstractions;
+
+/// <summary>模块菜单公告器注册扩展（避免 AddHostedService 内部 TryAddEnumerable 去重，并自动传入宿主生命周期）。</summary>
+public static class ModuleMenuAnnouncerServiceCollectionExtensions
+{
+    public static IServiceCollection AddModuleMenuAnnouncer(this IServiceCollection services, IModuleContext context)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(context);
+
+        return services.AddSingleton<IHostedService>(sp => new ModuleMenuAnnouncer(
+            context,
+            sp.GetRequiredService<IChannelBus>(),
+            sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>(),
+            sp.GetService<IHostApplicationLifetime>()));
+    }
+}
 
 /// <summary>
 /// 平台统一模块菜单公告器：

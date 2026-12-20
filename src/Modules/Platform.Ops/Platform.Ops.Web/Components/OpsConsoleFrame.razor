@@ -1,5 +1,5 @@
-<div class="ops-console-shell" style="display:flex;flex-direction:column;width:100%;height:calc(100vh - 170px);min-height:600px;">
-    <div class="ops-console-toolbar" style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #f0f0f0;background:#fafafa;flex-shrink:0;">
+<div class="ops-console-shell">
+    <div class="ops-console-toolbar">
         <div class="ops-console-title">
             <span class="ops-console-heading">@(_endpoint?.Title ?? DefaultTitle)</span>
             @if (!string.IsNullOrWhiteSpace(_endpoint?.Url))
@@ -8,12 +8,9 @@
             }
         </div>
         <Space Size="@("small")">
-            @if (_canEmbed)
-            {
-                <SpaceItem>
-                    <Button Size="@ButtonSize.Small" Icon="@IconType.Outline.Reload" OnClick="ReloadFrame">刷新</Button>
-                </SpaceItem>
-            }
+            <SpaceItem>
+                <Button Size="@ButtonSize.Small" Icon="@IconType.Outline.Reload" OnClick="ReloadFrame">刷新</Button>
+            </SpaceItem>
             @if (_endpoint?.CanEdit == true)
             {
                 <SpaceItem>
@@ -41,39 +38,13 @@
             <Alert Type="@AlertType.Warning" Message="@_error" ShowIcon="true" />
         </div>
     }
-    else if (_endpoint is not null && _canEmbed)
-    {
-        <div class="ops-console-frame-wrap" style="flex:1;width:100%;height:100%;min-height:0;">
-            <iframe @key="_frameVersion"
-                    class="ops-console-iframe"
-                    style="width:100%;height:100%;border:0;display:block;"
-                    src="@_endpoint.Url"
-                    title="@_endpoint.Title"></iframe>
-        </div>
-    }
     else if (_endpoint is not null)
     {
-        <div class="ops-console-center">
-            <div class="ops-cross-origin-card">
-                <div class="ops-cross-origin-title">@_endpoint.Title</div>
-                <p class="ops-cross-origin-desc">
-                    当前配置的地址 <code>@_endpoint.Url</code> 与平台不同源，目标控制台启用了 <code>X-Frame-Options: SAMEORIGIN</code> 安全策略，浏览器禁止跨源内嵌 iframe。
-                </p>
-                <p class="ops-cross-origin-tip">
-                    点击下方按钮即可在新标签页打开；如果后续将其反代到与平台同源的相对路径（如 <code>/aspire</code>），点击右上角「配置地址」修改后将自动切换为页内嵌入模式。
-                </p>
-                <Space>
-                    <SpaceItem>
-                        <Button Type="@ButtonType.Primary" Icon="@IconType.Outline.Export" OnClick="OpenInNewTab">在新窗口打开控制台</Button>
-                    </SpaceItem>
-                    @if (_endpoint.CanEdit)
-                    {
-                        <SpaceItem>
-                            <Button Icon="@IconType.Outline.Setting" OnClick="OpenEditModal">修改地址</Button>
-                        </SpaceItem>
-                    }
-                </Space>
-            </div>
+        <div class="ops-console-frame-wrap">
+            <iframe @key="_frameVersion"
+                    class="ops-console-iframe"
+                    src="@_endpoint.Url"
+                    title="@_endpoint.Title"></iframe>
         </div>
     }
 </div>
@@ -84,7 +55,7 @@
        OnOk="SaveUrlAsync"
        OnCancel="() => _editVisible = false">
     <div style="margin-bottom: 12px; color: rgba(0,0,0,.65); font-size: 13px;">
-        支持同源相对路径（如 <code>/headlamp/c/main/map</code>、<code>/cap/index.html#/nodes</code>）或完整 URL（如 <code>http://localhost:18888/structuredlogs</code>）。
+        支持同源相对路径（如 <code>/headlamp/c/main/map</code>、<code>/cap/index.html#/nodes</code>）或完整 URL（如 <code>http://aspire.localhost:8080/structuredlogs</code>）。
     </div>
     <Input @bind-Value="_editUrl" Placeholder="请输入监控面板访问地址" />
     @if (!string.IsNullOrWhiteSpace(_endpoint?.DefaultUrl))

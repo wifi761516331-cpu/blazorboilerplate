@@ -10,13 +10,7 @@ public sealed class PlatformOpsModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        // 使用 AddSingleton<IHostedService> 而非 AddHostedService(factory)：
-        // 后者内部走 TryAddEnumerable，若多个模块共享同一 ModuleMenuAnnouncer 实现类会被去重丢弃。
-        services.AddSingleton<IHostedService>(sp => new ModuleMenuAnnouncer(
-            context,
-            sp.GetRequiredService<IChannelBus>(),
-            sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>(),
-            sp.GetService<IHostApplicationLifetime>()));
+        services.AddModuleMenuAnnouncer(context);
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

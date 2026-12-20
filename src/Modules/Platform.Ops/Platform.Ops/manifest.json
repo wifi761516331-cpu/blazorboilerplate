@@ -75,9 +75,9 @@
     {
       "key": "ops.tracingUrl",
       "label": "链路追踪 (Aspire) 地址",
-      "description": "OpenTelemetry / Aspire Dashboard 监控地址（默认 http://localhost:18888/structuredlogs）。",
+      "description": "OpenTelemetry / Aspire Dashboard 监控地址（默认经 Traefik http://aspire.localhost:8080/structuredlogs 页内直接嵌入）。",
       "type": "string",
-      "defaultValue": "http://localhost:18888/structuredlogs"
+      "defaultValue": "http://aspire.localhost:8080/structuredlogs"
     }
   ]
 }

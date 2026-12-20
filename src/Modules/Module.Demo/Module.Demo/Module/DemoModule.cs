@@ -28,10 +28,7 @@ public sealed class DemoModule : IModule
         services.AddCqrs(typeof(DemoModule).Assembly, typeof(IDemoDbContext).Assembly);
         services.AddCqrsEntityFramework();
 
-        services.AddHostedService(sp => new ModuleMenuAnnouncer(
-            context,
-            sp.GetRequiredService<IChannelBus>(),
-            sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
+        services.AddModuleMenuAnnouncer(context);
 
         services.AddSingleton<Func<DemoDbContext>>(sp =>
         {

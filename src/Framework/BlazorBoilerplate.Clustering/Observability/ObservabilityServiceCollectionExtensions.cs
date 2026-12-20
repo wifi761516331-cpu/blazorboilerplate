@@ -25,6 +25,10 @@ public static class ObservabilityServiceCollectionExtensions
         services.Configure<ObservabilityOptions>(section);
 
         var options = section.Get<ObservabilityOptions>() ?? new ObservabilityOptions();
+        var explicitEnabled = section["Enabled"];
+        if (string.Equals(explicitEnabled, "false", StringComparison.OrdinalIgnoreCase))
+            return services;
+
         var envEndpoint = configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]
             ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
         var endpoint = !string.IsNullOrWhiteSpace(options.OtlpEndpoint) ? options.OtlpEndpoint : envEndpoint;
@@ -53,7 +57,12 @@ public static class ObservabilityServiceCollectionExtensions
                             return path is null
                                 || (!path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
                                     && !path.StartsWith("/_framework", StringComparison.OrdinalIgnoreCase)
-                                    && !path.StartsWith("/cap", StringComparison.OrdinalIgnoreCase));
+                                    && !path.StartsWith("/_content", StringComparison.OrdinalIgnoreCase)
+                                    && !path.StartsWith("/_modules/assets", StringComparison.OrdinalIgnoreCase)
+                                    && !path.StartsWith("/cap", StringComparison.OrdinalIgnoreCase)
+                                    && !path.StartsWith("/css/", StringComparison.OrdinalIgnoreCase)
+                                    && !path.StartsWith("/js/", StringComparison.OrdinalIgnoreCase)
+                                    && !path.Equals("/favicon.ico", StringComparison.OrdinalIgnoreCase));
                         };
                     })
                     .AddHttpClientInstrumentation(http => http.RecordException = true)
