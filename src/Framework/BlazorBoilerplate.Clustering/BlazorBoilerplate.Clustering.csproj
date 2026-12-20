@@ -15,5 +15,6 @@
     <PackageReference Include="DotNetCore.CAP.PostgreSql" />
     <PackageReference Include="DotNetCore.CAP.RedisStreams" />
     <PackageReference Include="DotNetCore.CAP.Dashboard" />
+    <PackageReference Include="DotNetCore.CAP.Dashboard.K8s" />
   </ItemGroup>
 </Project>

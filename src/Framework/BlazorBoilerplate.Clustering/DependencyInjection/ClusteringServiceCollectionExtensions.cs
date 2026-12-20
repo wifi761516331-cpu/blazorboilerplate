@@ -81,6 +81,10 @@ public static class ClusteringServiceCollectionExtensions
             if (eventBusOptions.EnableDashboard)
             {
                 x.UseDashboard(d => d.PathMatch = eventBusOptions.DashboardPath);
+                if (eventBusOptions.EnableK8sDiscovery)
+                {
+                    x.UseK8sDiscovery(opt => opt.ShowOnlyExplicitVisibleNodes = true);
+                }
             }
         });
 

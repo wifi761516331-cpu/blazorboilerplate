@@ -16,4 +16,7 @@ public sealed class EventBusOptions
 
     /// <summary>CAP Dashboard 挂载路径（默认 /cap）。</summary>
     public string DashboardPath { get; set; } = "/cap";
+
+    /// <summary>是否启用 CAP Dashboard 的 Kubernetes 服务发现（仅在 K8s 集群内开启，本地 Docker 保持 false）。</summary>
+    public bool EnableK8sDiscovery { get; set; }
 }

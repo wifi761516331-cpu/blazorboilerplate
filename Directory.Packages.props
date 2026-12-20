@@ -38,6 +38,7 @@
     <PackageVersion Include="DotNetCore.CAP.PostgreSql" Version="10.1.0" />
     <PackageVersion Include="DotNetCore.CAP.RedisStreams" Version="10.1.0" />
     <PackageVersion Include="DotNetCore.CAP.Dashboard" Version="10.1.0" />
+    <PackageVersion Include="DotNetCore.CAP.Dashboard.K8s" Version="10.1.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />

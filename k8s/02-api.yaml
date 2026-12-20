@@ -1,3 +1,32 @@
+# CAP Dashboard K8s 服务发现只读 RBAC
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bb-cap-reader
+  namespace: blazorboilerplate
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: bb-cap-k8s-discovery
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "services", "endpoints"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: bb-cap-k8s-discovery-binding
+subjects:
+  - kind: ServiceAccount
+    name: bb-cap-reader
+    namespace: blazorboilerplate
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: bb-cap-k8s-discovery
+---
 # API 多副本（对外提供 HTTP/SignalR 服务，关闭定时调度避免重复跑任务）
 apiVersion: apps/v1
 kind: Deployment
@@ -6,6 +35,7 @@ metadata:
   namespace: blazorboilerplate
 spec:
   replicas: 2
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: bb-api
@@ -14,6 +44,7 @@ spec:
       labels:
         app: bb-api
     spec:
+      serviceAccountName: bb-cap-reader
       containers:
         - name: api
           image: blazorboilerplate:local
@@ -84,6 +115,7 @@ metadata:
   namespace: blazorboilerplate
 spec:
   replicas: 1
+  revisionHistoryLimit: 2
   selector:
     matchLabels:
       app: bb-api-worker
@@ -92,6 +124,7 @@ spec:
       labels:
         app: bb-api-worker
     spec:
+      serviceAccountName: bb-cap-reader
       containers:
         - name: api-worker
           image: blazorboilerplate:local
@@ -152,9 +185,26 @@ kind: Service
 metadata:
   name: bb-api
   namespace: blazorboilerplate
+  labels:
+    dotnetcore.cap.visibility: show
 spec:
   selector:
     app: bb-api
+  ports:
+    - name: http
+      port: 5100
+      targetPort: 5100
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bb-api-worker
+  namespace: blazorboilerplate
+  labels:
+    dotnetcore.cap.visibility: show
+spec:
+  selector:
+    app: bb-api-worker
   ports:
     - name: http
       port: 5100
