@@ -15,23 +15,23 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <PackageVersion Include="MySql.EntityFrameworkCore" Version="10.0.12" />
     <!-- 显式提升 MySQL Provider 的传递依赖，消除 NU1902/NU1903 漏洞警告（GHSA-2fmv-rv2c-59x7 / GHSA-846f-f764-76mx） -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <PackageVersion Include="AntDesign" Version="1.6.2" />
     <PackageVersion Include="AntDesign.ProLayout" Version="1.4.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.0" />
     <!-- 定时任务模块的 Cron 表达式解析（HangfireIO 轻量库） -->
     <PackageVersion Include="Cronos" Version="0.13.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OData" Version="9.5.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageVersion Include="Mapster" Version="7.4.0" />
     <!-- 平台文件存储：S3 实现（本地缓存 3.7.412.1 可离线还原） -->
     <PackageVersion Include="AWSSDK.S3" Version="3.7.412.1" />
     <!-- 集群多副本共享：Redis（DataProtection 密钥共享 + SignalR Backplane） -->
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.16" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
     <!-- 分布式事件总线：CAP + Redis Streams（传输）+ PostgreSQL（Outbox 存储）+ Dashboard -->
     <PackageVersion Include="DotNetCore.CAP" Version="10.1.0" />

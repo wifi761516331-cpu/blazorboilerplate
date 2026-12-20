@@ -4,19 +4,23 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Distributed;
 
 namespace BlazorBoilerplate.Scheduling;
 
 /// <summary>
 /// 平台调度引擎（BackgroundService，零持久化）：
 /// 每轮热读扫描间隔，对比注册表的 Cron 注册项维护 nextRun 映射，到期即经 ITaskRunner 执行（平台默认超时/重试策略）。
-/// 单作业执行与调度异常全部隔离记录，不影响其他作业。
+/// 集群模式下自动通过 <see cref="IDistributedLock"/>（执行互斥）+ <see cref="IDistributedIdempotencyStore"/>（Cron 槽位去重）
+/// 防止多 Worker 副本重复触发同一作业；单机模式自动降级为内存实现，零外部依赖。
 /// </summary>
 public sealed class SchedulerEngine(
     ITaskJobRegistry registry,
     ITaskRunner runner,
     IConfiguration configuration,
-    ILogger<SchedulerEngine> logger) : BackgroundService
+    ILogger<SchedulerEngine> logger,
+    IDistributedLock? distributedLock = null,
+    IDistributedIdempotencyStore? idempotencyStore = null) : BackgroundService
 {
     private readonly ConcurrentDictionary<string, DateTimeOffset> _nextRuns = new(StringComparer.OrdinalIgnoreCase);
 
@@ -73,7 +77,7 @@ public sealed class SchedulerEngine(
 
         var options = configuration.GetSection(SchedulingOptions.SectionName).Get<SchedulingOptions>()
             ?? new SchedulingOptions();
-        var dueEntries = new List<ScheduledJobEntry>();
+        var dueEntries = new List<(ScheduledJobEntry Entry, DateTimeOffset DueAt)>();
 
         foreach (var entry in scheduled)
         {
@@ -94,21 +98,48 @@ public sealed class SchedulerEngine(
 
             // 先推进到下一次触发，再并发执行，防止慢作业阻塞扫描循环
             _nextRuns[entry.JobName] = next.Value;
-            dueEntries.Add(entry);
+            dueEntries.Add((entry, dueAt));
         }
 
         if (dueEntries.Count == 0)
             return;
 
         var maxConcurrency = Math.Clamp(options.MaxConcurrentJobs, 1, 32);
+        var lockExpiry = TimeSpan.FromSeconds(Math.Clamp(options.TimeoutSeconds, 5, 3600) + 30);
+        var slotTtl = TimeSpan.FromSeconds(Math.Max(ScanIntervalSeconds * 3, 120));
+
         using var semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
-        var tasks = dueEntries.Select(async entry =>
+        var tasks = dueEntries.Select(async item =>
         {
+            var (entry, dueAt) = item;
             await semaphore.WaitAsync(ct);
+            var jobKey = entry.JobName.Trim().ToLowerInvariant();
+            var slotKey = $"scheduler:slot:{jobKey}:{dueAt.ToUnixTimeSeconds()}";
+            var slotClaimed = false;
             try
             {
+                await using var lockHandle = distributedLock is null
+                    ? null
+                    : await distributedLock.TryAcquireAsync($"scheduler:exec:{jobKey}", lockExpiry, TimeSpan.Zero, ct);
+                if (distributedLock is not null && lockHandle is null)
+                {
+                    logger.LogDebug("平台调度作业「{JobName}」正由其他集群副本执行，本次跳过", entry.JobName);
+                    return;
+                }
+
+                if (idempotencyStore is not null)
+                {
+                    slotClaimed = await idempotencyStore.TryBeginAsync(slotKey, slotTtl, ct);
+                    if (!slotClaimed)
+                    {
+                        logger.LogDebug("平台调度作业「{JobName}」槽位 {DueAt:O} 已由其他集群副本认领，本次跳过", entry.JobName, dueAt);
+                        return;
+                    }
+                }
+
                 var result = await runner.RunAsync(entry.JobName,
                     new TaskRunRequest(null, true, options.TimeoutSeconds, options.MaxRetries), ct);
+
                 if (!result.SkippedConcurrent)
                 {
                     if (result.Success)
@@ -125,6 +156,11 @@ public sealed class SchedulerEngine(
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
+                if (slotClaimed && idempotencyStore is not null)
+                {
+                    // 宿主停机取消时释放槽位，允许其他健康副本接管
+                    await idempotencyStore.ReleaseAsync(slotKey, CancellationToken.None);
+                }
                 throw;
             }
             catch (Exception ex)

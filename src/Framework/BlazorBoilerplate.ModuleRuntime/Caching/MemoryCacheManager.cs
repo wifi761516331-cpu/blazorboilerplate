@@ -10,23 +10,39 @@ namespace BlazorBoilerplate.ModuleRuntime.Caching;
 
 /// <summary>
 /// 进程内存缓存：IMemoryCache + CancellationTokenSource 分组失效 + Lazy&lt;Task&gt; 并发合并。
-/// 设计参考 nopCommerce（CacheKey/键注册表/过期令牌）与 Smartstore（依赖失效/键前缀扫描）。
+/// 集群模式下自动对接 <see cref="ICacheInvalidationBus"/>，将 Remove / RemoveByPrefix / Clear 广播至其余副本，
+/// 收到其他副本广播时仅执行本地失效（不二次广播），彻底消除多副本本地缓存脏读；单机模式零开销。
 /// </summary>
-public sealed class MemoryCacheManager(
-    IMemoryCache memoryCache,
-    IOptions<CacheManagerOptions> options,
-    ILogger<MemoryCacheManager> logger) : ICacheManager
+public sealed class MemoryCacheManager : ICacheManager, IDisposable
 {
+    private readonly IMemoryCache _memoryCache;
+    private readonly IOptions<CacheManagerOptions> _options;
+    private readonly ILogger<MemoryCacheManager> _logger;
+    private readonly ICacheInvalidationBus? _invalidationBus;
+    private readonly IDisposable? _invalidationSubscription;
     private readonly ConcurrentDictionary<string, byte> _keys = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _prefixTokens = new(StringComparer.Ordinal);
     private CancellationTokenSource _clearToken = new();
 
-    private CacheManagerOptions Current => options.Value;
+    public MemoryCacheManager(
+        IMemoryCache memoryCache,
+        IOptions<CacheManagerOptions> options,
+        ILogger<MemoryCacheManager> logger,
+        ICacheInvalidationBus? invalidationBus = null)
+    {
+        _memoryCache = memoryCache;
+        _options = options;
+        _logger = logger;
+        _invalidationBus = invalidationBus is { IsEnabled: true } ? invalidationBus : null;
+        _invalidationSubscription = _invalidationBus?.Subscribe(OnRemoteInvalidation);
+    }
+
+    private CacheManagerOptions Current => _options.Value;
 
     public bool TryGet<T>(string key, [MaybeNullWhen(false)] out T value)
     {
         value = default!;
-        if (!Current.Enabled || !memoryCache.TryGetValue(key, out EntryState? state) || state?.Lazy is not Lazy<Task<T?>> lazy)
+        if (!Current.Enabled || !_memoryCache.TryGetValue(key, out EntryState? state) || state?.Lazy is not Lazy<Task<T?>> lazy)
             return false;
 
         var task = lazy.Value;
@@ -70,7 +86,7 @@ public sealed class MemoryCacheManager(
         var ttl = expiration ?? Current.DefaultExpiration;
         if (ttl <= TimeSpan.Zero)
         {
-            Remove(key);
+            RemoveLocal(key);
             return await factory(ct).ConfigureAwait(false);
         }
 
@@ -80,7 +96,7 @@ public sealed class MemoryCacheManager(
             LazyThreadSafetyMode.ExecutionAndPublication);
         var candidate = new EntryState(lazy);
 
-        var actual = memoryCache.GetOrCreate(key, entry =>
+        var actual = _memoryCache.GetOrCreate(key, entry =>
         {
             ConfigureEntry(entry, key, ttl, token.Token, lazy);
             return candidate;
@@ -88,7 +104,7 @@ public sealed class MemoryCacheManager(
 
         if (actual is not EntryState entryState || entryState.Lazy is not Lazy<Task<T?>> typed)
         {
-            Remove(key);
+            RemoveLocal(key);
             return await factory(ct).ConfigureAwait(false);
         }
 
@@ -96,7 +112,7 @@ public sealed class MemoryCacheManager(
         {
             var result = await typed.Value.WaitAsync(ct).ConfigureAwait(false);
             if (result is null)
-                Remove(key);
+                RemoveLocal(key);
             return result;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -105,7 +121,7 @@ public sealed class MemoryCacheManager(
         }
         catch
         {
-            Remove(key);
+            RemoveLocal(key);
             throw;
         }
     }
@@ -122,25 +138,45 @@ public sealed class MemoryCacheManager(
         var ttl = expiration ?? Current.DefaultExpiration;
         if (ttl <= TimeSpan.Zero)
         {
-            Remove(key);
+            RemoveLocal(key);
             return;
         }
 
         var token = GetPrefixToken(GetPrefix(key));
         var lazy = new Lazy<Task<T?>>(() => Task.FromResult<T?>(value));
-        memoryCache.Set(key, new EntryState(lazy), BuildOptions(key, ttl, token.Token, lazy));
+        _memoryCache.Set(key, new EntryState(lazy), BuildOptions(key, ttl, token.Token, lazy));
         _keys.TryAdd(key, 0);
+        // 显式覆盖写入时通知其他副本失效旧值（本副本因过滤自身 InstanceId 会保留新值）
+        _invalidationBus?.PublishRemove(key);
     }
 
     public void Set<T>(CacheKey key, T value) => Set(key.Key, value, key.Expiration);
 
     public void Remove(string key)
     {
-        memoryCache.Remove(key);
-        _keys.TryRemove(key, out _);
+        RemoveLocal(key);
+        _invalidationBus?.PublishRemove(key);
     }
 
     public void RemoveByPrefix(string prefix)
+    {
+        RemoveByPrefixLocal(prefix);
+        _invalidationBus?.PublishRemoveByPrefix(prefix);
+    }
+
+    public void Clear()
+    {
+        ClearLocal();
+        _invalidationBus?.PublishClear();
+    }
+
+    private void RemoveLocal(string key)
+    {
+        _memoryCache.Remove(key);
+        _keys.TryRemove(key, out _);
+    }
+
+    private void RemoveByPrefixLocal(string prefix)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
 
@@ -165,11 +201,11 @@ public sealed class MemoryCacheManager(
         foreach (var key in _keys.Keys.ToArray())
         {
             if (key.StartsWith(prefix, StringComparison.Ordinal))
-                Remove(key);
+                RemoveLocal(key);
         }
     }
 
-    public void Clear()
+    private void ClearLocal()
     {
         var old = Interlocked.Exchange(ref _clearToken, new CancellationTokenSource());
         old.Cancel();
@@ -186,8 +222,29 @@ public sealed class MemoryCacheManager(
         }
 
         foreach (var key in _keys.Keys.ToArray())
-            memoryCache.Remove(key);
+            _memoryCache.Remove(key);
         _keys.Clear();
+    }
+
+    private void OnRemoteInvalidation(CacheInvalidationMessage message)
+    {
+        switch (message.Kind)
+        {
+            case CacheInvalidationKind.Key when !string.IsNullOrWhiteSpace(message.Target):
+                RemoveLocal(message.Target);
+                break;
+            case CacheInvalidationKind.Prefix when !string.IsNullOrWhiteSpace(message.Target):
+                RemoveByPrefixLocal(message.Target);
+                break;
+            case CacheInvalidationKind.Clear:
+                ClearLocal();
+                break;
+        }
+    }
+
+    public void Dispose()
+    {
+        _invalidationSubscription?.Dispose();
     }
 
     public IReadOnlyCollection<string> Keys(string? prefix = null) =>
@@ -227,10 +284,10 @@ public sealed class MemoryCacheManager(
 
     private void OnEvicted(string key, object lazy)
     {
-        if (memoryCache.TryGetValue(key, out EntryState? current) && ReferenceEquals(current?.Lazy, lazy))
+        if (_memoryCache.TryGetValue(key, out EntryState? current) && ReferenceEquals(current?.Lazy, lazy))
             return;
         _keys.TryRemove(key, out _);
-        logger.LogTrace("缓存项 {Key} 已失效", key);
+        _logger.LogTrace("缓存项 {Key} 已失效", key);
     }
 
     private CancellationTokenSource GetPrefixToken(string prefix)

@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
+using BlazorBoilerplate.Abstractions.Caching;
 using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Abstractions.EventBus;
+using BlazorBoilerplate.Clustering.Caching;
 using BlazorBoilerplate.Clustering.EventBus;
 using BlazorBoilerplate.Clustering.Idempotency;
 using BlazorBoilerplate.Clustering.Locking;
@@ -35,6 +37,7 @@ public static class ClusteringServiceCollectionExtensions
             services.TryAddSingleton<IDistributedLock, InMemoryDistributedLock>();
             services.TryAddSingleton<IDistributedIdempotencyStore, InMemoryIdempotencyStore>();
             services.TryAddSingleton<IClusterModuleSync, NoOpClusterModuleSync>();
+            services.TryAddSingleton<ICacheInvalidationBus, NoOpCacheInvalidationBus>();
             return services;
         }
 
@@ -52,6 +55,7 @@ public static class ClusteringServiceCollectionExtensions
         services.TryAddSingleton<IDistributedLock, RedisDistributedLock>();
         services.TryAddSingleton<IDistributedIdempotencyStore, RedisIdempotencyStore>();
         services.TryAddSingleton<IClusterModuleSync, RedisClusterModuleSync>();
+        services.Replace(ServiceDescriptor.Singleton<ICacheInvalidationBus, RedisCacheInvalidationBus>());
 
         return services;
     }

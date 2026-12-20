@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Scheduling\BlazorBoilerplate.Scheduling.csproj" />
+    <ProjectReference Include="..\..\src\Framework\BlazorBoilerplate.Clustering\BlazorBoilerplate.Clustering.csproj" />
   </ItemGroup>
 
 </Project>

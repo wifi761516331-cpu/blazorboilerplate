@@ -17,5 +17,8 @@ public sealed class RedisOptions
     /// <summary>SignalR Backplane 在 Redis 中的频道前缀。</summary>
     public string SignalRChannelPrefix { get; set; } = "bb-signalr";
 
+    /// <summary>集群缓存失效广播在 Redis Pub/Sub 中的频道名称。</summary>
+    public string CacheInvalidationChannel { get; set; } = "bb:cluster:cache:invalidation";
+
     public bool IsEnabled => !string.IsNullOrWhiteSpace(ConnectionString);
 }

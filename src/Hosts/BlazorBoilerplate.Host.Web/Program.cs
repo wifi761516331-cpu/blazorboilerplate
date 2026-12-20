@@ -47,15 +47,15 @@ var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5100"
 builder.Services.AddHttpClient<ModulesApiClient>(c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
-    c.Timeout = TimeSpan.FromSeconds(60);
+    c.Timeout = TimeSpan.FromSeconds(120);
 }).AddHttpMessageHandler<BearerHandler>()
-  .AddPlatformResilience(builder.Configuration);
+  .AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
 
 builder.Services.AddHttpClient<SetupApiClient>(c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
-    c.Timeout = TimeSpan.FromSeconds(60);
-}).AddPlatformResilience(builder.Configuration);
+    c.Timeout = TimeSpan.FromSeconds(120);
+}).AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
 
 builder.Services.AddHttpClient("api", c =>
 {

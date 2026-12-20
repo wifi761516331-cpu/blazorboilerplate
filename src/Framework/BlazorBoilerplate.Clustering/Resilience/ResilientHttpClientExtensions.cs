@@ -19,21 +19,31 @@ public static class ResilientHttpClientExtensions
     /// <param name="disableRetryForUnsafeMethods">
     /// 是否对非幂等方法（如 POST）禁用自动重试，防止文件上传或写操作重复提交（默认 <c>true</c>）。
     /// </param>
-    /// <param name="totalTimeoutOverride">可选覆盖总请求超时（例如大文件代理通道需更长超时）。</param>
+    /// <param name="totalTimeoutOverride">可选覆盖总请求超时（例如首装初始化、模块上传或大文件代理通道需更长超时）。</param>
+    /// <param name="attemptTimeoutOverride">可选覆盖单次尝试超时；若未指定但指定了 <paramref name="totalTimeoutOverride"/> 且更大，则同步放宽单次超时以免长请求被 10s 截断。</param>
     public static IHttpClientBuilder AddPlatformResilience(
         this IHttpClientBuilder builder,
         IConfiguration configuration,
         bool disableRetryForUnsafeMethods = true,
-        TimeSpan? totalTimeoutOverride = null)
+        TimeSpan? totalTimeoutOverride = null,
+        TimeSpan? attemptTimeoutOverride = null)
     {
         var opts = configuration.GetSection(ResilienceOptions.SectionName).Get<ResilienceOptions>()
             ?? new ResilienceOptions();
 
         builder.AddStandardResilienceHandler(resilience =>
         {
-            var attemptTimeout = TimeSpan.FromSeconds(Math.Clamp(opts.AttemptTimeoutSeconds, 1, 300));
+            var defaultAttempt = TimeSpan.FromSeconds(Math.Clamp(opts.AttemptTimeoutSeconds, 1, 300));
+            var attemptTimeout = attemptTimeoutOverride
+                ?? (totalTimeoutOverride is not null && totalTimeoutOverride.Value > defaultAttempt
+                    ? totalTimeoutOverride.Value
+                    : defaultAttempt);
             var totalTimeout = totalTimeoutOverride
-                ?? TimeSpan.FromSeconds(Math.Clamp(opts.TotalRequestTimeoutSeconds, (int)attemptTimeout.TotalSeconds, 600));
+                ?? TimeSpan.FromSeconds(Math.Clamp(opts.TotalRequestTimeoutSeconds, (int)Math.Ceiling(attemptTimeout.TotalSeconds), 600));
+            if (totalTimeout < attemptTimeout)
+            {
+                totalTimeout = attemptTimeout;
+            }
 
             resilience.TotalRequestTimeout.Timeout = totalTimeout;
             resilience.AttemptTimeout.Timeout = attemptTimeout;
@@ -47,7 +57,8 @@ public static class ResilientHttpClientExtensions
                 resilience.Retry.DisableForUnsafeHttpMethods();
             }
 
-            var samplingDuration = TimeSpan.FromSeconds(Math.Clamp(opts.CircuitBreakerSamplingDurationSeconds, (int)(attemptTimeout.TotalSeconds * 2), 600));
+            var minSamplingSeconds = Math.Max(1, (int)Math.Ceiling(attemptTimeout.TotalSeconds * 2));
+            var samplingDuration = TimeSpan.FromSeconds(Math.Clamp(opts.CircuitBreakerSamplingDurationSeconds, minSamplingSeconds, Math.Max(600, minSamplingSeconds)));
             resilience.CircuitBreaker.FailureRatio = Math.Clamp(opts.CircuitBreakerFailureRatio, 0.05, 1.0);
             resilience.CircuitBreaker.MinimumThroughput = Math.Clamp(opts.CircuitBreakerMinimumThroughput, 2, 1000);
             resilience.CircuitBreaker.SamplingDuration = samplingDuration;
