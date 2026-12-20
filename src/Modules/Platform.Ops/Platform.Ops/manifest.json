@@ -6,7 +6,7 @@
   "entryAssembly": "Platform.Ops.dll",
   "entryType": "Platform.Ops.PlatformOpsModule",
   "contractVersion": "1.0",
-  "dependencies": [],
+  "dependencies": [ "identity", "menus" ],
   "displayOrder": 85,
   "isEssential": false,
   "permissions": [
