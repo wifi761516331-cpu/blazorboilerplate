@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>BlazorBoilerplate 集群与分布式基础设施：Redis 连接复用、分布式 DataProtection 密钥共享、CAP + Redis Streams + PostgreSQL 分布式事件总线。</Description>
+    <Description>BlazorBoilerplate 集群与分布式基础设施：Redis 连接复用、分布式 DataProtection、分布式锁、消费端幂等、CAP 事件总线、OpenTelemetry 链路追踪与 HTTP 弹性治理。</Description>
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -16,5 +16,10 @@
     <PackageReference Include="DotNetCore.CAP.RedisStreams" />
     <PackageReference Include="DotNetCore.CAP.Dashboard" />
     <PackageReference Include="DotNetCore.CAP.Dashboard.K8s" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
   </ItemGroup>
 </Project>

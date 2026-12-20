@@ -86,6 +86,10 @@
     <Project Path="src/Modules/Platform.Notifications/Platform.Notifications.Web/Platform.Notifications.Web.csproj" />
     <Project Path="src/Modules/Platform.Notifications/Platform.Notifications/Platform.Notifications.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Platform/Ops/">
+    <Project Path="src/Modules/Platform.Ops/Platform.Ops.Web/Platform.Ops.Web.csproj" />
+    <Project Path="src/Modules/Platform.Ops/Platform.Ops/Platform.Ops.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Platform/Projects/">
     <Project Path="src/Modules/Platform.Projects/Platform.Projects.Application/Platform.Projects.Application.csproj" />
     <Project Path="src/Modules/Platform.Projects/Platform.Projects.Domain/Platform.Projects.Domain.csproj" />
@@ -112,6 +116,7 @@
     <Project Path="src/Modules/Platform.Tasks/Platform.Tasks/Platform.Tasks.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/BlazorBoilerplate.Clustering.Tests/BlazorBoilerplate.Clustering.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.Core.Benchmarks/BlazorBoilerplate.Core.Benchmarks.csproj" />
     <Project Path="tests/BlazorBoilerplate.Core.Tests/BlazorBoilerplate.Core.Tests.csproj" />
     <Project Path="tests/BlazorBoilerplate.FileStorage.Tests/BlazorBoilerplate.FileStorage.Tests.csproj" />

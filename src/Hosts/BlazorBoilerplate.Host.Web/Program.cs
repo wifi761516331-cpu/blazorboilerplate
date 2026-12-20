@@ -28,41 +28,49 @@ builder.Services.Configure<ProSettings>(builder.Configuration.GetSection("ProSet
 // 集群基础设施：配置了 Redis 时持久化 DataProtection 密钥，多副本共享 Cookie 登录态
 builder.Services.AddClustering(builder.Configuration);
 
+// 分布式链路追踪与指标：OpenTelemetry + OTLP 导出（与 bb-api 串联成完整跨服务调用链）
+builder.Services.AddObservability(builder.Configuration, defaultServiceName: "bb-web");
+
+// K8s 存活/就绪健康探针（/health/live，已被 OpenTelemetry 过滤器排除，避免探针刷屏链路追踪）
+builder.Services.AddHealthChecks();
+
 // 认证：浏览器 ↔ Web 宿主 Cookie 票据（内含 API access token）
 builder.Services.AddWebHostAuth();
 builder.Services.AddScoped<BearerHandler>();
 
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5100";
 
-// Server 端直连 Host.Api 的类型化与命名客户端（BearerHandler 自动附加 Authorization）
+// Server 端直连 Host.Api 的类型化与命名客户端（BearerHandler 自动附加 Authorization + 弹性治理）
 builder.Services.AddHttpClient<ModulesApiClient>(c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(60);
-}).AddHttpMessageHandler<BearerHandler>();
+}).AddHttpMessageHandler<BearerHandler>()
+  .AddPlatformResilience(builder.Configuration);
 
 builder.Services.AddHttpClient<SetupApiClient>(c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(60);
-});
+}).AddPlatformResilience(builder.Configuration);
 
 builder.Services.AddHttpClient("api", c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(30);
-}).AddHttpMessageHandler<BearerHandler>();
+}).AddHttpMessageHandler<BearerHandler>()
+  .AddPlatformResilience(builder.Configuration);
 
-// WASM 同源 BFF 反向代理与认证专用 HttpClient（不挂 BearerHandler，避免刷新链路递归）
+// WASM 同源 BFF 反向代理与认证专用 HttpClient（不挂 BearerHandler，避免刷新链路递归；对非幂等 POST 禁重试）
 builder.Services.AddHttpClient("bff-proxy", c =>
 {
     c.Timeout = TimeSpan.FromSeconds(120);
-});
+}).AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
 builder.Services.AddHttpClient("bff-auth", c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(15);
-});
+}).AddPlatformResilience(builder.Configuration);
 
 // 模块前端动态路由：启动期扫描 modules/installed 加载 RCL；运行期装卸经 ModuleFrontendLoader 同步
 builder.Services.AddSingleton<ModuleFrontendRegistry>();
@@ -150,6 +158,7 @@ app.Use(async (context, next) =>
     var path = context.Request.Path.Value ?? "";
     var endpoint = context.GetEndpoint();
     var isPublic = endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() is not null
+        || path.StartsWith("/health", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("/login", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("/setup", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase)
@@ -240,6 +249,9 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+
+// K8s 存活/就绪探针端点（匿名放行）
+app.MapHealthChecks("/health/live").AllowAnonymous();
 
 // 登录/登出/当前用户端点（Web 宿主 BFF）
 app.MapWebAuthEndpoints();

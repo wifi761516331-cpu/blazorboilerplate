@@ -3,18 +3,23 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
+using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Clustering.EventBus;
+using BlazorBoilerplate.Clustering.Idempotency;
+using BlazorBoilerplate.Clustering.Locking;
 
 namespace BlazorBoilerplate.Clustering;
 
-/// <summary>集群能力注册入口（Redis 单例连接 + 分布式 DataProtection + CAP 分布式事件总线）。</summary>
+/// <summary>集群能力注册入口（Redis 单例连接 + DataProtection + 分布式锁 + 消费幂等 + CAP 事件总线）。</summary>
 public static class ClusteringServiceCollectionExtensions
 {
     /// <summary>
-    /// 注册集群基础设施：当 <c>Redis:ConnectionString</c> 非空时，注册共享
-    /// <see cref="IConnectionMultiplexer"/> 并将 ASP.NET Core DataProtection 密钥持久化到 Redis；
-    /// 留空时保持零副作用（单机模式）。
+    /// 注册集群基础设施：
+    /// - 当 <c>Redis:ConnectionString</c> 非空时，注册共享 <see cref="IConnectionMultiplexer"/>、
+    ///   Redis DataProtection 密钥持久化、Redis 分布式锁（<see cref="IDistributedLock"/>）
+    ///   与 Redis 消费端幂等存储（<see cref="IDistributedIdempotencyStore"/>）；
+    /// - 留空时自动降级为进程内实现（单机模式零外部依赖）。
     /// </summary>
     public static IServiceCollection AddClustering(
         this IServiceCollection services,
@@ -25,7 +30,11 @@ public static class ClusteringServiceCollectionExtensions
 
         var options = section.Get<RedisOptions>() ?? new RedisOptions();
         if (!options.IsEnabled)
+        {
+            services.TryAddSingleton<IDistributedLock, InMemoryDistributedLock>();
+            services.TryAddSingleton<IDistributedIdempotencyStore, InMemoryIdempotencyStore>();
             return services;
+        }
 
         var redisConfig = ConfigurationOptions.Parse(options.ConnectionString);
         redisConfig.AbortOnConnectFail = false;
@@ -37,6 +46,9 @@ public static class ClusteringServiceCollectionExtensions
         services.AddDataProtection()
             .SetApplicationName(options.ApplicationName)
             .PersistKeysToStackExchangeRedis(multiplexer, options.DataProtectionKeysKey);
+
+        services.TryAddSingleton<IDistributedLock, RedisDistributedLock>();
+        services.TryAddSingleton<IDistributedIdempotencyStore, RedisIdempotencyStore>();
 
         return services;
     }

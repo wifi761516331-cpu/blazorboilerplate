@@ -40,14 +40,14 @@ spec:
               readOnly: true
           livenessProbe:
             httpGet:
-              path: /login
+              path: /health/live
               port: 5200
             initialDelaySeconds: 15
             periodSeconds: 15
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
-              path: /login
+              path: /health/live
               port: 5200
             initialDelaySeconds: 10
             periodSeconds: 10

@@ -99,8 +99,14 @@ builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
     .AddCheck<ModuleRuntimeHealthCheck>("modules", tags: ["ready"]);
 
-// 集群基础设施：配置了 Redis 时共享 DataProtection 密钥与 Redis 连接
+// 集群基础设施：配置了 Redis 时共享 DataProtection 密钥、Redis 连接、分布式锁与消费幂等存储
 builder.Services.AddClustering(builder.Configuration);
+
+// 分布式链路追踪与指标：OpenTelemetry + OTLP 导出（对接 Aspire Dashboard / Jaeger / SkyWalking）
+builder.Services.AddObservability(builder.Configuration, defaultServiceName: "bb-api");
+
+// 跨服务同步 HTTP 调用治理（超时 / 指数退避重试 / 熔断）：供模块与宿主调用下游微服务
+builder.Services.AddResilientServiceClient("internal-service", builder.Configuration);
 
 // 认证：自签 JWT Bearer（无 token 匿名放行，需登录端点各自标 [RequirePermission]）
 builder.Services.AddAppAuthentication(contentRootPath, dataDirectory);

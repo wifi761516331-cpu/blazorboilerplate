@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
+using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Abstractions.FileStorage;
 using BlazorBoilerplate.Abstractions.Notifications;
@@ -455,6 +456,13 @@ public sealed class ModuleRuntimeHost
             moduleServices.AddSingleton(eventBus);
         if (hostProvider.GetService(typeof(IDistributedEventRouter)) is IDistributedEventRouter eventRouter)
             moduleServices.AddSingleton(eventRouter);
+        // 分布式锁、消费端幂等存储与弹性 HTTP 客户端工厂：模块可直接注入使用。
+        if (hostProvider.GetService(typeof(IDistributedLock)) is IDistributedLock distributedLock)
+            moduleServices.AddSingleton(distributedLock);
+        if (hostProvider.GetService(typeof(IDistributedIdempotencyStore)) is IDistributedIdempotencyStore idempotencyStore)
+            moduleServices.AddSingleton(idempotencyStore);
+        if (hostProvider.GetService(typeof(IHttpClientFactory)) is IHttpClientFactory httpClientFactory)
+            moduleServices.AddSingleton(httpClientFactory);
     }
 
     /// <summary>查模块程序集对应的模块级服务提供器（模块控制器激活用；启动期模块返回 null，走根容器）。</summary>

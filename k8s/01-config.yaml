@@ -36,6 +36,21 @@ data:
         "DashboardPath": "/cap",
         "EnableK8sDiscovery": true
       },
+      "Observability": {
+        "Enabled": true,
+        "ServiceName": "bb-api",
+        "OtlpEndpoint": "http://infra-aspire-dashboard:18889"
+      },
+      "Resilience": {
+        "MaxRetryAttempts": 3,
+        "RetryDelayMs": 300,
+        "AttemptTimeoutSeconds": 10,
+        "TotalRequestTimeoutSeconds": 30,
+        "CircuitBreakerFailureRatio": 0.5,
+        "CircuitBreakerMinimumThroughput": 10,
+        "CircuitBreakerSamplingDurationSeconds": 30,
+        "CircuitBreakerBreakDurationSeconds": 15
+      },
       "ModuleRuntime": {
         "PackagesRoot": "/app/modules/installed",
         "AutoLoadOnStartup": true,
@@ -73,7 +88,9 @@ data:
       "Logging": {
         "LogLevel": {
           "Default": "Information",
-          "Microsoft.AspNetCore": "Warning"
+          "Microsoft.AspNetCore": "Warning",
+          "System.Net.Http.HttpClient": "Warning",
+          "Polly": "Warning"
         }
       },
       "AllowedHosts": "*"
@@ -84,15 +101,23 @@ data:
       "Redis": {
         "ConnectionString": "infra-redis:6379"
       },
-      "EventBus": {
-        "Enabled": true,
-        "DefaultGroupName": "blazorboilerplate",
-        "EnableDashboard": true,
-        "DashboardPath": "/cap",
-        "EnableK8sDiscovery": true
-      },
       "Api": {
         "BaseUrl": "http://bb-api:5100"
+      },
+      "Observability": {
+        "Enabled": true,
+        "ServiceName": "bb-web",
+        "OtlpEndpoint": "http://infra-aspire-dashboard:18889"
+      },
+      "Resilience": {
+        "MaxRetryAttempts": 3,
+        "RetryDelayMs": 300,
+        "AttemptTimeoutSeconds": 10,
+        "TotalRequestTimeoutSeconds": 30,
+        "CircuitBreakerFailureRatio": 0.5,
+        "CircuitBreakerMinimumThroughput": 10,
+        "CircuitBreakerSamplingDurationSeconds": 30,
+        "CircuitBreakerBreakDurationSeconds": 15
       },
       "ProSettings": {
         "NavTheme": "dark",
@@ -113,7 +138,9 @@ data:
       "Logging": {
         "LogLevel": {
           "Default": "Information",
-          "Microsoft.AspNetCore": "Warning"
+          "Microsoft.AspNetCore": "Warning",
+          "System.Net.Http.HttpClient": "Warning",
+          "Polly": "Warning"
         }
       },
       "AllowedHosts": "*"

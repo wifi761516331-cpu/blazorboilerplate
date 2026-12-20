@@ -143,6 +143,8 @@ spec:
               value: "/app/modules/installed"
             - name: BlazorBoilerplate__Scheduling__Enabled
               value: "true"
+            - name: Observability__ServiceName
+              value: "bb-api-worker"
             - name: TZ
               value: "Asia/Shanghai"
           volumeMounts:

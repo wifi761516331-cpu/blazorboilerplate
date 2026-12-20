@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Platform.Articles.Application;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
@@ -60,10 +61,11 @@ public sealed class PlatformArticlesModule : IModule
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
-/// <summary>启动首抓 + 每 24 小时刷新（失败只记日志，不影响模块加载）。</summary>
+/// <summary>启动首抓 + 每 24 小时刷新（多副本环境下经分布式锁互斥，避免重复拉取）。</summary>
 public sealed class TechNewsDailyRefreshService(
     ITechNewsFetcher fetcher,
-    ILogger<TechNewsDailyRefreshService> logger) : BackgroundService
+    ILogger<TechNewsDailyRefreshService> logger,
+    IDistributedLock? distributedLock = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -77,6 +79,24 @@ public sealed class TechNewsDailyRefreshService(
     {
         try
         {
+            if (distributedLock is not null)
+            {
+                await using var lockHandle = await distributedLock.TryAcquireAsync(
+                    "articles:tech-news-refresh",
+                    expiry: TimeSpan.FromMinutes(10),
+                    waitTimeout: TimeSpan.Zero,
+                    ct);
+                if (lockHandle is null)
+                {
+                    logger.LogInformation("科技资讯刷新已由其他集群节点执行，本节点跳过");
+                    return;
+                }
+
+                var lockedCount = await fetcher.RefreshAsync(ct);
+                logger.LogInformation("科技资讯已刷新：{Count} 条（分布式锁保护）", lockedCount);
+                return;
+            }
+
             var count = await fetcher.RefreshAsync(ct);
             logger.LogInformation("科技资讯已刷新：{Count} 条", count);
         }

@@ -1,0 +1,53 @@
+# 生产/多机 K3s 分布式链路追踪面板（.NET Aspire Dashboard）参考清单
+# 本地 k3d 环境已在宿主 Docker 基础设施中启动 infra-aspire-dashboard（http://localhost:18888），
+# 生产多机 K3s 集群可直接 apply 本文件，并将 01-config.yaml 的 OtlpEndpoint 改为 http://aspire-dashboard:18889。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aspire-dashboard
+  namespace: blazorboilerplate
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      app: aspire-dashboard
+  template:
+    metadata:
+      labels:
+        app: aspire-dashboard
+    spec:
+      containers:
+        - name: aspire-dashboard
+          image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
+          ports:
+            - name: ui
+              containerPort: 18888
+            - name: otlp
+              containerPort: 18889
+          env:
+            - name: DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS
+              value: "true"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aspire-dashboard
+  namespace: blazorboilerplate
+spec:
+  selector:
+    app: aspire-dashboard
+  ports:
+    - name: ui
+      port: 18888
+      targetPort: 18888
+    - name: otlp
+      port: 18889
+      targetPort: 18889

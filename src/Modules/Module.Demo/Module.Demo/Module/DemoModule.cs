@@ -7,6 +7,7 @@ using Module.Demo.Application;
 using Module.Demo.Domain;
 using Module.Demo.Infrastructure;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.Distributed;
 using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
@@ -146,29 +147,50 @@ public sealed class DemoChannelSubscriber(IChannelBus bus, DemoEventTracker trac
 
 /// <summary>
 /// 分布式事件总线订阅演示：监听文件管理模块经 CAP（PostgreSQL Outbox + Redis Streams）
-/// 发布的 files.uploaded 事件，验证跨模块 / 跨 Pod 异步通信。
+/// 发布的 files.uploaded 事件，结合 <see cref="IDistributedIdempotencyStore"/> 实现消费端业务幂等去重，
+/// 验证跨模块 / 跨 Pod 可靠异步通信。
 /// </summary>
 public sealed class DemoDistributedEventSubscriber(
     DistributedEventDemoStore store,
     DemoEventTracker tracker,
     ILogger<DemoDistributedEventSubscriber> logger,
-    IDistributedEventRouter? router = null) : IHostedService
+    IDistributedEventRouter? router = null,
+    IDistributedIdempotencyStore? idempotencyStore = null) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
         router?.Subscribe<FileUploadedIntegrationEvent>(
             DistributedEventTopics.FileUploaded,
             moduleId: "demo",
-            (evt, _) =>
+            async (evt, ct) =>
             {
-                store.Record(evt);
-                var summary = $"[CAP/files.uploaded] {evt.FileName} ({evt.SourcePod} -> {Environment.MachineName})";
-                tracker.Record(summary);
-                logger.LogInformation("[开发示例/分布式] 消费到文件上传事件：{FileName} (FileId={FileId}, 发布Pod={SourcePod}, 消费Pod={ConsumerPod})",
-                    evt.FileName, evt.FileId, evt.SourcePod, Environment.MachineName);
-                return Task.CompletedTask;
+                var idempotencyKey = $"cap:demo:{DistributedEventTopics.FileUploaded}:{evt.FileId}";
+                if (idempotencyStore is not null)
+                {
+                    await idempotencyStore.ExecuteOnceAsync(
+                        idempotencyKey,
+                        TimeSpan.FromHours(24),
+                        _ =>
+                        {
+                            HandleEvent(evt);
+                            return Task.CompletedTask;
+                        },
+                        ct);
+                    return;
+                }
+
+                HandleEvent(evt);
             });
         return Task.CompletedTask;
+    }
+
+    private void HandleEvent(FileUploadedIntegrationEvent evt)
+    {
+        store.Record(evt);
+        var summary = $"[CAP/files.uploaded] {evt.FileName} ({evt.SourcePod} -> {Environment.MachineName})";
+        tracker.Record(summary);
+        logger.LogInformation("[开发示例/分布式] 消费到文件上传事件：{FileName} (FileId={FileId}, 发布Pod={SourcePod}, 消费Pod={ConsumerPod})",
+            evt.FileName, evt.FileId, evt.SourcePod, Environment.MachineName);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

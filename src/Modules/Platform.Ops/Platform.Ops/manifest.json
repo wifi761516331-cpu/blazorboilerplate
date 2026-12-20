@@ -1,0 +1,83 @@
+{
+  "id": "ops",
+  "name": "Platform.Ops",
+  "displayName": "运维监控",
+  "version": "1.0.0",
+  "entryAssembly": "Platform.Ops.dll",
+  "entryType": "Platform.Ops.PlatformOpsModule",
+  "contractVersion": "1.0",
+  "dependencies": [],
+  "displayOrder": 85,
+  "isEssential": false,
+  "permissions": [
+    {
+      "key": "Platform.Ops.Cluster.Read",
+      "name": "查看集群拓扑 (Headlamp)"
+    },
+    {
+      "key": "Platform.Ops.EventBus.Read",
+      "name": "查看事件总线 (CAP)"
+    },
+    {
+      "key": "Platform.Ops.Tracing.Read",
+      "name": "查看链路追踪 (Aspire)"
+    },
+    {
+      "key": "Platform.Ops.Config.Write",
+      "name": "修改运维监控地址配置"
+    }
+  ],
+  "frontendAssembly": "Platform.Ops.Web",
+  "menu": [
+    {
+      "systemName": "ops/cluster",
+      "title": "集群拓扑",
+      "path": "/ops/cluster",
+      "icon": "cluster",
+      "permission": "Platform.Ops.Cluster.Read",
+      "group": "系统管理",
+      "displayOrder": 70
+    },
+    {
+      "systemName": "ops/eventbus",
+      "title": "事件总线",
+      "path": "/ops/eventbus",
+      "icon": "api",
+      "permission": "Platform.Ops.EventBus.Read",
+      "group": "系统管理",
+      "displayOrder": 71
+    },
+    {
+      "systemName": "ops/tracing",
+      "title": "链路追踪",
+      "path": "/ops/tracing",
+      "icon": "radar-chart",
+      "permission": "Platform.Ops.Tracing.Read",
+      "group": "系统管理",
+      "displayOrder": 72
+    }
+  ],
+  "settings": [
+    {
+      "key": "ops.clusterUrl",
+      "label": "集群拓扑 (Headlamp) 地址",
+      "description": "K8s 集群管理界面地址（同源相对路径如 /headlamp/c/main/map 支持页内嵌入）。",
+      "type": "string",
+      "defaultValue": "/headlamp/c/main/map"
+    },
+    {
+      "key": "ops.eventBusUrl",
+      "label": "事件总线 (CAP) 地址",
+      "description": "CAP 分布式事件仪表盘地址（同源相对路径如 /cap/index.html#/nodes 支持页内嵌入）。",
+      "type": "string",
+      "defaultValue": "/cap/index.html#/nodes"
+    },
+    {
+      "key": "ops.tracingUrl",
+      "label": "链路追踪 (Aspire) 地址",
+      "description": "OpenTelemetry / Aspire Dashboard 监控地址（默认 http://localhost:18888/structuredlogs）。",
+      "type": "string",
+      "defaultValue": "http://localhost:18888/structuredlogs"
+    }
+  ]
+}
