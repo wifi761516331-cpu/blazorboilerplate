@@ -112,12 +112,16 @@ builder.Services.AddSingleton<IPermissionCatalog, ModulePermissionCatalog>();
 builder.Services.AddSingleton<BlazorBoilerplate.Host.Api.Controllers.SetupProgressState>();
 
 // 首装门槛：未安装时不自动加载模块（安装完成后由 SetupController 即时激活）
-bool isInstalled;
+SetupState setupState;
 using (var bootLoggerFactory = LoggerFactory.Create(b => b.AddConsole()))
 {
     var setupService = new SetupService(builder.Configuration, bootLoggerFactory.CreateLogger<SetupService>(), contentRootPath);
-    isInstalled = setupService.IsInstalled;
+    setupState = setupService.GetState();
 }
+var isInstalled = setupState.Installed;
+
+// 分布式事件总线：集群模式（PostgreSQL + Redis + EventBus:Enabled=true）走 CAP，否则自动降级为内存模式
+builder.Services.AddDistributedEventBus(builder.Configuration, setupState.Provider, setupState.ConnectionString);
 
 var runtime = builder.Services.AddModules(
     builder.Configuration, mvcBuilder.PartManager, autoLoad: isInstalled);

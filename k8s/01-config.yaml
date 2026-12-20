@@ -29,6 +29,12 @@ data:
       "Redis": {
         "ConnectionString": "infra-redis:6379"
       },
+      "EventBus": {
+        "Enabled": true,
+        "DefaultGroupName": "blazorboilerplate",
+        "EnableDashboard": true,
+        "DashboardPath": "/cap"
+      },
       "ModuleRuntime": {
         "PackagesRoot": "/app/modules/installed",
         "AutoLoadOnStartup": true,
@@ -76,6 +82,12 @@ data:
       "RenderMode": "Auto",
       "Redis": {
         "ConnectionString": "infra-redis:6379"
+      },
+      "EventBus": {
+        "Enabled": true,
+        "DefaultGroupName": "blazorboilerplate",
+        "EnableDashboard": true,
+        "DashboardPath": "/cap"
       },
       "Api": {
         "BaseUrl": "http://bb-api:5100"

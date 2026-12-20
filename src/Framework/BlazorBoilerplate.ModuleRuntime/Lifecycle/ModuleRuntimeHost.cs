@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Caching;
+using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Abstractions.FileStorage;
 using BlazorBoilerplate.Abstractions.Notifications;
 using BlazorBoilerplate.Abstractions.Organization;
@@ -94,6 +95,11 @@ public sealed class ModuleRuntimeHost
 
         foreach (var descriptor in ordered)
         {
+            if (!ShouldLoadModule(descriptor.Manifest.Id))
+            {
+                _logger.LogInformation("模块 {Id} 被 IncludeModules/ExcludeModules 过滤跳过", descriptor.Manifest.Id);
+                continue;
+            }
             try
             {
                 Load(descriptor, hostServices, partManager, hostProvider);
@@ -105,6 +111,22 @@ public sealed class ModuleRuntimeHost
                 _logger.LogError(ex, "模块 {Id} 加载失败，继续加载其余模块", descriptor.Manifest.Id);
             }
         }
+    }
+
+    private bool ShouldLoadModule(string moduleId)
+    {
+        var opts = _hostConfiguration?.GetSection(ModuleRuntimeOptions.SectionName).Get<ModuleRuntimeOptions>();
+        if (opts is null) return true;
+
+        if (opts.IncludeModules is { Length: > 0 } includes &&
+            !includes.Any(i => i.Equals(moduleId, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        if (opts.ExcludeModules is { Length: > 0 } excludes &&
+            excludes.Any(e => e.Equals(moduleId, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        return true;
     }
 
     /// <summary>
@@ -428,6 +450,11 @@ public sealed class ModuleRuntimeHost
             moduleServices.AddSingleton(jobRegistry);
         if (hostProvider.GetService(typeof(ITaskRunner)) is ITaskRunner taskRunner)
             moduleServices.AddSingleton(taskRunner);
+        // 分布式事件总线（CAP + Redis + PostgreSQL，或单机 InMemory）：模块仅依赖 Abstractions 契约。
+        if (hostProvider.GetService(typeof(IDistributedEventBus)) is IDistributedEventBus eventBus)
+            moduleServices.AddSingleton(eventBus);
+        if (hostProvider.GetService(typeof(IDistributedEventRouter)) is IDistributedEventRouter eventRouter)
+            moduleServices.AddSingleton(eventRouter);
     }
 
     /// <summary>查模块程序集对应的模块级服务提供器（模块控制器激活用；启动期模块返回 null，走根容器）。</summary>

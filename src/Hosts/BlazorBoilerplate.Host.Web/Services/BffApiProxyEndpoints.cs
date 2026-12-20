@@ -21,9 +21,17 @@ public static class BffApiProxyEndpoints
         "TE", "Trailers", "Transfer-Encoding", "Upgrade", "Host", "Cookie", "Authorization"
     };
 
-    public static IEndpointRouteBuilder MapBffApiProxy(this IEndpointRouteBuilder endpoints, string apiBaseUrl)
+    public static IEndpointRouteBuilder MapBffApiProxy(
+        this IEndpointRouteBuilder endpoints,
+        string apiBaseUrl,
+        IReadOnlyDictionary<string, string>? moduleRoutes = null)
     {
         var upstreamBase = apiBaseUrl.TrimEnd('/');
+        var routeMap = moduleRoutes is { Count: > 0 }
+            ? new Dictionary<string, string>(
+                moduleRoutes.Select(kv => new KeyValuePair<string, string>(kv.Key.Trim('/'), kv.Value.TrimEnd('/'))),
+                StringComparer.OrdinalIgnoreCase)
+            : null;
 
         endpoints.Map("/api/{**path}", async (
             HttpContext ctx,
@@ -33,7 +41,14 @@ public static class BffApiProxyEndpoints
             CancellationToken ct) =>
         {
             var client = factory.CreateClient("bff-proxy");
-            var targetUrl = $"{upstreamBase}/api/{path}{ctx.Request.QueryString}";
+            var resolvedBase = upstreamBase;
+            if (routeMap is not null && !string.IsNullOrEmpty(path))
+            {
+                var firstSegment = path.Split('/', 2, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                if (!string.IsNullOrEmpty(firstSegment) && routeMap.TryGetValue(firstSegment, out var dedicatedBase))
+                    resolvedBase = dedicatedBase;
+            }
+            var targetUrl = $"{resolvedBase}/api/{path}{ctx.Request.QueryString}";
 
             string? token = null;
             string? email = null;

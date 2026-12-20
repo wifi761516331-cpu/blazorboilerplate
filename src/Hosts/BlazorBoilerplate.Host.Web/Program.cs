@@ -245,7 +245,8 @@ app.Use(async (context, next) =>
 app.MapWebAuthEndpoints();
 
 // 同源 BFF API 反向代理（WASM 端调用 /api/* 时由本宿主注入 Bearer Token 转发给 Host.Api）
-app.MapBffApiProxy(apiBaseUrl);
+var moduleRoutes = builder.Configuration.GetSection("Api:ModuleRoutes").Get<Dictionary<string, string>>();
+app.MapBffApiProxy(apiBaseUrl, moduleRoutes);
 
 // 同源 SignalR Hub 代理（LongPolling）：前端连 /hubs/notifications/*，本宿主注入 Cookie token 转发给 Host.Api
 app.MapHubProxy(apiBaseUrl);

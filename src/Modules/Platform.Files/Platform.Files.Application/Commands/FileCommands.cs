@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Platform.Files.Domain;
+using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Abstractions.FileStorage;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
@@ -12,7 +13,10 @@ public sealed record UploadedFileResult(Guid Id, string Key, string Url);
 /// <summary>上传文件命令：先校验热配置大小上限，再写物理内容；元数据由登记事件写入（物理失败则不产生孤儿元数据）。</summary>
 public sealed record UploadFileCommand(string Name, string ContentType, Stream Content, string? Scene = null) : ICommand<UploadedFileResult>;
 
-public sealed class UploadFileHandler(IFileStore store, ISettingsService settings)
+public sealed class UploadFileHandler(
+    IFileStore store,
+    ISettingsService settings,
+    IDistributedEventBus? eventBus = null)
     : ICommandHandler<UploadFileCommand, UploadedFileResult>
 {
     public async Task<UploadedFileResult> HandleAsync(UploadFileCommand command, CancellationToken ct = default)
@@ -49,7 +53,17 @@ public sealed class UploadFileHandler(IFileStore store, ISettingsService setting
             catch { /* 补偿失败不掩盖原始异常 */ }
             throw;
         }
-        return new UploadedFileResult(id, fileRef.Key, $"/api/file/{scene}/{fileRef.Key}");
+        var url = $"/api/file/{scene}/{fileRef.Key}";
+        if (eventBus is not null)
+        {
+            await eventBus.PublishAsync(
+                DistributedEventTopics.FileUploaded,
+                new FileUploadedIntegrationEvent(
+                    id, command.Name, command.ContentType, fileRef.Key, scene, url,
+                    Environment.MachineName, DateTimeOffset.UtcNow),
+                ct);
+        }
+        return new UploadedFileResult(id, fileRef.Key, url);
     }
 }
 

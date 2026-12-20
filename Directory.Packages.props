@@ -32,7 +32,12 @@
     <!-- 集群多副本共享：Redis（DataProtection 密钥共享 + SignalR Backplane） -->
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.0" />
-    <PackageVersion Include="StackExchange.Redis" Version="2.8.31" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
+    <!-- 分布式事件总线：CAP + Redis Streams（传输）+ PostgreSQL（Outbox 存储）+ Dashboard -->
+    <PackageVersion Include="DotNetCore.CAP" Version="10.1.0" />
+    <PackageVersion Include="DotNetCore.CAP.PostgreSql" Version="10.1.0" />
+    <PackageVersion Include="DotNetCore.CAP.RedisStreams" Version="10.1.0" />
+    <PackageVersion Include="DotNetCore.CAP.Dashboard" Version="10.1.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />

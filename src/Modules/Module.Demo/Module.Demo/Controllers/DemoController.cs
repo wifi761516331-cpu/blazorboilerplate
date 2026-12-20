@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.OData.Query;
 using Microsoft.EntityFrameworkCore;
 using Module.Demo.Application;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
@@ -16,7 +17,11 @@ namespace Module.Demo.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/demo")]
-public sealed class DemoController(IDemoDbContext db, IDispatcher dispatcher) : PlatformControllerBase
+public sealed class DemoController(
+    IDemoDbContext db,
+    IDispatcher dispatcher,
+    DistributedEventDemoStore distributedEvents,
+    IDistributedEventBus? eventBus = null) : PlatformControllerBase
 {
     private string CurrentActor =>
         User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "anonymous";
@@ -113,5 +118,20 @@ public sealed class DemoController(IDemoDbContext db, IDispatcher dispatcher) : 
     {
         await dispatcher.SendAsync(new PingDemoChannelBusCommand(CurrentActor), ct);
         return Success("已向 sf:demo/item-changed 发布演示事件");
+    }
+
+    /// <summary>查询 Demo 模块通过分布式事件总线（CAP + Redis + PostgreSQL）消费到的文件上传事件。</summary>
+    [HttpGet("distributed-events")]
+    [RequirePermission("Demo.Read")]
+    public ActionResult<ApiResult<object>> DistributedEvents()
+    {
+        var items = distributedEvents.Snapshot();
+        return Success<object>(new
+        {
+            mode = eventBus?.Mode ?? "disabled",
+            currentPod = Environment.MachineName,
+            count = items.Count,
+            events = items
+        });
     }
 }

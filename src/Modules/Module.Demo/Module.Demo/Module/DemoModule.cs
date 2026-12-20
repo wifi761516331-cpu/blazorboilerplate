@@ -7,6 +7,7 @@ using Module.Demo.Application;
 using Module.Demo.Domain;
 using Module.Demo.Infrastructure;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Abstractions.EventBus;
 using BlazorBoilerplate.Core;
 using BlazorBoilerplate.Persistence;
 
@@ -58,8 +59,10 @@ public sealed class DemoModule : IModule
         });
         services.AddScoped<IDemoDbContext>(sp => sp.GetRequiredService<DemoDbContext>());
         services.AddSingleton<DemoEventTracker>();
+        services.AddSingleton<DistributedEventDemoStore>();
         services.AddHostedService<DemoSeedHostedService>();
         services.AddHostedService<DemoChannelSubscriber>();
+        services.AddHostedService<DemoDistributedEventSubscriber>();
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -138,6 +141,40 @@ public sealed class DemoChannelSubscriber(IChannelBus bus, DemoEventTracker trac
             await _sub.DisposeAsync();
             _sub = null;
         }
+    }
+}
+
+/// <summary>
+/// 分布式事件总线订阅演示：监听文件管理模块经 CAP（PostgreSQL Outbox + Redis Streams）
+/// 发布的 files.uploaded 事件，验证跨模块 / 跨 Pod 异步通信。
+/// </summary>
+public sealed class DemoDistributedEventSubscriber(
+    DistributedEventDemoStore store,
+    DemoEventTracker tracker,
+    ILogger<DemoDistributedEventSubscriber> logger,
+    IDistributedEventRouter? router = null) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        router?.Subscribe<FileUploadedIntegrationEvent>(
+            DistributedEventTopics.FileUploaded,
+            moduleId: "demo",
+            (evt, _) =>
+            {
+                store.Record(evt);
+                var summary = $"[CAP/files.uploaded] {evt.FileName} ({evt.SourcePod} -> {Environment.MachineName})";
+                tracker.Record(summary);
+                logger.LogInformation("[开发示例/分布式] 消费到文件上传事件：{FileName} (FileId={FileId}, 发布Pod={SourcePod}, 消费Pod={ConsumerPod})",
+                    evt.FileName, evt.FileId, evt.SourcePod, Environment.MachineName);
+                return Task.CompletedTask;
+            });
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        router?.UnsubscribeModule("demo");
+        return Task.CompletedTask;
     }
 }
 
