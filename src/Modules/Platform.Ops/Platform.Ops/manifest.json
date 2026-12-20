@@ -35,8 +35,8 @@
       "path": "/ops/cluster",
       "icon": "cluster",
       "permission": "Platform.Ops.Cluster.Read",
-      "group": "系统管理",
-      "displayOrder": 70
+      "group": "运维监控",
+      "displayOrder": 1
     },
     {
       "systemName": "ops/eventbus",
@@ -44,8 +44,8 @@
       "path": "/ops/eventbus",
       "icon": "api",
       "permission": "Platform.Ops.EventBus.Read",
-      "group": "系统管理",
-      "displayOrder": 71
+      "group": "运维监控",
+      "displayOrder": 2
     },
     {
       "systemName": "ops/tracing",
@@ -53,8 +53,8 @@
       "path": "/ops/tracing",
       "icon": "radar-chart",
       "permission": "Platform.Ops.Tracing.Read",
-      "group": "系统管理",
-      "displayOrder": 72
+      "group": "运维监控",
+      "displayOrder": 3
     }
   ],
   "settings": [
