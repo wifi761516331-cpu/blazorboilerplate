@@ -59,24 +59,54 @@ public sealed class S3FileProvider : IFileStore, IDisposable
         ExternalFileDescriptor? externalFile = null, CancellationToken ct = default)
     {
         var storageKey = string.IsNullOrWhiteSpace(key) ? LocalFileProvider.NewKey(fileName) : ValidateKey(key);
-        // 与 Local 一致：用计数流统计真实上传字节数，不可 seek 流也能拿到准确 SizeBytes。
-        var counting = new CountingReadStream(content);
-        var request = new PutObjectRequest
+
+        // AWSSDK.S3 PutObject 计算签名要求输入流可 Seek 或明确 ContentLength：
+        // - 可 Seek 流（如 MemoryStream / FileStream）：直接上传，零拷贝；
+        // - 不可 Seek 流（如 HTTP multipart IFormFile.OpenReadStream）：先落临时文件（DeleteOnClose 自动清理），
+        //   既拿到准确长度又不占大内存，彻底避免 "Could not determine content length"。
+        Stream uploadStream = content;
+        FileStream? tempBuffer = null;
+        long sizeBytes;
+
+        try
         {
-            BucketName = _bucket,
-            Key = storageKey,
-            InputStream = counting,
-            ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
-            AutoCloseStream = false,
-        };
-        if (content.CanSeek)
-        {
-            var remaining = content.Length - content.Position;
-            if (remaining >= 0)
-                request.Headers.ContentLength = remaining;
+            if (content.CanSeek)
+            {
+                sizeBytes = Math.Max(0, content.Length - content.Position);
+            }
+            else
+            {
+                tempBuffer = new FileStream(
+                    Path.Combine(Path.GetTempPath(), $"bb-s3-{Guid.NewGuid():N}.tmp"),
+                    FileMode.CreateNew,
+                    FileAccess.ReadWrite,
+                    FileShare.None,
+                    bufferSize: 81920,
+                    FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+                await content.CopyToAsync(tempBuffer, ct);
+                tempBuffer.Position = 0;
+                uploadStream = tempBuffer;
+                sizeBytes = tempBuffer.Length;
+            }
+
+            var request = new PutObjectRequest
+            {
+                BucketName = _bucket,
+                Key = storageKey,
+                InputStream = uploadStream,
+                ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType,
+                AutoCloseStream = false,
+            };
+            request.Headers.ContentLength = sizeBytes;
+
+            await _client.PutObjectAsync(request, ct);
+            return new FileRef(storageKey, ProviderName, fileName, contentType, sizeBytes);
         }
-        await _client.PutObjectAsync(request, ct);
-        return new FileRef(storageKey, ProviderName, fileName, contentType, counting.BytesRead);
+        finally
+        {
+            if (tempBuffer is not null)
+                await tempBuffer.DisposeAsync();
+        }
     }
 
     public async Task<Stream?> DownloadAsync(FileRef file, CancellationToken ct = default)
