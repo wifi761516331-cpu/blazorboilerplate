@@ -124,6 +124,14 @@ foreach ($mod in $targets) {
         if (Test-Path $assetsDir) {
             Copy-Item -Path $assetsDir -Destination $targetDir -Recurse -Force
         }
+        # Module Razor scoped CSS bundle (*.bundle.scp.css -> assets/module-{id}.scoped.css)
+        $webProjName = Split-Path -Leaf $webDir
+        $scopedBundle = Join-Path $webDir "obj\$Configuration\$tfm\scopedcss\projectbundle\$webProjName.bundle.scp.css"
+        if (Test-Path $scopedBundle) {
+            $destAssetsDir = Join-Path $targetDir "assets"
+            New-Item -ItemType Directory -Force -Path $destAssetsDir | Out-Null
+            Copy-Item -LiteralPath $scopedBundle -Destination (Join-Path $destAssetsDir "module-$id.scoped.css") -Force
+        }
     }
 
     Write-Host "  -> Packed to $targetDir" -ForegroundColor Green

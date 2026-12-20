@@ -7,7 +7,7 @@ using BlazorBoilerplate.Persistence;
 namespace Platform.Projects.Controllers;
 
 /// <summary>技能项目 API：SkillHub 榜单快照 + 技能后台下载入库。</summary>
-public sealed class ProjectsController(IDispatcher dispatcher, SetupService setup) : SmartControllerBase
+public sealed class ProjectsController(IDispatcher dispatcher, SetupService setup) : PlatformControllerBase
 {
     [RequirePermission("projects.Read")]
     public async Task<ActionResult<ApiResult<PagedSkillListDto>>> Skills(

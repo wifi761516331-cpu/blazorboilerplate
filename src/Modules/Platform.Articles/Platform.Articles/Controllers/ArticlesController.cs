@@ -7,7 +7,7 @@ namespace Platform.Articles.Controllers;
 
 /// <summary>科技资讯 API：个人中心文章插件的数据源。</summary>
 [RequirePermission("articles.Read")]
-public sealed class ArticlesController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class ArticlesController(IDispatcher dispatcher) : PlatformControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ApiResult<IReadOnlyList<TechNewsDto>>>> News(

@@ -23,8 +23,8 @@ public sealed class DemoModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddSmartCqrs(typeof(DemoModule).Assembly, typeof(IDemoDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(DemoModule).Assembly, typeof(IDemoDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         services.AddHostedService(sp => new ModuleMenuAnnouncer(
             context,
@@ -77,7 +77,7 @@ public sealed class DemoSeedHostedService(Func<DemoDbContext> dbFactory, ILogger
         try
         {
             await using var db = dbFactory();
-            await db.Database.MigrateAsync(cancellationToken);
+            await db.Database.EnsureSchemaAsync(cancellationToken);
 
             if (!await db.Items.AnyAsync(cancellationToken))
             {

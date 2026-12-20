@@ -27,6 +27,13 @@ public sealed class SchedulerEngine(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var enabled = configuration.GetSection(SchedulingOptions.SectionName).Get<SchedulingOptions>()?.Enabled ?? true;
+        if (!enabled)
+        {
+            logger.LogInformation("平台调度引擎已禁用（{Section}:Enabled=false），本副本不执行定时作业", SchedulingOptions.SectionName);
+            return;
+        }
+
         logger.LogInformation("平台调度引擎已启动（扫描间隔 {Interval}s，支持热更新）", ScanIntervalSeconds);
         try
         {

@@ -15,7 +15,7 @@ namespace Platform.Identity.Controllers;
 /// 查询侧：直连只读 DbContext + ODataQueryOptions；命令侧：CQRS Dispatcher 管线（聚合校验 → 持久化 → 域事件）。
 /// </summary>
 [RequirePermission("Identity.Users.Read")]
-public sealed class UsersController(IIdentityDbContext db, IDispatcher dispatcher) : SmartControllerBase
+public sealed class UsersController(IIdentityDbContext db, IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>获取身份模块当前热配置（如密码最小长度）。</summary>
     [HttpGet]

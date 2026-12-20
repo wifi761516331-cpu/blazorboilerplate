@@ -71,13 +71,13 @@ public class DiagnosticsTests
 
     private static ServiceProvider BuildProvider(
         List<CqrsDiagnosticEvent> events,
-        Action<SmartCqrsOptions>? configureOptions = null,
+        Action<CqrsOptions>? configureOptions = null,
         Exception? throwOnEvent = null,
         ObserverFailureStrategy strategy = ObserverFailureStrategy.Swallow)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.UseDiagnostics = true;
             options.UseRequestContext = true;

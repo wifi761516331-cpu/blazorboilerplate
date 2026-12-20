@@ -212,7 +212,7 @@ public class V2ExtensionTests
         var cache = new TestCacheProvider();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.UseCaching = true;
             options.UseTransactions = false;
@@ -246,7 +246,7 @@ public class V2ExtensionTests
         var authorization = new DenyAuthorizationService();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.UseAuthorization = true;
             options.UseCaching = true;
@@ -414,12 +414,12 @@ public class V2ExtensionTests
 
     private static ServiceProvider BuildExtensionProvider(
         bool useTransactions,
-        Action<SmartCqrsOptions> configure,
+        Action<CqrsOptions> configure,
         Action<IServiceCollection> register)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             configure(options);
             options.UseTransactions = useTransactions;
@@ -432,7 +432,7 @@ public class V2ExtensionTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.UseIdempotency = true;
             options.UseTransactions = false;

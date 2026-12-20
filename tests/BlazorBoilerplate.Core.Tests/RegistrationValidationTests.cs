@@ -38,7 +38,7 @@ public class RegistrationValidationTests
         services.AddLogging();
 
         var ex = Assert.Throws<CqrsRegistrationException>(() =>
-            services.AddSmartCqrs(options =>
+            services.AddCqrs(options =>
             {
                 options.HandlerAssemblies.Add(typeof(RegistrationValidationTests).Assembly);
                 options.HandlerAssemblies.Add(typeof(RegistrationValidationTests).Assembly); // 重复扫描
@@ -55,13 +55,13 @@ public class RegistrationValidationTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.HandlerAssemblies.Add(typeof(RegistrationValidationTests).Assembly);
             options.ValidateRegistrations = true; // 宽松
         });
 
-        var report = services.ValidateSmartCqrsRegistrations();
+        var report = services.ValidateCqrsRegistrations();
         Assert.DoesNotContain(report.Errors, e => e.Contains(typeof(OrphanCommand).FullName!));
         Assert.Contains(report.Warnings, w => w.Contains(typeof(OrphanCommand).FullName!));
         Assert.Contains(report.Errors, e => e.Contains(typeof(DuplicateCommand).FullName!));
@@ -72,7 +72,7 @@ public class RegistrationValidationTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(typeof(RegistrationValidationTests).Assembly, typeof(RegistrationValidationTests).Assembly);
+        services.AddCqrs(typeof(RegistrationValidationTests).Assembly, typeof(RegistrationValidationTests).Assembly);
 
         // SoloQueryHandler 在两次扫描中只保留一个注册。
         var descriptors = services.Where(d => d.ServiceType == typeof(IQueryHandler<SoloQuery, string>)).ToList();
@@ -86,10 +86,10 @@ public class RegistrationValidationTests
         // 扫描后手动 AddTransient 同一接口会产生第二个注册——启动校验必须能抓到。
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(typeof(RegistrationValidationTests).Assembly);
+        services.AddCqrs(typeof(RegistrationValidationTests).Assembly);
         services.AddTransient<IQueryHandler<SoloQuery, string>, SoloQueryHandler>();
 
-        var report = services.ValidateSmartCqrsRegistrations();
+        var report = services.ValidateCqrsRegistrations();
         Assert.Contains(report.Errors, e => e.Contains(typeof(SoloQuery).FullName!));
     }
 
@@ -98,10 +98,10 @@ public class RegistrationValidationTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(typeof(RegistrationValidationTests).Assembly);
+        services.AddCqrs(typeof(RegistrationValidationTests).Assembly);
 
         using var provider = services.BuildServiceProvider();
-        var catalog = provider.GetRequiredService<SmartCqrsRegistrationCatalog>();
+        var catalog = provider.GetRequiredService<CqrsRegistrationCatalog>();
 
         Assert.Contains(typeof(RegistrationValidationTests).Assembly, catalog.ScannedAssemblies);
         Assert.Contains(catalog.Registrations, r => r.ImplType == typeof(SoloQueryHandler));

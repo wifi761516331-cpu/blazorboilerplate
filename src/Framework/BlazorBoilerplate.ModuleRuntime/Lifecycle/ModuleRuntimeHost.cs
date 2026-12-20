@@ -177,7 +177,7 @@ public sealed class ModuleRuntimeHost
 
                 // 确保每个动态模块都有归属自身容器的 Scoped IDispatcher（绝不从宿主根容器桥接单例），
                 // 由 ModuleControllerActivator 为每次 HTTP 请求派生的 AsyncServiceScope 隔离生命周期。
-                moduleServices.AddSmartCqrs();
+                moduleServices.AddCqrs();
 
                 var provider = moduleServices.BuildServiceProvider();
                 moduleProvider = provider;
@@ -362,7 +362,7 @@ public sealed class ModuleRuntimeHost
 
     /// <summary>
     /// 容器构建前：按 Order 升序执行全部已加载模块的 IModuleStartup.ConfigureServices。
-    /// 供宿主在 AddSmartModules 之后、Build 之前调用（与 IModule.ConfigureServices 并存，各自职责见接口注释）。
+    /// 供宿主在 AddModules 之后、Build 之前调用（与 IModule.ConfigureServices 并存，各自职责见接口注释）。
     /// </summary>
     public void ConfigureModuleServices(IServiceCollection services, IConfiguration configuration)
     {

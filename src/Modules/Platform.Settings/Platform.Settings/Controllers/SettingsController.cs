@@ -13,7 +13,7 @@ namespace Platform.Settings.Controllers;
 /// 查询侧走 ODataQuery + ODataQueryOptions；命令侧走 CQRS Dispatcher 管线。
 /// </summary>
 [RequirePermission("Platform.Settings.Read")]
-public sealed class SettingsController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class SettingsController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>设置列表（OData $filter/$orderby/$skip/$top；自动排除 UserPref:* 个人偏好键）。</summary>
     [HttpGet]

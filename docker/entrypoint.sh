@@ -9,7 +9,8 @@ ROLE="${1:-web}"
 case "$ROLE" in
   api)
     echo "[entrypoint] 启动 API 宿主：ASPNETCORE_URLS=${ASPNETCORE_URLS:-http://+:5100}"
-    exec dotnet /app/api/BlazorBoilerplate.Host.Api.dll
+    cd /app/api
+    exec dotnet BlazorBoilerplate.Host.Api.dll
     ;;
   web)
     api_url="${Api__BaseUrl:-http://api:5100}"
@@ -22,7 +23,8 @@ case "$ROLE" in
       sleep 2
     done
     echo "[entrypoint] 启动 Web 宿主：ASPNETCORE_URLS=${ASPNETCORE_URLS:-http://+:5200}"
-    exec dotnet /app/web/BlazorBoilerplate.Host.Web.dll
+    cd /app/web
+    exec dotnet BlazorBoilerplate.Host.Web.dll
     ;;
   *)
     echo "用法：entrypoint.sh [api|web]" >&2

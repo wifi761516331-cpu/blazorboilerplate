@@ -16,7 +16,7 @@ BlazorBoilerplate.Core/
 ├── Behaviors/               Logging / Transaction / Authorization / Caching / Audit / Idempotency / Retry
 ├── Events/                  IDomainEvent / IDomainEventHandler / IAggregateRoot
 │                            IDomainEventCollector / DomainEventCollector / DomainEventDispatchOptions
-└── DependencyInjection/     AddSmartCqrs + 六项可选扩展注册入口
+└── DependencyInjection/     AddCqrs + 六项可选扩展注册入口
 ```
 
 - TargetFramework：`net10.0`；LangVersion：`latest`；Nullable：`enable`；ImplicitUsings：`enable`。
@@ -78,7 +78,7 @@ await dispatcher.PublishAsync(new OrderNotification(id), ct);
 ### 3.1 兼容既有调用
 
 ```csharp
-services.AddSmartCqrs(
+services.AddCqrs(
     typeof(MyModule).Assembly,
     typeof(IMyDbContext).Assembly); // Application 程序集必须一并传入，否则漏掉 Handler
 ```
@@ -88,7 +88,7 @@ services.AddSmartCqrs(
 ### 3.2 V2.0 推荐入口（固定 Behavior 顺序）
 
 ```csharp
-services.AddSmartCqrs(options =>
+services.AddCqrs(options =>
 {
     options.HandlerAssemblies.Add(typeof(MyModule).Assembly);
     options.HandlerAssemblies.Add(typeof(IMyDbContext).Assembly);
@@ -104,19 +104,19 @@ services.AddSmartCqrs(options =>
 });
 ```
 
-也可单独调用 `AddSmartCqrsRequestContext()` / `AddSmartCqrsDiagnostics()` / `AddSmartCqrsRetry()` / `AddSmartCqrsIdempotency()` / `AddSmartCqrsAuthorization()` / `AddSmartCqrsAuditing()` / `AddSmartCqrsCaching()` / `AddSmartCqrsTransaction(s)`。此时按调用顺序入链；推荐使用 `AddSmartCqrs(options => ...)` 以避免顺序错误。
+也可单独调用 `AddCqrsRequestContext()` / `AddCqrsDiagnostics()` / `AddCqrsRetry()` / `AddCqrsIdempotency()` / `AddCqrsAuthorization()` / `AddCqrsAuditing()` / `AddCqrsCaching()` / `AddCqrsTransaction(s)`。此时按调用顺序入链；推荐使用 `AddCqrs(options => ...)` 以避免顺序错误。
 
 注册后可随时执行一次校验（不构建容器，直接分析 ServiceDescriptor）：
 
 ```csharp
-var report = services.ValidateSmartCqrsRegistrations(o => o.Strict = true);
+var report = services.ValidateCqrsRegistrations(o => o.Strict = true);
 // 严格模式有错时抛 CqrsRegistrationException；宽松模式缺失只记入 report.Warnings
 ```
 
 事务的 EF Core 适配器仍由使用方提供：
 
 ```csharp
-services.AddSmartCqrsEntityFramework(); // BlazorBoilerplate.Persistence，注册 ITransactionManager
+services.AddCqrsEntityFramework(); // BlazorBoilerplate.Persistence，注册 ITransactionManager
 ```
 
 ## 4. Pipeline 顺序
@@ -187,12 +187,12 @@ Command 成功路径：`Begin → Handler → Collector 派发 → Commit`。失
 
 | 能力 | 注册入口 | 使用方必须提供 | 默认行为 |
 |---|---|---|---|
-| 事务 | `AddSmartCqrsTransaction(s)` | `ITransactionManager` 实现 | 未注册则直通 |
-| 授权 | `AddSmartCqrsAuthorization()` | `IAuthorizationService` | 未注册则直通；失败抛异常终止 |
-| 缓存 | `AddSmartCqrsCaching()` | `ICacheProvider`（`ICacheKeyPolicy` 可选覆盖） | 只缓存 Query；Key=请求类型+稳定参数摘要；默认 1 分钟 |
-| 审计 | `AddSmartCqrsAuditing()` | `IAuditWriter` | 未注册则直通；写入失败默认抛 `AggregateException`，可配 `AuditOptions.FailureStrategy` |
-| 幂等 | `AddSmartCqrsIdempotency()` | `IIdempotencyStore`（原子占位） | 仅对 `IIdempotentRequest` 生效；冲突/超时抛 `IdempotencyConflictException` |
-| 重试 | `AddSmartCqrsRetry()` | `IRetryPolicy` | 未注册则直通；`ExponentialRetryPolicy` 默认不重试任何异常 |
+| 事务 | `AddCqrsTransaction(s)` | `ITransactionManager` 实现 | 未注册则直通 |
+| 授权 | `AddCqrsAuthorization()` | `IAuthorizationService` | 未注册则直通；失败抛异常终止 |
+| 缓存 | `AddCqrsCaching()` | `ICacheProvider`（`ICacheKeyPolicy` 可选覆盖） | 只缓存 Query；Key=请求类型+稳定参数摘要；默认 1 分钟 |
+| 审计 | `AddCqrsAuditing()` | `IAuditWriter` | 未注册则直通；写入失败默认抛 `AggregateException`，可配 `AuditOptions.FailureStrategy` |
+| 幂等 | `AddCqrsIdempotency()` | `IIdempotencyStore`（原子占位） | 仅对 `IIdempotentRequest` 生效；冲突/超时抛 `IdempotencyConflictException` |
+| 重试 | `AddCqrsRetry()` | `IRetryPolicy` | 未注册则直通；`ExponentialRetryPolicy` 默认不重试任何异常 |
 
 关键约束：
 
@@ -259,7 +259,7 @@ dotnet run -c Release --project tests/BlazorBoilerplate.Core.Benchmarks
 
 按《架构成熟度升级任务书》完成的增量，全部为兼容性新增：
 
-1. **注册与启动校验（P0）**：`SmartCqrsRegistrationCatalog` 记录扫描清单；`ValidateSmartCqrsRegistrations()`（或 `options.ValidateRegistrations` + `ValidationStrict`）在注册阶段校验 Command/Query 唯一 Handler、缺失 Handler、closed Behavior 泛型约束；错误信息含 Request/Handler 类型、程序集与修复提示。依赖可解析性校验由 `ValidateOnBuild` 承担。
+1. **注册与启动校验（P0）**：`CqrsRegistrationCatalog` 记录扫描清单；`ValidateCqrsRegistrations()`（或 `options.ValidateRegistrations` + `ValidationStrict`）在注册阶段校验 Command/Query 唯一 Handler、缺失 Handler、closed Behavior 泛型约束；错误信息含 Request/Handler 类型、程序集与修复提示。依赖可解析性校验由 `ValidateOnBuild` 承担。
 2. **Pipeline 与派发性能（P0）**：域事件派发的 `MakeGenericType`/`GetMethod` 结果按事件类型缓存（仅缓存不可变类型元数据）；`PipelineBuilder` 物化 Behavior 数组；`RegisterCore` 默认注册 Scoped `IDomainEventCollector`（与事务 Scope 匹配，可覆盖）。
 3. **生命周期与并发（P0）**：Dispatcher/Collector/Publisher 生命周期明确（见 5/6 节），并发语义有测试兜底；不添加全局锁。
 4. **一致性（P0）**：提交失败传播并回滚、重试使用干净事件状态、幂等原子占位与哈希冲突拒绝，均有专项测试。

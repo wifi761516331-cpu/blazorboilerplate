@@ -29,6 +29,10 @@
     <PackageVersion Include="Mapster" Version="7.4.0" />
     <!-- 平台文件存储：S3 实现（本地缓存 3.7.412.1 可离线还原） -->
     <PackageVersion Include="AWSSDK.S3" Version="3.7.412.1" />
+    <!-- 集群多副本共享：Redis（DataProtection 密钥共享 + SignalR Backplane） -->
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" Version="10.0.0" />
+    <PackageVersion Include="StackExchange.Redis" Version="2.8.31" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />

@@ -4,6 +4,7 @@ using AntDesign.ProLayout;
 using Microsoft.AspNetCore.Authentication;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Modules;
+using BlazorBoilerplate.Clustering;
 using BlazorBoilerplate.Host.Web.Auth;
 using BlazorBoilerplate.Host.Web.Client;
 using BlazorBoilerplate.Host.Web.Client.Services;
@@ -23,6 +24,9 @@ builder.Services.AddRazorComponents()
 // Ant Design Blazor 组件库与 ProLayout 配置（全站 UI 单一来源；模块 RCL 经 ALC 共享宿主副本）
 builder.Services.AddAntDesign();
 builder.Services.Configure<ProSettings>(builder.Configuration.GetSection("ProSettings"));
+
+// 集群基础设施：配置了 Redis 时持久化 DataProtection 密钥，多副本共享 Cookie 登录态
+builder.Services.AddClustering(builder.Configuration);
 
 // 认证：浏览器 ↔ Web 宿主 Cookie 票据（内含 API access token）
 builder.Services.AddWebHostAuth();

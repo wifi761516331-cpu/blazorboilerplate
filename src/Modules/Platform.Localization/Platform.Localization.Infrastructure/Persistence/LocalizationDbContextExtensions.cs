@@ -1,3 +1,4 @@
+using BlazorBoilerplate.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -21,7 +22,7 @@ public static class LocalizationDbContextExtensions
         CancellationToken ct = default)
     {
         if (db.Database.IsRelational())
-            await db.Database.MigrateAsync(ct);
+            await db.Database.EnsureSchemaAsync(ct);
 
         if (!await db.Languages.AnyAsync(ct))
         {
@@ -65,7 +66,7 @@ public static class LocalizationDbContextExtensions
         if (bundlesByCulture.Count == 0) return 0;
 
         if (db.Database.IsRelational())
-            await db.Database.MigrateAsync(ct);
+            await db.Database.EnsureSchemaAsync(ct);
 
         var languages = await db.Languages.AsNoTracking().ToListAsync(ct);
         var langByCulture = languages.ToDictionary(l => l.Culture, StringComparer.OrdinalIgnoreCase);
@@ -104,7 +105,7 @@ public static class LocalizationDbContextExtensions
         CancellationToken ct = default)
     {
         if (db.Database.IsRelational())
-            await db.Database.MigrateAsync(ct);
+            await db.Database.EnsureSchemaAsync(ct);
 
         var mod = moduleId.Trim().ToLower();
         var removed = await db.Resources

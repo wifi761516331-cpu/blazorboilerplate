@@ -80,7 +80,7 @@ public sealed class UserRoleMenuPermissionTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(typeof(PlatformIdentityModule).Assembly, typeof(IIdentityDbContext).Assembly);
+        services.AddCqrs(typeof(PlatformIdentityModule).Assembly, typeof(IIdentityDbContext).Assembly);
         services.AddSingleton<IIdentityDbContext>(db);
         if (platformDb is not null)
             services.AddSingleton<IPlatformDbContext>(platformDb);

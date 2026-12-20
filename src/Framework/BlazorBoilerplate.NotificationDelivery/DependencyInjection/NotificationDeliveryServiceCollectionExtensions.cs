@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using BlazorBoilerplate.Abstractions.Notifications;
+using BlazorBoilerplate.Clustering;
+using StackExchange.Redis;
 
 namespace BlazorBoilerplate.NotificationDelivery;
 
@@ -15,7 +17,8 @@ public static class NotificationDeliveryServiceCollectionExtensions
     public static IServiceCollection AddNotificationDelivery(this IServiceCollection services,
         IConfiguration? config = null)
     {
-        services.AddSignalR();
+        var signalRBuilder = services.AddSignalR();
+        ConfigureRedisBackplane(signalRBuilder, config);
 
         if (config is not null)
             services.Configure<NotificationDeliveryOptions>(config.GetSection("BlazorBoilerplate:NotificationDelivery"));
@@ -45,5 +48,20 @@ public static class NotificationDeliveryServiceCollectionExtensions
     {
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationChannel, T>());
         return services;
+    }
+
+    private static void ConfigureRedisBackplane(
+        Microsoft.AspNetCore.SignalR.ISignalRServerBuilder signalRBuilder,
+        IConfiguration? config)
+    {
+        var redis = config?.GetSection(RedisOptions.SectionName).Get<RedisOptions>();
+        if (redis is not { IsEnabled: true })
+            return;
+
+        signalRBuilder.AddStackExchangeRedis(redis.ConnectionString, options =>
+        {
+            options.Configuration.ChannelPrefix = RedisChannel.Literal(redis.SignalRChannelPrefix);
+            options.Configuration.AbortOnConnectFail = false;
+        });
     }
 }

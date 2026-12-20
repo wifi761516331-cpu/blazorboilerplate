@@ -14,8 +14,8 @@ public sealed class PlatformArticlesModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddSmartCqrs(typeof(PlatformArticlesModule).Assembly, typeof(IArticleDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformArticlesModule).Assembly, typeof(IArticleDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         services.AddSingleton<Func<Infrastructure.ArticleDbContext>>(sp =>
         {

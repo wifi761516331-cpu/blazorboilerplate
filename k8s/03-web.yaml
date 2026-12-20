@@ -1,0 +1,82 @@
+# Web (BFF + Blazor) 多副本（通过 Redis 共享 Cookie 密钥，Service 开启 Traefik 会话粘性）
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bb-web
+  namespace: blazorboilerplate
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bb-web
+  template:
+    metadata:
+      labels:
+        app: bb-web
+    spec:
+      containers:
+        - name: web
+          image: blazorboilerplate:local
+          imagePullPolicy: IfNotPresent
+          args: ["web"]
+          ports:
+            - containerPort: 5200
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:5200"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: Api__BaseUrl
+              value: "http://bb-api:5100"
+            - name: ModuleRuntime__PackagesRoot
+              value: "/app/modules/installed"
+            - name: TZ
+              value: "Asia/Shanghai"
+          volumeMounts:
+            - name: config
+              mountPath: /app/web/appsettings.Production.json
+              subPath: web.appsettings.json
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: 5200
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: 5200
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "768Mi"
+      volumes:
+        - name: config
+          configMap:
+            name: bb-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bb-web
+  namespace: blazorboilerplate
+  annotations:
+    # K3s 内置 Traefik 会话粘性，保证 Blazor Server WebSocket 始终落到同一副本
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: "bb_sticky"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.httponly: "true"
+spec:
+  selector:
+    app: bb-web
+  ports:
+    - name: http
+      port: 5200
+      targetPort: 5200

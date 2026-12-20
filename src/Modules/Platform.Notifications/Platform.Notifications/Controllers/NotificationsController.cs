@@ -15,7 +15,7 @@ namespace Platform.Notifications.Controllers;
 /// 查询侧走 ODataQuery + ODataQueryOptions；命令侧走 CQRS Dispatcher 管线。
 /// </summary>
 [RequirePermission("Notifications.Read")]
-public sealed class NotificationsController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class NotificationsController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>通知分页列表（OData $filter/$orderby/$skip/$top）。</summary>
     [HttpGet]

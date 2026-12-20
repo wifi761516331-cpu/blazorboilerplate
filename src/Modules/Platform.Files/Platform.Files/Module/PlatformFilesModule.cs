@@ -21,8 +21,8 @@ public sealed class PlatformFilesModule : IModule
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
         // 扫描本程序集：注册命令/查询 Handler
-        services.AddSmartCqrs(typeof(PlatformFilesModule).Assembly, typeof(IFileDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformFilesModule).Assembly, typeof(IFileDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
         services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
@@ -87,7 +87,7 @@ public sealed class FilesSeedHostedService(
         try
         {
             await using var db = dbFactory();
-            await db.Database.MigrateAsync(cancellationToken);
+            await db.Database.EnsureSchemaAsync(cancellationToken);
             logger.LogInformation("文件模块数据就绪（files.db）");
         }
         catch (Exception ex) when (ex is InvalidOperationException { Message: "系统尚未安装，数据库不可用" })

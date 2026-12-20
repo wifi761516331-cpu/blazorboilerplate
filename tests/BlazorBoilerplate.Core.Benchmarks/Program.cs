@@ -64,7 +64,7 @@ public static class Program
         var directHandler = new BenchQueryHandler();
         results.Add(("直接调用 Handler（baseline）", Measure(() => directHandler.HandleAsync(new BenchQuery(1)))));
 
-        // 2) Dispatcher + 仅 Logging Behavior（默认 AddSmartCqrs()）。
+        // 2) Dispatcher + 仅 Logging Behavior（默认 AddCqrs()）。
         var minimal = BuildProvider();
         using (minimal)
         {
@@ -108,7 +108,7 @@ public static class Program
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(typeof(Program).Assembly);
+        services.AddCqrs(typeof(Program).Assembly);
         return services.BuildServiceProvider();
     }
 
@@ -116,7 +116,7 @@ public static class Program
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.UseRequestContext = true;
             options.UseDiagnostics = true;
@@ -134,7 +134,7 @@ public static class Program
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(typeof(Program).Assembly);
+        services.AddCqrs(typeof(Program).Assembly);
         for (var i = 0; i < handlerCount; i++)
             services.AddSingleton<INotificationHandler<BenchEvent>, EventHandlers>();
         return services.BuildServiceProvider();

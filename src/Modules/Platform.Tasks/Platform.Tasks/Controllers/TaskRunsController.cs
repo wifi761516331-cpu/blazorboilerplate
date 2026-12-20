@@ -12,7 +12,7 @@ namespace Platform.Tasks.Controllers;
 /// 端点由 TasksApiRouteProvider 用 MapControllerRoute 注册（全约定路由，无 [ApiController]/[Route]）。
 /// </summary>
 [RequirePermission("Tasks.Read")]
-public sealed class TaskRunsController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class TaskRunsController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>执行历史分页列表（OData $filter/$orderby/$skip/$top）。</summary>
     [HttpGet]

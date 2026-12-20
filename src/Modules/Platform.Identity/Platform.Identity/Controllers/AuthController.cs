@@ -11,7 +11,7 @@ namespace Platform.Identity.Controllers;
 /// - POST api/auth/login   ：校验邮箱 + PBKDF2 密码，签发 2 分钟 AccessToken + 7 天 RefreshToken；
 /// - POST api/auth/refresh ：校验 RefreshToken，实时重查用户启用态与最新角色/权限，滚动签发新双令牌。
 /// </summary>
-public sealed class AuthController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class AuthController(IDispatcher dispatcher) : PlatformControllerBase
 {
     public sealed record LoginInput(string Email, string Password);
 

@@ -22,8 +22,8 @@ public sealed class PlatformIdentityModule : IModule
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
         // 扫描本程序集：注册命令/查询 Handler 与域事件处理器
-        services.AddSmartCqrs(typeof(PlatformIdentityModule).Assembly, typeof(IIdentityDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformIdentityModule).Assembly, typeof(IIdentityDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
         services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));

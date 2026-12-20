@@ -1,17 +1,10 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
 namespace BlazorBoilerplate.Persistence;
 
-/// <summary>EF Core 设计时工厂：支持直接在 BlazorBoilerplate.Persistence 上运行 dotnet ef migrations add。</summary>
+/// <summary>EF Core 设计时工厂：通过 EF_PROVIDER=sqlite|postgresql|mysql 按数据库生成独立迁移。</summary>
 public sealed class PlatformDbContextFactory : IDesignTimeDbContextFactory<PlatformDbContext>
 {
     public PlatformDbContext CreateDbContext(string[] args)
-    {
-        var options = new DbContextOptionsBuilder<PlatformDbContext>()
-            .UseSqlite("Data Source=platform.design.db")
-            .Options;
-        return new PlatformDbContext(options);
-    }
+        => new(DesignTimeProviderHelper.CreateOptions<PlatformDbContext>(args, "platform.design.db"));
 }
-

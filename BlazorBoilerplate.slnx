@@ -7,6 +7,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/Framework/">
     <Project Path="src/Framework/BlazorBoilerplate.Abstractions/BlazorBoilerplate.Abstractions.csproj" />
+    <Project Path="src/Framework/BlazorBoilerplate.Clustering/BlazorBoilerplate.Clustering.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.Core/BlazorBoilerplate.Core.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.FileStorage/BlazorBoilerplate.FileStorage.csproj" />
     <Project Path="src/Framework/BlazorBoilerplate.ModuleRuntime/BlazorBoilerplate.ModuleRuntime.csproj" />

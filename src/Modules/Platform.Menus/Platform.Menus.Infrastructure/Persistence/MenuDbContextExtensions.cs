@@ -1,3 +1,4 @@
+using BlazorBoilerplate.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Platform.Menus.Domain;
 using BlazorBoilerplate.Abstractions;
@@ -31,7 +32,7 @@ public static class MenuDbContextExtensions
         }
 
         if (db.Database.IsRelational())
-            await db.Database.MigrateAsync(ct);
+            await db.Database.EnsureSchemaAsync(ct);
 
         var menu = await EnsureAdminSidebarAsync(db, ct);
         var modulePrefix = $"{moduleId}/";
@@ -157,7 +158,7 @@ public static class MenuDbContextExtensions
         CancellationToken ct = default)
     {
         if (db.Database.IsRelational())
-            await db.Database.MigrateAsync(ct);
+            await db.Database.EnsureSchemaAsync(ct);
 
         var menu = await EnsureAdminSidebarAsync(db, ct);
 

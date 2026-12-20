@@ -16,7 +16,7 @@ namespace Module.Demo.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/demo")]
-public sealed class DemoController(IDemoDbContext db, IDispatcher dispatcher) : SmartControllerBase
+public sealed class DemoController(IDemoDbContext db, IDispatcher dispatcher) : PlatformControllerBase
 {
     private string CurrentActor =>
         User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "anonymous";

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MySql.EntityFrameworkCore.Infrastructure;
 
@@ -31,23 +32,44 @@ public static class DbOptionsFactory
         this DbContextOptionsBuilder builder, string provider, string connectionString,
         string? dataDirectory = null, string? sqliteFileName = null)
     {
+        var contextName = builder.Options.ContextType?.Name ?? "Default";
+        var historyTable = $"__EFMigrationsHistory_{contextName}";
+
         switch (provider?.ToLowerInvariant())
         {
             case DbProviders.PostgreSql:
                 builder
-                    .UseNpgsql(connectionString, o => o.EnableRetryOnFailure(3))
+                    .UseNpgsql(connectionString, o =>
+                    {
+                        o.EnableRetryOnFailure(3);
+                        o.MigrationsHistoryTable(historyTable);
+                    })
+                    .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
+                    .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeyNpgsqlMigrationsSqlGenerator>();
                 break;
 
             case DbProviders.MySql:
                 builder
-                    .UseMySQL(connectionString, (MySQLDbContextOptionsBuilder o) => o.EnableRetryOnFailure(3))
+                    .UseMySQL(connectionString, (MySQLDbContextOptionsBuilder o) =>
+                    {
+                        o.EnableRetryOnFailure(3);
+                        o.MigrationsHistoryTable(historyTable);
+                    })
+                    .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
+                    .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeyMySqlMigrationsSqlGenerator>();
                 break;
 
             case DbProviders.SqlServer:
                 builder
-                    .UseSqlServer(connectionString, o => o.EnableRetryOnFailure(3))
+                    .UseSqlServer(connectionString, o =>
+                    {
+                        o.EnableRetryOnFailure(3);
+                        o.MigrationsHistoryTable(historyTable);
+                    })
+                    .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
+                    .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeySqlServerMigrationsSqlGenerator>();
                 break;
 
@@ -58,6 +80,7 @@ public static class DbOptionsFactory
                 EnsureSqliteWalMode(dbPath);
                 builder
                     .UseSqlite($"Data Source={dbPath};Default Timeout=30")
+                    .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeySqliteMigrationsSqlGenerator>();
                 break;
 

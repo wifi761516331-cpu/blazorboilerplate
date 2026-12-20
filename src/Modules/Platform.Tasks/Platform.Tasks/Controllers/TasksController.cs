@@ -14,7 +14,7 @@ namespace Platform.Tasks.Controllers;
 /// 查询侧走 ODataQuery + ODataQueryOptions；命令侧走 CQRS Dispatcher 管线。
 /// </summary>
 [RequirePermission("Tasks.Read")]
-public sealed class TasksController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class TasksController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>任务分页列表（OData $filter/$orderby/$skip/$top）。</summary>
     [HttpGet]

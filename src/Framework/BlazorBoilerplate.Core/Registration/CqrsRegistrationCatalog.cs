@@ -10,10 +10,10 @@ public sealed record CqrsHandlerRegistration(Type ServiceType, Type ImplType, As
 }
 
 /// <summary>
-/// Handler 注册清单（Singleton）：由 <c>AddSmartCqrs</c> 注册阶段填充，
+/// Handler 注册清单（Singleton）：由 <c>AddCqrs</c> 注册阶段填充，
 /// 供启动校验与诊断读取。只缓存 Type/Assembly 元数据，线程安全。
 /// </summary>
-public sealed class SmartCqrsRegistrationCatalog
+public sealed class CqrsRegistrationCatalog
 {
     private readonly object _gate = new();
     private readonly List<CqrsHandlerRegistration> _registrations = [];

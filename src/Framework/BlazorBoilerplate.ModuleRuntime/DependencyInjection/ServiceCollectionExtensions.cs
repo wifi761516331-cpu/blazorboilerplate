@@ -17,7 +17,7 @@ public static class ServiceCollectionExtensions
     /// autoLoad 覆盖配置项（宿主可用其实现"未安装不加载模块"）。
     /// 模块 StartAsync 由宿主在应用构建完成后调用 <see cref="StartLoadedModulesAsync"/> 触发。
     /// </summary>
-    public static ModuleRuntimeHost AddSmartModules(
+    public static ModuleRuntimeHost AddModules(
         this IServiceCollection services,
         IConfiguration configuration,
         ApplicationPartManager partManager,

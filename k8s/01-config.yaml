@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bb-secrets
+  namespace: blazorboilerplate
+type: Opaque
+stringData:
+  # 所有 API 副本共享同一份 JWT 签名密钥
+  auth.key: "KrINlISFOVKMYveN9cFk1bL/GK1i4Yjc9v1QcUzrYZ4="
+  # 集群统一首装状态：连接宿主机 Docker 中的 PostgreSQL（host.k3d.internal:5432）
+  setup.json: |
+    {
+      "Installed": true,
+      "Provider": "postgresql",
+      "ConnectionString": "Host=infra-postgres;Port=5432;Database=blazorboilerplate;Username=postgres;Password=123456",
+      "AdminEmail": "admin@qq.com",
+      "AdminPassword": "",
+      "CompletedAt": "2026-12-20T00:00:00+00:00"
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bb-config
+  namespace: blazorboilerplate
+data:
+  api.appsettings.json: |
+    {
+      "Redis": {
+        "ConnectionString": "infra-redis:6379"
+      },
+      "ModuleRuntime": {
+        "PackagesRoot": "/app/modules/installed",
+        "AutoLoadOnStartup": true,
+        "DrainTimeoutSeconds": 10
+      },
+      "BlazorBoilerplate": {
+        "FileStorage": {
+          "Default": "s3",
+          "Local": {
+            "RootPath": "files"
+          },
+          "S3": {
+            "ServiceUrl": "http://infra-minio:9000",
+            "Bucket": "blazorboilerplate",
+            "Region": "us-east-1",
+            "AccessKey": "minioadmin",
+            "SecretKey": "minioadmin",
+            "ForcePathStyle": true
+          }
+        },
+        "NotificationDelivery": {
+          "DefaultChannels": [ "signalr" ]
+        },
+        "Scheduling": {
+          "Enabled": false,
+          "ScanIntervalSeconds": 30,
+          "TimeoutSeconds": 600,
+          "MaxRetries": 0,
+          "MaxConcurrentJobs": 4
+        }
+      },
+      "Cors": {
+        "AllowedOrigins": []
+      },
+      "Logging": {
+        "LogLevel": {
+          "Default": "Information",
+          "Microsoft.AspNetCore": "Warning"
+        }
+      },
+      "AllowedHosts": "*"
+    }
+  web.appsettings.json: |
+    {
+      "RenderMode": "Auto",
+      "Redis": {
+        "ConnectionString": "infra-redis:6379"
+      },
+      "Api": {
+        "BaseUrl": "http://bb-api:5100"
+      },
+      "ProSettings": {
+        "NavTheme": "dark",
+        "Layout": "side",
+        "ContentWidth": "Fluid",
+        "FixedHeader": false,
+        "FixSiderbar": true,
+        "Title": "轻搭平台",
+        "PrimaryColor": "daybreak",
+        "ColorWeak": false,
+        "SplitMenus": false,
+        "HeaderRender": true,
+        "FooterRender": true,
+        "MenuRender": true,
+        "MenuHeaderRender": true,
+        "HeaderHeight": 48
+      },
+      "Logging": {
+        "LogLevel": {
+          "Default": "Information",
+          "Microsoft.AspNetCore": "Warning"
+        }
+      },
+      "AllowedHosts": "*"
+    }

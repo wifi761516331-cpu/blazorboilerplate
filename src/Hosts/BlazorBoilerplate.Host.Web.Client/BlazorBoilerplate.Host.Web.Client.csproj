@@ -4,6 +4,8 @@
     <Description>BlazorBoilerplate Blazor WebAssembly 客户端宿主（与 Host.Web 配合实现 Server / WebAssembly / Auto 双模式无缝切换）。</Description>
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
+    <!-- 动态加载模块 RCL（Platform.*.Web.dll）在编译期不可见，关闭 IL 裁剪避免 Release 发布裁掉 PeriodicTimer 等 BCL 类型 -->
+    <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="AntDesign" />

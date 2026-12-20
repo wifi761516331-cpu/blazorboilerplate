@@ -71,8 +71,8 @@ public class TransactionIntegrationTests
 
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs();
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs();
+        services.AddCqrsEntityFramework();
         services.AddScoped(sp => new TestDbContext(
             options,
             sp.GetRequiredService<IDispatcher>(),

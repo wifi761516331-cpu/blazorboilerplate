@@ -11,8 +11,8 @@ public sealed class PlatformAppsModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddSmartCqrs(typeof(PlatformAppsModule).Assembly, typeof(OperableAppDto).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformAppsModule).Assembly, typeof(OperableAppDto).Assembly);
+        services.AddCqrsEntityFramework();
     }
 
     public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;

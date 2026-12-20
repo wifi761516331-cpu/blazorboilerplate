@@ -8,7 +8,7 @@ namespace BlazorBoilerplate.Abstractions;
 /// 所有模块控制器继承本基类，统一输出 <see cref="ApiResult"/> / <see cref="ApiResult{T}"/> / <see cref="PagedResult{T}"/>，
 /// 不再散落使用 NoContent() / 匿名对象 / 裸数组。
 /// </summary>
-public abstract class SmartControllerBase : ControllerBase
+public abstract class PlatformControllerBase : ControllerBase
 {
     protected ActionResult<ApiResult> Success(string message = "") =>
         Ok(ApiResult.Ok(message));

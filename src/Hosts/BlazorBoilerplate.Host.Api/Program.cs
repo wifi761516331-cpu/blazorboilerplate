@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.OData;
 using BlazorBoilerplate.Abstractions;
+using BlazorBoilerplate.Clustering;
 using BlazorBoilerplate.Host.Api.Auth;
 using BlazorBoilerplate.Host.Api.Health;
 using BlazorBoilerplate.ModuleRuntime;
@@ -82,21 +83,24 @@ var contentRootPath = builder.Environment.ContentRootPath;
 var dataDirectory = PlatformDataDirectory.Resolve(builder.Configuration, contentRootPath);
 
 // 持久化层：首装服务 + 设置服务 + ICurrentUser + TimeProvider
-builder.Services.AddSmartPersistence(builder.Configuration, contentRootPath);
+builder.Services.AddPersistence(builder.Configuration, contentRootPath);
 
 // 平台文件存储：IFileStore 单例（local/s3），经模块桥接供所有模块使用
-builder.Services.AddSmartFileStorage(builder.Configuration, contentRootPath);
+builder.Services.AddFileStorage(builder.Configuration, contentRootPath);
 
 // 平台实时通知：SignalR Hub + 可插拔投递通道（零持久化），经桥接供所有模块推送/扩展通道
 builder.Services.AddNotificationDelivery(builder.Configuration);
 
 // 平台调度：作业注册表 + Cron 引擎 + 执行器（零持久化），经桥接供所有模块注册定时作业
-builder.Services.AddSmartScheduling(builder.Configuration);
+builder.Services.AddScheduling(builder.Configuration);
 
 // 健康检查探针（/health/live 存活、/health/ready 就绪）
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"])
     .AddCheck<ModuleRuntimeHealthCheck>("modules", tags: ["ready"]);
+
+// 集群基础设施：配置了 Redis 时共享 DataProtection 密钥与 Redis 连接
+builder.Services.AddClustering(builder.Configuration);
 
 // 认证：自签 JWT Bearer（无 token 匿名放行，需登录端点各自标 [RequirePermission]）
 builder.Services.AddAppAuthentication(contentRootPath, dataDirectory);
@@ -115,7 +119,7 @@ using (var bootLoggerFactory = LoggerFactory.Create(b => b.AddConsole()))
     isInstalled = setupService.IsInstalled;
 }
 
-var runtime = builder.Services.AddSmartModules(
+var runtime = builder.Services.AddModules(
     builder.Configuration, mvcBuilder.PartManager, autoLoad: isInstalled);
 
 // nopCommerce/cogo-platform 范式：容器构建前，按 Order 升序执行模块自注册的服务（IModuleStartup.ConfigureServices）
@@ -124,7 +128,7 @@ runtime.ConfigureModuleServices(builder.Services, builder.Configuration);
 var app = builder.Build();
 
 // 全局统一异常处理（置于最外层：DomainRule / Validation / OData / Concurrency / 500 → 统一 ApiResult）
-app.UseSmartExceptionHandler();
+app.UsePlatformExceptionHandler();
 
 // 反向代理转发头
 app.UseForwardedHeaders();
@@ -136,7 +140,7 @@ if (allowedOrigins.Length > 0)
 app.UseRateLimiter();
 
 // 首装引导门槛（未安装 → 除 /api/setup、/api/system/health、/health* 外全部 423）
-app.UseSmartSetupGate();
+app.UseSetupGate();
 
 // 认证：解析 Bearer token → HttpContext.User（未携带 token 保持匿名）
 app.UseAuthentication();

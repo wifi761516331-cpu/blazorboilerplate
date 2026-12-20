@@ -132,6 +132,12 @@ while IFS=$'\t' read -r order id version module_dir; do
     if [ -d "$web_dir/assets" ]; then
       cp -r "$web_dir/assets" "$target_dir/"
     fi
+    # 模块 Razor 隔离样式（*.razor.css 合并后的 *.bundle.scp.css → assets/module-{id}.scoped.css）
+    scoped_bundle="$web_dir/obj/$CONFIGURATION/$TFM/scopedcss/projectbundle/$(basename "$web_dir").bundle.scp.css"
+    if [ -f "$scoped_bundle" ]; then
+      mkdir -p "$target_dir/assets"
+      cp -f "$scoped_bundle" "$target_dir/assets/module-${id}.scoped.css"
+    fi
   fi
 
   echo "    -> $target_dir"

@@ -46,7 +46,7 @@ public class RequestContextTests
         var captured = new List<RequestContext>();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => { options.UseRequestContext = true; options.UseTransactions = false; });
+        services.AddCqrs(options => { options.UseRequestContext = true; options.UseTransactions = false; });
         services.AddSingleton(captured);
         services.AddScoped<ICommandHandler<OuterCommand>, NestedHandler>();
         services.AddScoped<ICommandHandler<InnerCommand>, InnerHandler>();
@@ -110,7 +110,7 @@ public class RequestContextTests
         var captured = new List<RequestContext>();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => options.UseTransactions = false);
+        services.AddCqrs(options => options.UseTransactions = false);
         services.AddSingleton(captured);
         services.AddScoped<ICommandHandler<NoContextCommand>, CaptureHandler>();
         using var provider = services.BuildServiceProvider();
@@ -143,7 +143,7 @@ public class RequestContextTests
         var captured = new List<RequestContext>();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options =>
+        services.AddCqrs(options =>
         {
             options.UseRequestContext = true;
             options.UseTransactions = false;
@@ -166,7 +166,7 @@ public class RequestContextTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => { options.UseRequestContext = true; options.UseTransactions = false; });
+        services.AddCqrs(options => { options.UseRequestContext = true; options.UseTransactions = false; });
         services.AddSingleton(captured);
         services.AddScoped<ICommandHandler<NoContextCommand>, CaptureHandler>();
         return services;

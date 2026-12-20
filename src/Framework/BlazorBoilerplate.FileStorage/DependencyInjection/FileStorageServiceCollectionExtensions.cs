@@ -18,7 +18,7 @@ public static class FileStorageServiceCollectionExtensions
     /// <param name="services">DI 容器。</param>
     /// <param name="configuration">平台配置。</param>
     /// <param name="contentRootPath">宿主内容根目录：未配置数据目录时回退到 {contentRootPath}/data。</param>
-    public static IServiceCollection AddSmartFileStorage(
+    public static IServiceCollection AddFileStorage(
         this IServiceCollection services, IConfiguration configuration, string? contentRootPath = null)
     {
         services.AddOptions<FileStorageOptions>()

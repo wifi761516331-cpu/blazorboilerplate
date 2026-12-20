@@ -96,7 +96,7 @@ public class TransactionTests
         var manager = new FakeTransactionManager();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs();
+        services.AddCqrs();
         services.AddSingleton<ITransactionManager>(manager);
         services.AddScoped<ICommandHandler<OkCommand, int>, OkHandler>();
         services.AddScoped<ICommandHandler<FailCommand, int>, FailHandler>();

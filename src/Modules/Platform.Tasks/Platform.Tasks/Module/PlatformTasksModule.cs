@@ -23,8 +23,8 @@ public sealed class PlatformTasksModule : IModule
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
         // 扫描本程序集：注册命令/查询 Handler
-        services.AddSmartCqrs(typeof(PlatformTasksModule).Assembly, typeof(ITaskDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformTasksModule).Assembly, typeof(ITaskDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
         services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
@@ -117,7 +117,7 @@ public sealed class TasksSeedHostedService(
         try
         {
             await using var db = dbFactory();
-            await db.Database.MigrateAsync(cancellationToken);
+            await db.Database.EnsureSchemaAsync(cancellationToken);
             if (!await db.Tasks.AnyAsync(cancellationToken))
             {
                 var next = CronExpression.Parse("0 * * * *", CronFormat.Standard)

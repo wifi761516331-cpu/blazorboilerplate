@@ -119,6 +119,17 @@ public abstract class ModuleDbContextBase : DbContext
 
         SqliteDateTimeOffsetSupport.Apply(modelBuilder, Database.IsSqlite());
 
+        // 统一适配软删除唯一索引过滤语法：PostgreSQL 用 "\"IsDeleted\" = false"，MySQL 不支持 filtered index 则清除
+        if (Database.IsNpgsql() || Database.ProviderName?.Contains("MySql", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            var isPg = Database.IsNpgsql();
+            foreach (var index in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetIndexes()))
+            {
+                if (string.Equals(index.GetFilter(), "[IsDeleted] = 0", StringComparison.OrdinalIgnoreCase))
+                    index.SetFilter(isPg ? "\"IsDeleted\" = false" : null);
+            }
+        }
+
         base.OnModelCreating(modelBuilder);
     }
 

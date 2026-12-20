@@ -26,7 +26,7 @@ public class MaturityBehaviorTests
         ConcurrentHandler.Instances = 0;
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs();
+        services.AddCqrs();
         services.AddTransient<ICommandHandler<ConcurrentCommand>, ConcurrentHandler>();
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
@@ -70,7 +70,7 @@ public class MaturityBehaviorTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs();
+        services.AddCqrs();
         using var provider = services.BuildServiceProvider();
         using var scope1 = provider.CreateScope();
         using var scope2 = provider.CreateScope();
@@ -127,7 +127,7 @@ public class MaturityBehaviorTests
         var log = new List<string>();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => options.UseTransactions = true);
+        services.AddCqrs(options => options.UseTransactions = true);
         services.AddSingleton<ITransactionManager>(new CommitFailureTransactionManager(log));
         services.AddSingleton(new DomainEventDispatchOptions());
         services.AddScoped<ICommandHandler<CommitFailureCommand>, CommitFailureHandler>();
@@ -187,7 +187,7 @@ public class MaturityBehaviorTests
         var eventLog = new List<string>();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => { options.UseRetry = true; options.UseTransactions = true; });
+        services.AddCqrs(options => { options.UseRetry = true; options.UseTransactions = true; });
         services.AddSingleton<IRetryPolicy>(new FixedRetryPolicy(3));
         services.AddSingleton<ITransactionManager>(new RecordingTransactionManagerForRetry());
         services.AddSingleton(new DomainEventDispatchOptions());
@@ -293,7 +293,7 @@ public class MaturityBehaviorTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => { options.UseIdempotency = true; options.UseTransactions = false; });
+        services.AddCqrs(options => { options.UseIdempotency = true; options.UseTransactions = false; });
         services.AddSingleton<IIdempotencyStore, AtomicIdempotencyStore>();
         services.AddSingleton(new IdempotencyOptions { WaitTimeout = TimeSpan.FromSeconds(5) });
         services.AddScoped<ICommandHandler<PurchaseCommand, string>, PurchaseHandler>();
@@ -314,7 +314,7 @@ public class MaturityBehaviorTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => { options.UseIdempotency = true; options.UseTransactions = false; });
+        services.AddCqrs(options => { options.UseIdempotency = true; options.UseTransactions = false; });
         services.AddSingleton<IIdempotencyStore, AtomicIdempotencyStore>();
         services.AddSingleton(new IdempotencyOptions { WaitTimeout = TimeSpan.FromSeconds(1) });
         services.AddScoped<ICommandHandler<PurchaseCommand, string>, PurchaseHandler>();
@@ -361,7 +361,7 @@ public class MaturityBehaviorTests
         var log = new List<string>();
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs();
+        services.AddCqrs();
         services.AddSingleton(log);
         services.AddScoped<IDomainEventHandler<SequencedEvent>>(_ => new OrderedEventHandler(_.GetRequiredService<List<string>>(), "first"));
         services.AddScoped<IDomainEventHandler<SequencedEvent>>(_ => new OrderedEventHandler(_.GetRequiredService<List<string>>(), "second"));

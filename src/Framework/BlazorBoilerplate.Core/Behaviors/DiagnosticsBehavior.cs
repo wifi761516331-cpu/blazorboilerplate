@@ -1,7 +1,7 @@
 namespace BlazorBoilerplate.Core;
 
 /// <summary>
-/// 诊断 Behavior：设计上处于管线最外层（在 AddSmartCqrs(options) 中最先注册），
+/// 诊断 Behavior：设计上处于管线最外层（在 AddCqrs(options) 中最先注册），
 /// 发布 RequestStarted / RequestCompleted / RequestFailed。
 /// 回调异常由 <see cref="CqrsDiagnosticsPublisher"/> 按策略处理，不影响业务结果。
 /// </summary>

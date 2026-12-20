@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OData" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Clustering\BlazorBoilerplate.Clustering.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.ModuleRuntime\BlazorBoilerplate.ModuleRuntime.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Core\BlazorBoilerplate.Core.csproj" />
     <ProjectReference Include="..\..\Framework\BlazorBoilerplate.Persistence\BlazorBoilerplate.Persistence.csproj" />

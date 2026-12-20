@@ -55,7 +55,7 @@ public class DispatcherTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(); // 空扫描：只注册 Dispatcher + 默认 Behaviors（无事务管理器 → 直通）
+        services.AddCqrs(); // 空扫描：只注册 Dispatcher + 默认 Behaviors（无事务管理器 → 直通）
         register(services);
         return services.BuildServiceProvider();
     }

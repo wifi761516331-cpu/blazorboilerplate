@@ -35,7 +35,7 @@ public sealed class ModuleLoadContext : AssemblyLoadContext
     /// <param name="moduleDirectory">模块包目录（含 manifest.json）。</param>
     /// <param name="entryAssemblyPath">入口程序集完整路径 —— AssemblyDependencyResolver 依据它定位同名 deps.json 解析私有依赖（必须传程序集路径而非目录，否则解析恒为 null）。</param>
     public ModuleLoadContext(string moduleDirectory, string entryAssemblyPath)
-        : base($"SmartModule::{Path.GetFileName(moduleDirectory)}", isCollectible: true)
+        : base($"PlatformModule::{Path.GetFileName(moduleDirectory)}", isCollectible: true)
     {
         _resolver = new AssemblyDependencyResolver(entryAssemblyPath);
         _moduleDirectory = Path.GetDirectoryName(Path.GetFullPath(entryAssemblyPath))!;

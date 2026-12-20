@@ -1,0 +1,17 @@
+# 通过 K3s 内置 Traefik 暴露到宿主机 http://localhost:8080
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bb-web-ingress
+  namespace: blazorboilerplate
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bb-web
+                port:
+                  number: 5200

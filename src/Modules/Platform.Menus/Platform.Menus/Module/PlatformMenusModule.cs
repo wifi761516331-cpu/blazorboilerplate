@@ -24,8 +24,8 @@ public sealed class PlatformMenusModule : IModule
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
         // 扫描本程序集：注册命令/查询 Handler
-        services.AddSmartCqrs(typeof(PlatformMenusModule).Assembly, typeof(IMenuDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformMenusModule).Assembly, typeof(IMenuDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         // 模块独立 MenuDbContext 工厂（Provider/连接串与首装一致：SetupService data/setup.json）
         services.AddSingleton<Func<Infrastructure.MenuDbContext>>(sp =>

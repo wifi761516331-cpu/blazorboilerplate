@@ -18,7 +18,7 @@ public static class PersistenceServiceCollectionExtensions
     /// PlatformDbContext 按首装配置动态构建（多库），故以工厂委托注册而非直接 AddDbContext。
     /// </summary>
     /// <param name="contentRootPath">宿主内容根目录：未配置数据目录时回退到 {contentRootPath}/data。</param>
-    public static IServiceCollection AddSmartPersistence(
+    public static IServiceCollection AddPersistence(
         this IServiceCollection services, IConfiguration configuration, string? contentRootPath = null)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -66,22 +66,22 @@ public static class PersistenceServiceCollectionExtensions
     /// 由 <see cref="EfCoreTransactionManager"/> 统一 Begin/Commit/Rollback。
     /// 模块在 ConfigureServices 中调用一次即可（幂等）。
     /// </summary>
-    public static IServiceCollection AddSmartCqrsEntityFramework(this IServiceCollection services)
+    public static IServiceCollection AddCqrsEntityFramework(this IServiceCollection services)
     {
         services.TryAddScoped<DbContextTransactionRegistry>();
         services.TryAddScoped<ITransactionManager, EfCoreTransactionManager>();
-        return services.AddSmartCqrsTransaction();
+        return services.AddCqrsTransaction();
     }
 
     /// <summary>使用首装门槛中间件（未安装 → 423）。须在 MapControllers 之前调用。</summary>
-    public static IApplicationBuilder UseSmartSetupGate(this IApplicationBuilder app) =>
+    public static IApplicationBuilder UseSetupGate(this IApplicationBuilder app) =>
         app.UseMiddleware<SetupGateMiddleware>();
 
     /// <summary>使用全局统一异常处理中间件（DomainRule/Validation/OData/Concurrency/500 → 统一 ApiResult JSON）。</summary>
-    public static IApplicationBuilder UseSmartExceptionHandler(this IApplicationBuilder app) =>
+    public static IApplicationBuilder UsePlatformExceptionHandler(this IApplicationBuilder app) =>
         app.UseMiddleware<DomainRuleExceptionMiddleware>();
 
-    /// <summary>兼容别名：等同于 <see cref="UseSmartExceptionHandler"/>。</summary>
-    public static IApplicationBuilder UseSmartDomainRules(this IApplicationBuilder app) =>
+    /// <summary>兼容别名：等同于 <see cref="UsePlatformExceptionHandler"/>。</summary>
+    public static IApplicationBuilder UseDomainRules(this IApplicationBuilder app) =>
         app.UseMiddleware<DomainRuleExceptionMiddleware>();
 }

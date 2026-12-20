@@ -16,7 +16,7 @@ public static class IdentityDbContextExtensions
         SetupService? setupService = null,
         CancellationToken ct = default)
     {
-        await db.Database.MigrateAsync(ct);
+        await db.Database.EnsureSchemaAsync(ct);
 
         var adminRole = await db.Roles.FirstOrDefaultAsync(r => r.Name == "Administrators", ct);
         if (adminRole is null)
@@ -32,7 +32,7 @@ public static class IdentityDbContextExtensions
             await db.SaveChangesAsync(ct);
         }
 
-        await platformDb.Database.EnsureCreatedAsync(ct);
+        await platformDb.Database.EnsureSchemaAsync(ct);
         var adminEmail = (await platformDb.Settings
             .Where(s => s.Key == "Platform.AdminEmail")
             .Select(s => s.Value)

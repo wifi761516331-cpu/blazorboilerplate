@@ -15,8 +15,8 @@ public sealed class PlatformSettingsModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddSmartCqrs(typeof(PlatformSettingsModule).Assembly, typeof(SettingDto).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformSettingsModule).Assembly, typeof(SettingDto).Assembly);
+        services.AddCqrsEntityFramework();
         services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
         services.AddSingleton<Func<PlatformDbContext>>(sp =>
         {
@@ -53,7 +53,7 @@ public sealed class SettingsSeedHostedService(
         try
         {
             await using var db = dbFactory();
-            await db.Database.MigrateAsync(cancellationToken);
+            await db.Database.EnsureSchemaAsync(cancellationToken);
             var existingKeys = db.Settings.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var added = 0;
             foreach (var (key, value) in Defaults)

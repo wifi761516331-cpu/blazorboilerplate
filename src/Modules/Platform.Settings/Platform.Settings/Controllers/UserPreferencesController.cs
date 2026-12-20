@@ -18,7 +18,7 @@ namespace Platform.Settings.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/settings/my")]
-public sealed class UserPreferencesController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class UserPreferencesController(IDispatcher dispatcher) : PlatformControllerBase
 {
     public sealed record PreferencePayload(string? Value);
 

@@ -98,7 +98,7 @@ public class V2CoreTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs();
+        services.AddCqrs();
         services.AddSingleton(log);
         services.AddScoped<INotificationHandler<PingNotification>>(_ => new FirstNotificationHandler(log));
         services.AddScoped<INotificationHandler<PingNotification>>(_ => new SecondNotificationHandler(log, failSecond));
@@ -110,7 +110,7 @@ public class V2CoreTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSmartCqrs(options => options.UseTransactions = true);
+        services.AddCqrs(options => options.UseTransactions = true);
         services.AddSingleton(log);
         services.AddSingleton<ITransactionManager>(new RecordingTransactionManager(log));
         services.AddSingleton<DomainEventCollector>();

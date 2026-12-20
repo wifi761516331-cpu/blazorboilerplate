@@ -21,8 +21,8 @@ public sealed class PlatformAuditingModule : IModule
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
         // 扫描本程序集：注册命令/查询 Handler
-        services.AddSmartCqrs(typeof(PlatformAuditingModule).Assembly, typeof(IAuditDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformAuditingModule).Assembly, typeof(IAuditDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         // 菜单公告器：manifest.menu → sf:menus 频道（Menus 模块订阅同步，BB 字符串频道范式）
         services.AddHostedService(sp => new ModuleMenuAnnouncer(context, sp.GetRequiredService<IChannelBus>(), sp.GetRequiredService<ILogger<ModuleMenuAnnouncer>>()));
@@ -107,7 +107,7 @@ public sealed class AuditingSeedHostedService(
         try
         {
             await using var db = dbFactory();
-            await db.Database.MigrateAsync(cancellationToken);
+            await db.Database.EnsureSchemaAsync(cancellationToken);
             if (!await db.AuditLogs.AnyAsync(cancellationToken))
             {
                 var entry = Domain.AuditLog.Create(

@@ -11,7 +11,7 @@ namespace Platform.Menus.Controllers;
 /// 与 MenusController 分离是因为权限语义不同——侧边栏对全部登录用户可见，
 /// 只有登录校验；具体菜单项的权限过滤由渲染端按用户权限执行（Permission 字段）。
 /// </summary>
-public sealed class MenusSidebarController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class MenusSidebarController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>按菜单系统名取启用菜单项的扁平列表（渲染端组树；includeButtons=true 时包含按钮权限节点）。</summary>
     [HttpGet]

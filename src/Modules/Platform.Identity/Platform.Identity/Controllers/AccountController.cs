@@ -19,7 +19,7 @@ namespace Platform.Identity.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/account")]
-public sealed class AccountController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class AccountController(IDispatcher dispatcher) : PlatformControllerBase
 {
     private (string? Email, string? UserIdRaw) GetCurrentUserClaims() => (
         User.FindFirstValue(ClaimTypes.Email),

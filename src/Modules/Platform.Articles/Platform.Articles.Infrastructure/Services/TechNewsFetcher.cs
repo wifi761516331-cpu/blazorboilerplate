@@ -47,7 +47,7 @@ public sealed class TechNewsFetcher(
             return 0;
 
         await using var db = dbFactory();
-        await db.Database.EnsureCreatedAsync(ct);
+        await db.Database.EnsureSchemaAsync(ct);
         var old = await db.News.ToListAsync(ct);
         db.News.RemoveRange(old);
         db.News.AddRange(items.OrderByDescending(x => x.PublishedAtUtc).Take(40));

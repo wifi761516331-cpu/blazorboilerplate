@@ -27,7 +27,7 @@ public sealed class RequestContext
 
     /// <summary>
     /// 设置当前异步流的上下文。仅供 RequestContextBehavior 与高级扩展使用；
-    /// 使用方一般应通过 <c>AddSmartCqrsRequestContext</c> 让框架自动管理。
+    /// 使用方一般应通过 <c>AddCqrsRequestContext</c> 让框架自动管理。
     /// </summary>
     public static void SetCurrent(RequestContext? context) => Ambient.Value = context;
 
@@ -78,7 +78,7 @@ public sealed class RequestContext
     public TimeSpan Elapsed => DateTimeOffset.UtcNow - StartedAtUtc;
 }
 
-/// <summary>请求上下文访问器：由 <c>AddSmartCqrsRequestContext</c> 注册，供诊断与自定义 Behavior 读取。</summary>
+/// <summary>请求上下文访问器：由 <c>AddCqrsRequestContext</c> 注册，供诊断与自定义 Behavior 读取。</summary>
 public interface IRequestContextAccessor
 {
     /// <summary>当前异步流的请求上下文；未启用请求上下文扩展或非请求执行期间为 null。</summary>

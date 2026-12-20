@@ -16,7 +16,7 @@ namespace Platform.Notifications.Controllers;
 /// 端点由 NotificationsApiRouteProvider 用 MapControllerRoute 注册（全约定路由，无 [ApiController]/[Route]）。
 /// </summary>
 [RequirePermission("Notifications.Read")]
-public sealed class ChannelsController(INotificationDbContext db, IDispatcher dispatcher) : SmartControllerBase
+public sealed class ChannelsController(INotificationDbContext db, IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>渠道分页列表（OData $filter/$orderby/$skip/$top）。</summary>
     [HttpGet]

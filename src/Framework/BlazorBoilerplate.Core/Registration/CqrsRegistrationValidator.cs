@@ -43,7 +43,7 @@ public static class CqrsRegistrationValidationExtensions
     /// 建议在宿主 <c>builder.Build()</c> 前调用。依赖可解析性校验请配合
     /// <c>UseDefaultServiceProvider(o =&gt; o.ValidateOnBuild = true)</c> 使用。
     /// </summary>
-    public static CqrsRegistrationReport ValidateSmartCqrsRegistrations(
+    public static CqrsRegistrationReport ValidateCqrsRegistrations(
         this IServiceCollection services, Action<CqrsRegistrationOptions>? configure = null)
     {
         var options = new CqrsRegistrationOptions();
@@ -101,8 +101,8 @@ public static class CqrsRegistrationValidator
         }
 
         // 3) 缺失检测：扫描程序集中定义的 Command/Query 必须有 Handler（严格=错误，宽松=警告）。
-        var catalog = services.FirstOrDefault(d => d.ServiceType == typeof(SmartCqrsRegistrationCatalog))
-            ?.ImplementationInstance as SmartCqrsRegistrationCatalog;
+        var catalog = services.FirstOrDefault(d => d.ServiceType == typeof(CqrsRegistrationCatalog))
+            ?.ImplementationInstance as CqrsRegistrationCatalog;
         var scannedAssemblies = catalog?.ScannedAssemblies ?? [];
         var knownRequests = handlerGroups.Keys.ToHashSet();
 

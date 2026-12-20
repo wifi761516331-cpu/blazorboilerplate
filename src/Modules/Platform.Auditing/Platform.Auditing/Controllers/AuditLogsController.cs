@@ -13,7 +13,7 @@ namespace Platform.Auditing.Controllers;
 /// 查询侧走 ODataQuery + ODataQueryOptions；命令侧走 CQRS Dispatcher 管线。
 /// </summary>
 [RequirePermission("Auditing.Logs.Read")]
-public sealed class AuditLogsController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class AuditLogsController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>审计日志分页列表（OData $filter/$orderby/$skip/$top）。</summary>
     [HttpGet]

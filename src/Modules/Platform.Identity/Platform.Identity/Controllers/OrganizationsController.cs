@@ -21,7 +21,7 @@ namespace Platform.Identity.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/organizations")]
-public sealed class OrganizationsController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class OrganizationsController(IDispatcher dispatcher) : PlatformControllerBase
 {
     public sealed record CreateOrgInput(Guid? ParentId, string Code, string Name, string? Description, int SortOrder = 0);
     public sealed record UpdateOrgInput(Guid? ParentId, string Name, string? Description, int SortOrder = 0);

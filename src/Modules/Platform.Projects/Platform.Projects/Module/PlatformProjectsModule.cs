@@ -14,8 +14,8 @@ public sealed class PlatformProjectsModule : IModule
 {
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddSmartCqrs(typeof(PlatformProjectsModule).Assembly, typeof(IProjectsDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformProjectsModule).Assembly, typeof(IProjectsDbContext).Assembly);
+        services.AddCqrsEntityFramework();
         services.AddMemoryCache();
         services.AddSingleton<HttpClient>(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(20) });
         services.AddSingleton<ISkillHubClient, Infrastructure.SkillHubClient>();
@@ -57,7 +57,7 @@ public sealed class ProjectsSeedHostedService(
         {
             using var scope = services.CreateScope();
             await using var db = scope.ServiceProvider.GetRequiredService<Infrastructure.ProjectsDbContext>();
-            await db.Database.EnsureCreatedAsync(cancellationToken);
+            await db.Database.EnsureSchemaAsync(cancellationToken);
             logger.LogInformation("项目模块数据就绪（projects.db）");
         }
         catch (Exception ex) when (ex is InvalidOperationException { Message: "系统尚未安装，数据库不可用" })

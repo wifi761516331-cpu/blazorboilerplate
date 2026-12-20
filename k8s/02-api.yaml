@@ -1,0 +1,161 @@
+# API 多副本（对外提供 HTTP/SignalR 服务，关闭定时调度避免重复跑任务）
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bb-api
+  namespace: blazorboilerplate
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bb-api
+  template:
+    metadata:
+      labels:
+        app: bb-api
+    spec:
+      containers:
+        - name: api
+          image: blazorboilerplate:local
+          imagePullPolicy: IfNotPresent
+          args: ["api"]
+          ports:
+            - containerPort: 5100
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:5100"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: BlazorBoilerplate__DataDirectory
+              value: "/data"
+            - name: ModuleRuntime__PackagesRoot
+              value: "/app/modules/installed"
+            - name: BlazorBoilerplate__Scheduling__Enabled
+              value: "false"
+            - name: TZ
+              value: "Asia/Shanghai"
+          volumeMounts:
+            - name: config
+              mountPath: /app/api/appsettings.Production.json
+              subPath: api.appsettings.json
+              readOnly: true
+            - name: secrets
+              mountPath: /data/auth.key
+              subPath: auth.key
+              readOnly: true
+            - name: secrets
+              mountPath: /data/setup.json
+              subPath: setup.json
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 5100
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 5100
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "768Mi"
+      volumes:
+        - name: config
+          configMap:
+            name: bb-config
+        - name: secrets
+          secret:
+            secretName: bb-secrets
+---
+# 专用定时调度副本（单副本，仅负责跑 Cron 定时作业，不承接外部流量）
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bb-api-worker
+  namespace: blazorboilerplate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bb-api-worker
+  template:
+    metadata:
+      labels:
+        app: bb-api-worker
+    spec:
+      containers:
+        - name: api-worker
+          image: blazorboilerplate:local
+          imagePullPolicy: IfNotPresent
+          args: ["api"]
+          ports:
+            - containerPort: 5100
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:5100"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: BlazorBoilerplate__DataDirectory
+              value: "/data"
+            - name: ModuleRuntime__PackagesRoot
+              value: "/app/modules/installed"
+            - name: BlazorBoilerplate__Scheduling__Enabled
+              value: "true"
+            - name: TZ
+              value: "Asia/Shanghai"
+          volumeMounts:
+            - name: config
+              mountPath: /app/api/appsettings.Production.json
+              subPath: api.appsettings.json
+              readOnly: true
+            - name: secrets
+              mountPath: /data/auth.key
+              subPath: auth.key
+              readOnly: true
+            - name: secrets
+              mountPath: /data/setup.json
+              subPath: setup.json
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 5100
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "192Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: config
+          configMap:
+            name: bb-config
+        - name: secrets
+          secret:
+            secretName: bb-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bb-api
+  namespace: blazorboilerplate
+spec:
+  selector:
+    app: bb-api
+  ports:
+    - name: http
+      port: 5100
+      targetPort: 5100

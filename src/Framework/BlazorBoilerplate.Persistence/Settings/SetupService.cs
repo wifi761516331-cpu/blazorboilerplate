@@ -89,11 +89,11 @@ public sealed class SetupService
         if (!DbProviders.IsValid(newState.Provider))
             throw new InvalidOperationException($"不支持的数据库 Provider：{newState.Provider}");
 
-        // 1. 建库（EF Core Migrations）
+        // 1. 建库（统一入口：SQLite 走 Migrations，PostgreSQL/MySQL/SqlServer 走原生幂等建表）
         await using (var db = new PlatformDbContext(
             DbOptionsFactory.Create(newState.Provider, newState.ConnectionString, _dataDirectory)))
         {
-            await db.Database.MigrateAsync(ct);
+            await db.Database.EnsureSchemaAsync(ct);
 
             // 2. 种子/覆盖：管理员邮箱、一次性初始密码与安装标记
             var adminEmail = (newState.AdminEmail ?? "").Trim().ToLowerInvariant();

@@ -30,6 +30,8 @@ services:
     volumes:
       # 具名卷：容器重建不丢数据
       - platform-data:/data
+      # 外部配置文件（在 Windows 编辑后 docker restart bb-api 即生效）
+      - ${CONFIG_DIR:-/mnt/d/Install/WSL/dev/config/blazorboilerplate}/api.appsettings.json:/app/api/appsettings.Production.json:ro
     ports:
       # 仅本机暴露，便于直连调试（生产可去掉）
       - "127.0.0.1:5100:5100"
@@ -59,6 +61,9 @@ services:
       # 前端模块（RCL）加载根目录
       ModuleRuntime__PackagesRoot: "/app/modules/installed"
       TZ: "Asia/Shanghai"
+    volumes:
+      # 外部配置文件（在 Windows 编辑后 docker restart bb-web 即生效）
+      - ${CONFIG_DIR:-/mnt/d/Install/WSL/dev/config/blazorboilerplate}/web.appsettings.json:/app/web/appsettings.Production.json:ro
     ports:
       - "5200:5200"
     depends_on:

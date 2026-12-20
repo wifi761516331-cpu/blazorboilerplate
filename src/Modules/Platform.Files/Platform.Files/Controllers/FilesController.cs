@@ -14,7 +14,7 @@ namespace Platform.Files.Controllers;
 /// 文件 API（纯薄 HTTP 适配器）：OData 分页元数据查询 + multipart 上传 + 流式下载 + 删除。
 /// 端点由 FilesApiRouteProvider 用 MapControllerRoute 注册（全约定路由，无 [ApiController]/[Route]）。
 /// </summary>
-public sealed class FilesController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class FilesController(IDispatcher dispatcher) : PlatformControllerBase
 {
     /// <summary>文件分页列表（OData $filter/$orderby/$skip/$top）。</summary>
     [HttpGet]

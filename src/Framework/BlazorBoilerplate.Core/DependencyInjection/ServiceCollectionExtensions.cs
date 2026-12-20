@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace BlazorBoilerplate.Core;
 
 /// <summary>CQRS 选项：一次性配置 Handler 程序集与可选 Behavior。</summary>
-public sealed class SmartCqrsOptions
+public sealed class CqrsOptions
 {
     public IList<Assembly> HandlerAssemblies { get; } = new List<Assembly>();
 
@@ -43,13 +43,13 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// 注册 CQRS 内核（兼容既有调用）：日志 → 事务 → 模块自定义 Behavior。
     /// </summary>
-    public static IServiceCollection AddSmartCqrs(this IServiceCollection services, params Assembly[] handlerAssemblies)
+    public static IServiceCollection AddCqrs(this IServiceCollection services, params Assembly[] handlerAssemblies)
     {
         RegisterCore(services);
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(LoggingPipelineBehavior<,>)));
-        services.AddSmartCqrsValidation();
-        services.AddSmartCqrsTransaction();
+        services.AddCqrsValidation();
+        services.AddCqrsTransaction();
         ScanHandlers(services, handlerAssemblies);
         return services;
     }
@@ -58,47 +58,47 @@ public static class ServiceCollectionExtensions
     /// V2.0 推荐入口：按固定顺序注册日志与所有启用的可选 Behavior。
     /// 顺序：Logging → Retry → Idempotency → Authorization → Audit → Caching → Transaction。
     /// </summary>
-    public static IServiceCollection AddSmartCqrs(this IServiceCollection services, Action<SmartCqrsOptions> configure)
+    public static IServiceCollection AddCqrs(this IServiceCollection services, Action<CqrsOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
 
-        var options = new SmartCqrsOptions();
+        var options = new CqrsOptions();
         configure(options);
         RegisterCore(services);
 
         // 顺序即嵌套层级（先注册 = 最外层）：请求上下文 → 日志 → 重试 → 幂等 → 授权 → 审计 → 缓存 → 事务。
         if (options.UseRequestContext)
-            services.AddSmartCqrsRequestContext();
+            services.AddCqrsRequestContext();
         if (options.UseDiagnostics)
-            services.AddSmartCqrsDiagnostics();
+            services.AddCqrsDiagnostics();
 
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(LoggingPipelineBehavior<,>)));
 
         if (options.UseValidation)
-            services.AddSmartCqrsValidation();
+            services.AddCqrsValidation();
         if (options.UseRetry)
-            services.AddSmartCqrsRetry();
+            services.AddCqrsRetry();
         if (options.UseIdempotency)
-            services.AddSmartCqrsIdempotency();
+            services.AddCqrsIdempotency();
         if (options.UseAuthorization)
-            services.AddSmartCqrsAuthorization();
+            services.AddCqrsAuthorization();
         if (options.UseAuditing)
-            services.AddSmartCqrsAuditing();
+            services.AddCqrsAuditing();
         if (options.UseCaching)
-            services.AddSmartCqrsCaching();
+            services.AddCqrsCaching();
         if (options.UseTransactions)
-            services.AddSmartCqrsTransaction();
+            services.AddCqrsTransaction();
 
         ScanHandlers(services, options.HandlerAssemblies.ToArray());
 
         if (options.ValidateRegistrations)
-            services.ValidateSmartCqrsRegistrations(o => o.Strict = options.ValidationStrict);
+            services.ValidateCqrsRegistrations(o => o.Strict = options.ValidationStrict);
         return services;
     }
 
     /// <summary>独立注册请求校验 Behavior（DataAnnotations + IRequestValidator&lt;T&gt;）。</summary>
-    public static IServiceCollection AddSmartCqrsValidation(this IServiceCollection services)
+    public static IServiceCollection AddCqrsValidation(this IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>)));
@@ -106,19 +106,19 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>独立注册事务 Behavior；具体 ITransactionManager 由使用方注册。</summary>
-    public static IServiceCollection AddSmartCqrsTransaction(this IServiceCollection services)
+    public static IServiceCollection AddCqrsTransaction(this IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(TransactionBehavior<,>)));
         return services;
     }
 
-    /// <summary>AddSmartCqrsTransaction 的复数别名，便于按任务书命名发现。</summary>
-    public static IServiceCollection AddSmartCqrsTransactions(this IServiceCollection services) =>
-        services.AddSmartCqrsTransaction();
+    /// <summary>AddCqrsTransaction 的复数别名，便于按任务书命名发现。</summary>
+    public static IServiceCollection AddCqrsTransactions(this IServiceCollection services) =>
+        services.AddCqrsTransaction();
 
     /// <summary>授权扩展：IAuthorizationService 由使用方注册；未注册时 Behavior 直通。</summary>
-    public static IServiceCollection AddSmartCqrsAuthorization(this IServiceCollection services)
+    public static IServiceCollection AddCqrsAuthorization(this IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(AuthorizationBehavior<,>)));
@@ -126,7 +126,7 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>缓存扩展：ICacheProvider 由使用方注册；默认键策略可覆盖。</summary>
-    public static IServiceCollection AddSmartCqrsCaching(this IServiceCollection services)
+    public static IServiceCollection AddCqrsCaching(this IServiceCollection services)
     {
         services.TryAddSingleton<ICacheKeyPolicy, DefaultCacheKeyPolicy>();
         services.TryAddEnumerable(ServiceDescriptor.Transient(
@@ -135,7 +135,7 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>审计扩展：IAuditWriter 由使用方注册；失败策略默认抛出。</summary>
-    public static IServiceCollection AddSmartCqrsAuditing(this IServiceCollection services)
+    public static IServiceCollection AddCqrsAuditing(this IServiceCollection services)
     {
         services.TryAddSingleton(new AuditOptions());
         services.TryAddEnumerable(ServiceDescriptor.Transient(
@@ -144,7 +144,7 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>幂等扩展：IIdempotencyStore 由使用方注册；必须提供原子占位。</summary>
-    public static IServiceCollection AddSmartCqrsIdempotency(this IServiceCollection services)
+    public static IServiceCollection AddCqrsIdempotency(this IServiceCollection services)
     {
         services.TryAddSingleton(new IdempotencyOptions());
         services.TryAddEnumerable(ServiceDescriptor.Transient(
@@ -153,7 +153,7 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>重试扩展：IRetryPolicy 由使用方注册；未注册时 Behavior 直通。</summary>
-    public static IServiceCollection AddSmartCqrsRetry(this IServiceCollection services)
+    public static IServiceCollection AddCqrsRetry(this IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient(
             typeof(IPipelineBehavior<,>), typeof(RetryBehavior<,>)));
@@ -162,10 +162,10 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// 诊断扩展：发布 RequestStarted/Completed/Failed、事件派发与事务提交事件。
-    /// 观察者由使用方注册（建议 Singleton）；回调异常默认吞掉。需在 AddSmartCqrs 之前调用
+    /// 观察者由使用方注册（建议 Singleton）；回调异常默认吞掉。需在 AddCqrs 之前调用
     /// （或使用 options.UseDiagnostics）才能处于管线最外层。
     /// </summary>
-    public static IServiceCollection AddSmartCqrsDiagnostics(this IServiceCollection services)
+    public static IServiceCollection AddCqrsDiagnostics(this IServiceCollection services)
     {
         services.TryAddSingleton(new CqrsDiagnosticsOptions());
         services.TryAddScoped<CqrsDiagnosticsPublisher>();
@@ -176,9 +176,9 @@ public static class ServiceCollectionExtensions
 
     /// <summary>
     /// 请求上下文扩展：AsyncLocal 流动、嵌套调用创建子上下文。
-    /// 需要在 AddSmartCqrs 之前调用（或使用 options.UseRequestContext）才能处于管线最外层。
+    /// 需要在 AddCqrs 之前调用（或使用 options.UseRequestContext）才能处于管线最外层。
     /// </summary>
-    public static IServiceCollection AddSmartCqrsRequestContext(this IServiceCollection services)
+    public static IServiceCollection AddCqrsRequestContext(this IServiceCollection services)
     {
         services.TryAddSingleton<RequestContextOptions>();
         services.TryAddSingleton<IRequestContextAccessor, RequestContextAccessor>();
@@ -197,7 +197,7 @@ public static class ServiceCollectionExtensions
         services.TryAddScoped<IDomainEventCollector, DomainEventCollector>();
         services.TryAddSingleton(new DomainEventDispatchOptions());
         // 注册清单：仅类型元数据，供启动校验与诊断读取。
-        services.TryAddSingleton(new SmartCqrsRegistrationCatalog());
+        services.TryAddSingleton(new CqrsRegistrationCatalog());
     }
 
     private static void ScanHandlers(IServiceCollection services, IEnumerable<Assembly> handlerAssemblies)
@@ -229,9 +229,9 @@ public static class ServiceCollectionExtensions
 
         // 登记注册清单供启动校验与诊断读取（只含类型元数据）。
         var catalog = services
-            .Where(d => d.ServiceType == typeof(SmartCqrsRegistrationCatalog) && d.ImplementationInstance is not null)
-            .Select(d => (SmartCqrsRegistrationCatalog)d.ImplementationInstance!)
-            .FirstOrDefault() ?? new SmartCqrsRegistrationCatalog();
+            .Where(d => d.ServiceType == typeof(CqrsRegistrationCatalog) && d.ImplementationInstance is not null)
+            .Select(d => (CqrsRegistrationCatalog)d.ImplementationInstance!)
+            .FirstOrDefault() ?? new CqrsRegistrationCatalog();
         catalog.Record(assemblies, registrations);
     }
 }

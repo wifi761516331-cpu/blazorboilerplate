@@ -20,8 +20,8 @@ public sealed class PlatformLocalizationModule : IModule, IConfigurable
 
     public void ConfigureServices(IServiceCollection services, IModuleContext context)
     {
-        services.AddSmartCqrs(typeof(PlatformLocalizationModule).Assembly, typeof(ILocalizationDbContext).Assembly);
-        services.AddSmartCqrsEntityFramework();
+        services.AddCqrs(typeof(PlatformLocalizationModule).Assembly, typeof(ILocalizationDbContext).Assembly);
+        services.AddCqrsEntityFramework();
 
         services.AddHostedService(sp => new ModuleMenuAnnouncer(
             context,

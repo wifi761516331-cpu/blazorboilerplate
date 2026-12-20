@@ -15,7 +15,7 @@ namespace Platform.Menus.Controllers;
 /// 查询侧：ODataQuery + ODataQueryOptions；命令侧：CQRS Dispatcher 管线。
 /// </summary>
 [RequirePermission("Menus.Read")]
-public sealed class MenusController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class MenusController(IDispatcher dispatcher) : PlatformControllerBase
 {
     // ---------- 菜单集 ----------
 

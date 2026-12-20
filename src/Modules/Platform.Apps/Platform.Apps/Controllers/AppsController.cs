@@ -7,7 +7,7 @@ namespace Platform.Apps.Controllers;
 
 /// <summary>应用中心 API：按登录用户权限返回可操作模块卡片。</summary>
 [RequirePermission("apps.Read")]
-public sealed class AppsController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class AppsController(IDispatcher dispatcher) : PlatformControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ApiResult<IReadOnlyList<OperableAppDto>>>> Operable(CancellationToken ct = default)

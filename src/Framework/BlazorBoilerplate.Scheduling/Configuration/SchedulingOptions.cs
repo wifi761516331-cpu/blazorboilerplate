@@ -5,6 +5,9 @@ public sealed class SchedulingOptions
 {
     public const string SectionName = "BlazorBoilerplate:Scheduling";
 
+    /// <summary>是否启用本节点的定时调度引擎（多副本集群中建议仅 1 个副本设为 true，其余设为 false）。</summary>
+    public bool Enabled { get; set; } = true;
+
     /// <summary>引擎扫描间隔秒数（下限 1，默认 30）。</summary>
     public int ScanIntervalSeconds { get; set; } = 30;
 

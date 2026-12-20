@@ -14,7 +14,7 @@ public static class SchedulingServiceCollectionExtensions
     /// 注册平台调度能力。零持久化：作业结果由调用方自行持久化（参考 Platform.Tasks）。
     /// 模块运行期贡献作业不走这里——注入 ITaskJobRegistry.Register(job, moduleId, cron)。
     /// </summary>
-    public static IServiceCollection AddSmartScheduling(this IServiceCollection services, IConfiguration? configuration = null)
+    public static IServiceCollection AddScheduling(this IServiceCollection services, IConfiguration? configuration = null)
     {
         // 注册表延迟构造：工厂内完成平台内置作业注册（模块卸载摘除对 __platform__ 免疫）
         services.TryAddSingleton<ITaskJobRegistry>(sp =>

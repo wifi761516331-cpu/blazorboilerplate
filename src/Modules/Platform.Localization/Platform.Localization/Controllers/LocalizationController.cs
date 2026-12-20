@@ -15,7 +15,7 @@ namespace Platform.Localization.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/localization")]
-public sealed class LocalizationController(IDispatcher dispatcher) : SmartControllerBase
+public sealed class LocalizationController(IDispatcher dispatcher) : PlatformControllerBase
 {
     private string CurrentActor =>
         User.FindFirstValue(ClaimTypes.Email) ?? User.Identity?.Name ?? "admin";
