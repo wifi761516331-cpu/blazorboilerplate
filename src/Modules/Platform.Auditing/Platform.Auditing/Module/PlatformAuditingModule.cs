@@ -97,7 +97,7 @@ public sealed class AuditingJobRegistrationHostedService(
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
-/// <summary>启动建库种子（幂等）：EnsureCreated + 系统初始化事件。</summary>
+/// <summary>启动建库种子（幂等）：标准 EF Core 迁移 + 系统初始化事件。</summary>
 public sealed class AuditingSeedHostedService(
     Func<Infrastructure.AuditDbContext> dbFactory,
     ILogger<AuditingSeedHostedService> logger) : IHostedService

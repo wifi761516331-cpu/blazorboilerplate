@@ -46,7 +46,7 @@ public sealed class PlatformProjectsModule : IModule
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
-/// <summary>启动建库（幂等）：EnsureCreated，无迁移文件。</summary>
+/// <summary>启动建库（幂等）：标准 EF Core 迁移。</summary>
 public sealed class ProjectsSeedHostedService(
     IServiceProvider services,
     ILogger<ProjectsSeedHostedService> logger) : IHostedService

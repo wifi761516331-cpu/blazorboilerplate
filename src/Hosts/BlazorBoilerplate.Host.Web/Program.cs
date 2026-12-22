@@ -1,7 +1,9 @@
+using System.Net;
 using System.Reflection;
 using System.Security.Claims;
 using AntDesign.ProLayout;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
 using BlazorBoilerplate.Abstractions;
 using BlazorBoilerplate.Abstractions.Modules;
 using BlazorBoilerplate.Clustering;
@@ -13,6 +15,28 @@ using BlazorBoilerplate.Host.Web.Components;
 using BlazorBoilerplate.Host.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 前置反向代理场景：仅在显式配置可信代理时启用转发头解析，避免内网客户端伪造 X-Forwarded-For
+var trustedProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+var trustedNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+if (trustedProxies.Length > 0 || trustedNetworks.Length > 0)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        foreach (var cidr in trustedNetworks)
+        {
+            var parts = cidr.Split('/');
+            if (parts.Length == 2 && IPAddress.TryParse(parts[0], out var address) && int.TryParse(parts[1], out var prefix))
+                options.KnownIPNetworks.Add(new System.Net.IPNetwork(address, prefix));
+        }
+        foreach (var proxy in trustedProxies)
+        {
+            if (IPAddress.TryParse(proxy, out var address))
+                options.KnownProxies.Add(address);
+        }
+    });
+}
 
 // 显式加载静态 Web 资源清单（确保 _framework/*.wasm、_content/AntDesign 等在任意启动方式下都可命中）
 builder.WebHost.UseStaticWebAssets();
@@ -40,6 +64,10 @@ builder.Services.AddHealthChecks();
 // 认证：浏览器 ↔ Web 宿主 Cookie 票据（内含 API access token）
 builder.Services.AddWebHostAuth();
 builder.Services.AddScoped<BearerHandler>();
+builder.Services.AddTransient<ClientIpForwardingHandler>();
+
+// 运维面板同源反向代理（YARP）：Headlamp / CAP / Aspire 经主站转发，各自带权限校验
+builder.Services.AddOpsConsoleProxy(builder.Configuration);
 
 var apiBaseUrl = builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5100";
 
@@ -48,32 +76,37 @@ builder.Services.AddHttpClient<ModulesApiClient>(c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(120);
-}).AddHttpMessageHandler<BearerHandler>()
+}).AddHttpMessageHandler<ClientIpForwardingHandler>()
+  .AddHttpMessageHandler<BearerHandler>()
   .AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
 
 builder.Services.AddHttpClient<SetupApiClient>(c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(120);
-}).AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
+}).AddHttpMessageHandler<ClientIpForwardingHandler>()
+  .AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
 
 builder.Services.AddHttpClient("api", c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(30);
-}).AddHttpMessageHandler<BearerHandler>()
+}).AddHttpMessageHandler<ClientIpForwardingHandler>()
+  .AddHttpMessageHandler<BearerHandler>()
   .AddPlatformResilience(builder.Configuration);
 
 // WASM 同源 BFF 反向代理与认证专用 HttpClient（不挂 BearerHandler，避免刷新链路递归；对非幂等 POST 禁重试）
 builder.Services.AddHttpClient("bff-proxy", c =>
 {
     c.Timeout = TimeSpan.FromSeconds(120);
-}).AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
+}).AddHttpMessageHandler<ClientIpForwardingHandler>()
+  .AddPlatformResilience(builder.Configuration, disableRetryForUnsafeMethods: true, totalTimeoutOverride: TimeSpan.FromSeconds(120));
 builder.Services.AddHttpClient("bff-auth", c =>
 {
     c.BaseAddress = new Uri(apiBaseUrl);
     c.Timeout = TimeSpan.FromSeconds(15);
-}).AddPlatformResilience(builder.Configuration);
+}).AddHttpMessageHandler<ClientIpForwardingHandler>()
+  .AddPlatformResilience(builder.Configuration);
 
 // 模块前端动态路由：启动期扫描 modules/installed 加载 RCL；运行期装卸经 ModuleFrontendLoader 同步
 builder.Services.AddSingleton<ModuleFrontendRegistry>();
@@ -149,6 +182,9 @@ foreach (var rule in routeProviders.SelectMany(p => p.PagePermissions))
 foreach (var provider in routeProviders.OrderByDescending(p => p.Priority))
     provider.RegisterRoutes(app);
 
+if (trustedProxies.Length > 0 || trustedNetworks.Length > 0)
+    app.UseForwardedHeaders();
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
@@ -169,7 +205,12 @@ app.Use(async (context, next) =>
         || path.StartsWith("/css/", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("/js/", StringComparison.OrdinalIgnoreCase)
         || path.StartsWith("/fonts/", StringComparison.OrdinalIgnoreCase)
-        || path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase);
+        || path.StartsWith("/assets/", StringComparison.OrdinalIgnoreCase)
+        // 运维面板同源代理：认证与权限由 YARP 路由的 AuthorizationPolicy 全权处理，
+        // 这里放行以免本中间件先把未登录请求重定向到 /login（iframe 内会错乱）
+        || path.StartsWith("/headlamp/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/cap/", StringComparison.OrdinalIgnoreCase)
+        || path.StartsWith("/aspire/", StringComparison.OrdinalIgnoreCase);
 
     var refresher = context.RequestServices.GetRequiredService<BffTokenRefreshService>();
 
@@ -253,6 +294,9 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// 运维面板代理响应改写（移除 iframe 阻断头 + Aspire base href / 重定向），须早于代理端点执行
+app.UseOpsConsoleProxy();
+
 // K8s 存活/就绪探针端点（匿名放行）
 app.MapHealthChecks("/health/live").AllowAnonymous();
 
@@ -262,6 +306,9 @@ app.MapWebAuthEndpoints();
 // 同源 BFF API 反向代理（WASM 端调用 /api/* 时由本宿主注入 Bearer Token 转发给 Host.Api）
 var moduleRoutes = builder.Configuration.GetSection("Api:ModuleRoutes").Get<Dictionary<string, string>>();
 app.MapBffApiProxy(apiBaseUrl, moduleRoutes);
+
+// 同源运维面板反向代理（YARP）：/headlamp/*、/cap/*、/aspire/* → 内部服务，路由各自带权限策略
+app.MapReverseProxy();
 
 // 同源 SignalR Hub 代理（LongPolling）：前端连 /hubs/notifications/*，本宿主注入 Cookie token 转发给 Host.Api
 app.MapHubProxy(apiBaseUrl);

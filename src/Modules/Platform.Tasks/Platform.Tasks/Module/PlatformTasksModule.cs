@@ -107,7 +107,7 @@ public sealed class TaskJobRegistrationHostedService(
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
-/// <summary>启动建库种子（幂等）：EnsureCreated + 默认心跳任务。</summary>
+/// <summary>启动建库种子（幂等）：标准 EF Core 迁移 + 默认心跳任务。</summary>
 public sealed class TasksSeedHostedService(
     Func<Infrastructure.TaskDbContext> dbFactory,
     ILogger<TasksSeedHostedService> logger) : IHostedService

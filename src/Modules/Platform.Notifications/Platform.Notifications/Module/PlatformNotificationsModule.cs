@@ -74,7 +74,7 @@ public sealed class PlatformNotificationsModule : IModule, IConfigurable
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
-/// <summary>启动建库种子（幂等）：EnsureCreated。</summary>
+/// <summary>启动建库种子（幂等）：标准 EF Core 迁移。</summary>
 public sealed class NotificationsSeedHostedService(
     Func<Infrastructure.NotificationDbContext> dbFactory,
     ILogger<NotificationsSeedHostedService> logger) : IHostedService

@@ -23,7 +23,7 @@ public sealed class IdentitySeedHostedService(IServiceProvider services) : IHost
 
             await using var db = dbFactory();
             await using var platformDb = platformDbFactory();
-            await db.EnsureCreatedAndSeedAsync(platformDb, permissionCatalog, setupService, cancellationToken);
+            await db.EnsureSchemaAndSeedAsync(platformDb, permissionCatalog, setupService, cancellationToken);
             Console.WriteLine("[Platform.Identity] 身份库就绪（ Administrators / 初始管理员已种子）");
         }
         catch (Exception ex)

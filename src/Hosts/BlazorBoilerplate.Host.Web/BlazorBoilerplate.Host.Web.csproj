@@ -11,5 +11,6 @@
     <PackageReference Include="AntDesign" />
     <PackageReference Include="AntDesign.ProLayout" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 </Project>

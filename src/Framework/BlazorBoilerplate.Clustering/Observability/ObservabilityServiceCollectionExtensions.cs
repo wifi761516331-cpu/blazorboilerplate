@@ -84,10 +84,15 @@ public static class ObservabilityServiceCollectionExtensions
 
         if (Uri.TryCreate(endpoint, UriKind.Absolute, out var logOtlpUri))
         {
-            otel.WithLogging(logging =>
-            {
-                logging.AddOtlpExporter(o => o.Endpoint = logOtlpUri);
-            });
+            otel.WithLogging(
+                logging => logging.AddOtlpExporter(o => o.Endpoint = logOtlpUri),
+                options =>
+                {
+                    // OTLP 默认把 {OriginalFormat} 模板写入 LogRecord.Body（如「{Name}」），
+                    // 真实参数仅作为 attributes 导出，Aspire Dashboard 等面板便显示未替换的占位符；
+                    // 开启后导出格式化后的实际文本作为日志正文，同时保留模板与结构化参数。
+                    options.IncludeFormattedMessage = true;
+                });
         }
 
         return services;

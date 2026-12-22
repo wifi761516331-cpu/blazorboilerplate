@@ -61,23 +61,23 @@
     {
       "key": "ops.clusterUrl",
       "label": "集群拓扑 (Headlamp) 地址",
-      "description": "K8s 集群管理界面地址（同源相对路径如 /headlamp/c/main/map 支持页内嵌入）。",
+      "description": "K8s 集群管理界面地址。默认 /headlamp/c/main/map，由主站 YARP 同源转发，需 Platform.Ops.Cluster.Read 权限。",
       "type": "string",
       "defaultValue": "/headlamp/c/main/map"
     },
     {
       "key": "ops.eventBusUrl",
       "label": "事件总线 (CAP) 地址",
-      "description": "CAP 分布式事件仪表盘地址（同源相对路径如 /cap/index.html#/nodes 支持页内嵌入）。",
+      "description": "CAP 分布式事件仪表盘地址。默认 /cap/index.html#/nodes，由主站 YARP 同源转发，需 Platform.Ops.EventBus.Read 权限。",
       "type": "string",
       "defaultValue": "/cap/index.html#/nodes"
     },
     {
       "key": "ops.tracingUrl",
       "label": "链路追踪 (Aspire) 地址",
-      "description": "OpenTelemetry / Aspire Dashboard 监控地址（默认经 Traefik http://aspire.localhost:8080/structuredlogs 页内直接嵌入）。",
+      "description": "OpenTelemetry / Aspire Dashboard 地址。默认 /aspire/structuredlogs，由主站 YARP 同源转发（自动改写 base href），需 Platform.Ops.Tracing.Read 权限。",
       "type": "string",
-      "defaultValue": "http://aspire.localhost:8080/structuredlogs"
+      "defaultValue": "/aspire/structuredlogs"
     }
   ]
 }

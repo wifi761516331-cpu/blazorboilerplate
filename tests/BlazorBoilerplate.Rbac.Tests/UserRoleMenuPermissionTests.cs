@@ -488,7 +488,7 @@ public sealed class UserRoleMenuPermissionTests : IDisposable
     {
         await using var db = CreateIdentityDb();
         await using var platformDb = CreatePlatformDb();
-        await db.EnsureCreatedAndSeedAsync(platformDb, _catalog, _setup);
+        await db.EnsureSchemaAndSeedAsync(platformDb, _catalog, _setup);
     }
 
     private static ClaimsPrincipal BuildPrincipal(AuthController.LoginResult login)

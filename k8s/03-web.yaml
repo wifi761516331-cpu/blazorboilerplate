@@ -29,6 +29,13 @@ spec:
               value: "Production"
             - name: Api__BaseUrl
               value: "http://bb-api:5100"
+            # 运维面板同源反向代理上游（K8s 集群内服务名；按实际部署改）
+            - name: ReverseProxy__Clusters__cluster-headlamp__Destinations__primary__Address
+              value: "http://headlamp.headlamp.svc.cluster.local:80/"
+            - name: ReverseProxy__Clusters__cluster-cap__Destinations__primary__Address
+              value: "http://bb-api:5100/"
+            - name: ReverseProxy__Clusters__cluster-aspire__Destinations__primary__Address
+              value: "http://aspire-dashboard-external.blazorboilerplate.svc.cluster.local:18888/"
             - name: ModuleRuntime__PackagesRoot
               value: "/app/modules/installed"
             - name: TZ

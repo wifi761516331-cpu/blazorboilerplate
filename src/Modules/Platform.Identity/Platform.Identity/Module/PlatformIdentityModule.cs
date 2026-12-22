@@ -35,7 +35,7 @@ public sealed class PlatformIdentityModule : IModule
             return () => PersistenceServiceCollectionExtensions.CreateDbContext(configuration, sp);
         });
 
-        // 模块独立 IdentityDbContext 工厂（独立 SQLite 文件，避免共享库 EnsureCreated 跳过建表）
+        // 模块独立 IdentityDbContext 工厂（独立 SQLite 文件，保证各 DbContext 标准迁移历史互不干扰）
         // Provider/连接串与首装一致：从 SetupService（data/setup.json）读取
         services.AddSingleton<Func<Infrastructure.IdentityDbContext>>(sp =>
         {

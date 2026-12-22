@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 using Platform.Auditing.Domain;
@@ -67,7 +68,7 @@ public sealed partial class AuditRequestMiddleware(RequestDelegate next, Func<Au
                     actor: actor,
                     detail: $"响应 {(int)context.Response.StatusCode}（耗时 {elapsedMs} ms）",
                     entityId: null,
-                    ip: context.Connection.RemoteIpAddress?.ToString());
+                    ip: NormalizeIp(context.Connection.RemoteIpAddress));
                 entry.WithHttpDetails(
                     method: method,
                     statusCode: context.Response.StatusCode,
@@ -118,4 +119,8 @@ public sealed partial class AuditRequestMiddleware(RequestDelegate next, Func<Au
             return null;
         }
     }
+
+    /// <summary>规范化客户端 IP：IPv4 映射 IPv6（::ffff:x.x.x.x）统一显示为纯 IPv4。</summary>
+    private static string? NormalizeIp(IPAddress? address) =>
+        address is null ? null : address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString() : address.ToString();
 }

@@ -60,7 +60,15 @@ services:
       Api__BaseUrl: "http://api:5100"
       # 前端模块（RCL）加载根目录
       ModuleRuntime__PackagesRoot: "/app/modules/installed"
+      # 运维面板同源反向代理（YARP）上游地址：换机器/换端口只改这里，无需改代码
+      #   CAP Dashboard 随本编排的 api 容器走内网；Headlamp / Aspire 在宿主机，走 host.docker.internal
+      ReverseProxy__Clusters__cluster-headlamp__Destinations__primary__Address: "${OPS_HEADLAMP_URL:-http://host.docker.internal:8080/}"
+      ReverseProxy__Clusters__cluster-cap__Destinations__primary__Address: "${OPS_CAP_URL:-http://api:5100/}"
+      ReverseProxy__Clusters__cluster-aspire__Destinations__primary__Address: "${OPS_ASPIRE_URL:-http://host.docker.internal:18888/}"
       TZ: "Asia/Shanghai"
+    # 让容器能解析 host.docker.internal（Linux Docker Engine 需显式加 host-gateway）
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # 外部配置文件（在 Windows 编辑后 docker restart bb-web 即生效）
       - ${CONFIG_DIR:-/mnt/d/Install/WSL/dev/config/blazorboilerplate}/web.appsettings.json:/app/web/appsettings.Production.json:ro

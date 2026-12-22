@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Migrations;
 using MySql.EntityFrameworkCore.Infrastructure;
 
@@ -16,7 +15,7 @@ public static class DbOptionsFactory
 
     /// <summary>
     /// 为任意模块自有 DbContext 构建 Provider 选项（B3 起各业务模块使用独立 DbContext）。
-    /// SQLite 时可用 <paramref name="sqliteFileName"/> 指定独立库文件（避免多模型共享同一文件时 EnsureCreated 跳过建表）。
+    /// SQLite 时可用 <paramref name="sqliteFileName"/> 指定独立库文件（各 DbContext 独立迁移历史表，避免多模型共享同一库文件时冲突）。
     /// </summary>
     public static DbContextOptions<TContext> Create<TContext>(
         string provider, string connectionString, string? dataDirectory = null, string? sqliteFileName = null)
@@ -44,7 +43,6 @@ public static class DbOptionsFactory
                         o.EnableRetryOnFailure(3);
                         o.MigrationsHistoryTable(historyTable);
                     })
-                    .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
                     .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeyNpgsqlMigrationsSqlGenerator>();
                 break;
@@ -56,7 +54,6 @@ public static class DbOptionsFactory
                         o.EnableRetryOnFailure(3);
                         o.MigrationsHistoryTable(historyTable);
                     })
-                    .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
                     .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeyMySqlMigrationsSqlGenerator>();
                 break;
@@ -68,7 +65,6 @@ public static class DbOptionsFactory
                         o.EnableRetryOnFailure(3);
                         o.MigrationsHistoryTable(historyTable);
                     })
-                    .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))
                     .ReplaceService<IMigrationsAssembly, ProviderFilteredMigrationsAssembly>()
                     .ReplaceService<IMigrationsSqlGenerator, NoForeignKeySqlServerMigrationsSqlGenerator>();
                 break;

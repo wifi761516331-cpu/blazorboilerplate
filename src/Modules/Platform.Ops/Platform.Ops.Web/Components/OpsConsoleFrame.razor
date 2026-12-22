@@ -55,7 +55,9 @@
        OnOk="SaveUrlAsync"
        OnCancel="() => _editVisible = false">
     <div style="margin-bottom: 12px; color: rgba(0,0,0,.65); font-size: 13px;">
-        支持同源相对路径（如 <code>/headlamp/c/main/map</code>、<code>/cap/index.html#/nodes</code>）或完整 URL（如 <code>http://aspire.localhost:8080/structuredlogs</code>）。
+        仅支持同源相对路径（如 <code>/headlamp/c/main/map</code>、<code>/cap/index.html#/nodes</code>、
+        <code>/aspire/structuredlogs</code>），由主站后端转发并做权限校验，外网可直接访问。
+        面板部署在其他机器时，请通过 <code>OPS_*_URL</code> 环境变量配置后端上游地址，无需改这里。
     </div>
     <Input @bind-Value="_editUrl" Placeholder="请输入监控面板访问地址" />
     @if (!string.IsNullOrWhiteSpace(_endpoint?.DefaultUrl))

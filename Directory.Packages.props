@@ -46,6 +46,8 @@
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
     <!-- 跨服务同步 HTTP 调用治理：超时 / 指数退避重试 / 熔断（Polly v8） -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.1.0" />
+    <!-- 运维面板同源反向代理：Headlamp / CAP / Aspire Dashboard 经 Web 宿主统一转发（含 WebSocket） -->
+    <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.0.2" />

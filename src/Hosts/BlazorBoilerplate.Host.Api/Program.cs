@@ -1,3 +1,4 @@
+using System.Net;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -22,10 +23,24 @@ mvcBuilder.AddOData(o => o.EnableQueryFeatures());
 // OpenAPI 文档（.NET 10 原生支持，开发环境暴露 /openapi/v1.json）
 builder.Services.AddOpenApi();
 
-// 反向代理转发头（X-Forwarded-For / X-Forwarded-Proto）
+// 反向代理转发头（X-Forwarded-For / X-Forwarded-Proto）：
+// 默认信任 RFC1918 内网（BFF 容器所在网段），公网直连部署可用 ForwardedHeaders:KnownNetworks 收紧为具体代理网段
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    var networks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>()
+        ?? ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
+    foreach (var cidr in networks)
+    {
+        var parts = cidr.Split('/');
+        if (parts.Length == 2 && IPAddress.TryParse(parts[0], out var address) && int.TryParse(parts[1], out var prefix))
+            options.KnownIPNetworks.Add(new System.Net.IPNetwork(address, prefix));
+    }
+    foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
+    {
+        if (IPAddress.TryParse(proxy, out var address))
+            options.KnownProxies.Add(address);
+    }
 });
 
 // 可配置 CORS 策略（appsettings: Cors:AllowedOrigins 非空时启用跨域白名单）
@@ -53,7 +68,10 @@ builder.Services.AddRateLimiter(options =>
 
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
     {
-        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var remote = httpContext.Connection.RemoteIpAddress;
+        var ip = remote is null
+            ? "unknown"
+            : remote.IsIPv4MappedToIPv6 ? remote.MapToIPv4().ToString() : remote.ToString();
         var path = httpContext.Request.Path;
 
         // 认证/首装测试等高敏端点采用更严格配额（30 次/分钟）

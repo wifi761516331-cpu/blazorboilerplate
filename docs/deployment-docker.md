@@ -189,6 +189,9 @@ docker compose up -d         # 再次启动（数据仍在）
 | `BlazorBoilerplate__DataDirectory` | 平台数据目录（数据库/密钥/上传文件） | `/data` |
 | `ModuleRuntime__PackagesRoot` | 模块安装根目录 | `/app/modules/installed` |
 | `Api__BaseUrl` | **仅 Web**：后端 API 地址 | `http://api:5100` |
+| `OPS_HEADLAMP_URL` | **仅 Web**：集群拓扑面板上游地址 | `http://host.docker.internal:8080/` |
+| `OPS_CAP_URL` | **仅 Web**：事件总线面板上游地址 | `http://api:5100/` |
+| `OPS_ASPIRE_URL` | **仅 Web**：链路追踪面板上游地址 | `http://host.docker.internal:18888/` |
 | `TZ` | 容器时区 | `Asia/Shanghai` |
 
 ### 生产环境建议追加
@@ -204,6 +207,44 @@ environment:
 ### 更换时区
 
 改 `docker-compose.yml` 中的 `TZ` 即可（如 `Europe/London`），镜像已安装 `tzdata`。
+
+### 运维监控面板的同源反向代理
+
+「运维监控」下的集群拓扑 / 事件总线 / 链路追踪三个面板由 Web 宿主通过 **YARP** 同源转发，
+浏览器只访问主站地址，面板即使部署在另一台机器也不会因直连地址解析失败而打不开：
+
+| 面板 | 浏览器路径（同源） | 权限点 | 默认上游 |
+|---|---|---|---|
+| 集群拓扑 Headlamp | `/headlamp/*` | `Platform.Ops.Cluster.Read` | `http://host.docker.internal:8080/` |
+| 事件总线 CAP | `/cap/*` | `Platform.Ops.EventBus.Read` | `http://api:5100/` |
+| 链路追踪 Aspire | `/aspire/*` | `Platform.Ops.Tracing.Read` | `http://host.docker.internal:18888/` |
+
+**面板和主站不同源（不同机器 / K8s 集群内）时**：只需改对应的 `OPS_*_URL`，
+例如把 Headlamp 挪到另一台服务器：
+
+```yaml
+environment:
+  OPS_HEADLAMP_URL: "http://192.168.1.50:8080/"
+  OPS_ASPIRE_URL: "http://aspire.internal:18888/"
+```
+
+浏览器侧路径和代码都不用改——请求始终打主站，由 YARP 在服务端转发到任意上游。
+若面板在 K8s 集群内，填集群内服务名即可（如 `http://headlamp.headlamp.svc:80/`）。
+
+**权限**：三个路径各自绑定授权策略，未登录返回 401，缺少对应权限返回 403，
+与服务端的 `[RequirePermission]`、前端菜单权限语义完全一致（`*` 超级权限同样生效）。
+YARP 转发时会移除主站认证 Cookie，不把 `sf_auth` 泄露给上游面板。
+
+**地址配置约束**：「配置地址」只接受 `/` 开头的同源相对路径，不能填 `http(s)://` 外链，
+以此保证所有面板访问都经过后端转发和权限校验；历史版本存下的 `*.localhost` 直连地址会自动回退为同源默认路径。
+面板在其他机器时改 `OPS_*_URL` 即可，无需改页面地址。
+
+> 技术说明：Aspire Dashboard 官方不支持子路径托管（`<base href="/">` 写死），
+> 因此代理层对它额外做了 `<base href>` 与重定向改写，并禁用上游压缩以保证 HTML 改写正确；
+> Headlamp 与 CAP 原生支持 `/headlamp`、`/cap` 前缀，直接转发即可。
+>
+> **CAP Dashboard 启用前提**：事件总线面板仅在 `EventBus:Enabled=true` 且使用 Redis + PostgreSQL 时才由 CAP 挂载，
+> 单机 SQLite 模式下 `/cap/*` 会返回 404（属预期，不是代理故障）。
 
 ---
 

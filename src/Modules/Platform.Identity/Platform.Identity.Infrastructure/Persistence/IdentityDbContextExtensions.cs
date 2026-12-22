@@ -6,10 +6,10 @@ using BlazorBoilerplate.Persistence;
 
 namespace Platform.Identity.Infrastructure;
 
-/// <summary>IdentityDbContext 扩展方法：建表与幂等种子。</summary>
+/// <summary>IdentityDbContext 扩展方法：标准 EF Core 迁移与幂等种子。</summary>
 public static class IdentityDbContextExtensions
 {
-    public static async Task EnsureCreatedAndSeedAsync(
+    public static async Task EnsureSchemaAndSeedAsync(
         this IdentityDbContext db,
         PlatformDbContext platformDb,
         IPermissionCatalog permissionCatalog,

@@ -77,7 +77,7 @@ public sealed class PlatformFilesModule : IModule
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }
 
-/// <summary>启动建库种子（幂等）：EnsureCreated。</summary>
+/// <summary>启动建库种子（幂等）：标准 EF Core 迁移。</summary>
 public sealed class FilesSeedHostedService(
     Func<Infrastructure.FileDbContext> dbFactory,
     ILogger<FilesSeedHostedService> logger) : IHostedService
